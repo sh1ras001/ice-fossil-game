@@ -750,7 +750,7 @@ var STR = {
     failNote:"テスト版：広告ボタンは押すとそのまま復活＋5分間バフが付きます",
     collectionTitle:"化石図鑑", all:"すべて",
     rarityBtn:"珍しさ", rarityTitle:"珍しさ",
-    rarityIntro:"出現率は珍しさ★ごとに決まります（★1:40%／★2:30%／★3:18%／★4:9%／★5:3%）。同じ★の中では均等です。珍しい化石ほど出にくい代わりに基礎値が高く、ゾーンが狭くなります。同じ化石の重複はセットボーナスで評価値が複利で上がるので、重複も当たりです。化石を10個掘るごとに次の層へ進み、深さ倍率が×1.5、×2.25、×3.38…と複利で伸び続けます（上限なし）。層が上がるたびに、ランダムな3つの遺物から1つ選んで強化できます（重ね取りで効果が積み上がります）。広告を見ると5分間、評価×2と成功ゾーン拡大のバフが付きます。バフ中は広告ボタンが消え、切れると再び表示されます。",
+    rarityIntro:"出現率は珍しさ★ごとに決まります（★1:40%／★2:30%／★3:18%／★4:9%／★5:3%）。同じ★の中では均等です。珍しい化石ほど出にくい代わりに基礎値が高く、ゾーンが狭くなります。同じ化石の重複はセットボーナスで評価値が複利で上がるので、重複も当たりです。化石を10個掘るごとに次の層へ進み、深さ倍率が×1.5、×2.0、×2.5…と層ごとに+0.5ずつ伸び続けます（上限なし）。層が上がるたびに、ランダムな3つの遺物から1つ選んで強化できます（重ね取りで効果が積み上がります）。広告を見ると5分間、評価×2と成功ゾーン拡大のバフが付きます。バフ中は広告ボタンが消え、切れると再び表示されます。",
     colRarity:"珍しさ", colRate:"出現率", colBase:"基礎値", colZone:"成功ゾーン", colGreat:"グレイト", colKinds:"種類数",
     kindsUnit:"{owned}/{total}種", ownedN:"入手 {owned}/{total}",
     rarityToolTitle:"ツール品質と珍しさの関係",
@@ -824,7 +824,7 @@ var STR = {
     failNote:"Test build: the ad button revives you and grants the 5-minute buff right away",
     collectionTitle:"Fossil Collection", all:"All",
     rarityBtn:"Rarity", rarityTitle:"Rarity",
-    rarityIntro:"Appearance rates depend on rarity (★1: 40% / ★2: 30% / ★3: 18% / ★4: 9% / ★5: 3%), evenly split within each rarity. Rarer fossils appear less often, but are worth more and have narrower zones. Duplicates compound your value via the set bonus, so duplicates are a win too. Every 10 fossils dug takes you to the next layer, and the depth multiplier keeps compounding ×1.5, ×2.25, ×3.38… with no cap. Each new layer also lets you choose one of three random relics (taking the same relic again stacks its effect). Watching an ad grants a 5-minute buff (value ×2 and a wider hit zone). The ad button hides while the buff is active and returns when it expires.",
+    rarityIntro:"Appearance rates depend on rarity (★1: 40% / ★2: 30% / ★3: 18% / ★4: 9% / ★5: 3%), evenly split within each rarity. Rarer fossils appear less often, but are worth more and have narrower zones. Duplicates compound your value via the set bonus, so duplicates are a win too. Every 10 fossils dug takes you to the next layer, and the depth multiplier grows by +0.5 each layer: ×1.5, ×2.0, ×2.5… with no cap. Each new layer also lets you choose one of three random relics (taking the same relic again stacks its effect). Watching an ad grants a 5-minute buff (value ×2 and a wider hit zone). The ad button hides while the buff is active and returns when it expires.",
     colRarity:"Rarity", colRate:"Rate", colBase:"Base value", colZone:"Hit zone", colGreat:"Great", colKinds:"Kinds",
     kindsUnit:"{owned}/{total}", ownedN:"Collected {owned}/{total}",
     rarityToolTitle:"Tool quality and rarity",
@@ -983,15 +983,15 @@ function luckShift(lv){ return 0.025 * lv + 0.05 * relicCount("luckyShell"); } /
 function setBonusPer(lv){ return 0.12 * Math.pow(1.05, lv) + 0.03 * relicCount("duplicateSeal"); } /* 遺物「重複の印章」+3%/個 */
 function setBonusMult(count){ return Math.pow(1 + setBonusPer(save.up.setBonus), count || 0); }
 /* 深さ（層）システム：後半の伸び感の柱。
-   化石を10個完掘するごとに次の層へ進み、評価倍率が層ごとに×1.5の複利で伸び続ける（上限なし）。
-   第1層×1 → 第2層×1.5 → 第3層×2.25 → 第4層×3.38 → … 第11層（100個）で約×57.7。
-   （旧×2/層は倍率がかかりすぎたため×1.5/層に落とした）
+   化石を10個完掘するごとに次の層へ進み、評価倍率が層ごとに+0.5の加算で伸び続ける（上限なし）。
+   第1層×1.0 → 第2層×1.5 → 第3層×2.0 → 第4層×2.5 → … 第11層（100個）で×6.0。
+   （乗算だと倍率がかかりすぎるため加算にした）
    深さは掘った数（save.dug）から算出するので、既存セーブもそのまま引き継がれる。
    1個掘るごとに5m潜る（10個で1層=50m）。 */
 var FOSSILS_PER_LAYER = 10;
 var METERS_PER_FOSSIL = 5;
 function depthLayer(dug){ return Math.floor(Math.max(0, dug || 0) / FOSSILS_PER_LAYER) + 1; }
-function depthMult(dug){ return Math.pow(1.5, depthLayer(dug) - 1); }
+function depthMult(dug){ return 1 + 0.5 * (depthLayer(dug) - 1); }
 function depthMeters(dug){ return Math.max(0, dug || 0) * METERS_PER_FOSSIL; }
 function depthToNextLayer(dug){ return FOSSILS_PER_LAYER - (Math.max(0, dug || 0) % FOSSILS_PER_LAYER); }
 
