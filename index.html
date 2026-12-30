@@ -1,0 +1,3132 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>氷の化石掘り | Ice Fossil Game</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", system-ui, -apple-system, "Segoe UI", sans-serif;
+    background:
+      radial-gradient(1100px 600px at 15% -10%, rgba(64,180,255,.28), transparent 60%),
+      radial-gradient(900px 700px at 90% 110%, rgba(120,90,255,.22), transparent 60%),
+      linear-gradient(180deg, #071a33 0%, #0a2a4d 55%, #061426 100%);
+    color: #eaf6ff;
+    overflow: hidden;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  button { font-family: inherit; cursor: pointer; min-height: 44px; }
+  button:focus-visible { outline: 3px solid #ffd94d; outline-offset: 2px; }
+
+  #app {
+    position: relative;
+    max-width: 560px;
+    height: calc(100dvh - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(180deg, rgba(16,58,102,.55), rgba(7,26,51,.25));
+    box-shadow: 0 0 60px rgba(0,0,0,.55), inset 0 0 0 2px rgba(150,220,255,.14);
+    overflow: hidden;
+  }
+
+  /* ---------- top bar ---------- */
+  #topbar {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 12px 4px;
+    z-index: 5;
+  }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(6,30,58,.82);
+    border: 2.5px solid #2b6ea8;
+    border-radius: 999px;
+    padding: 4px 12px 4px 8px;
+    font-weight: 800; font-size: 16px; line-height: 1.2;
+    box-shadow: 0 3px 0 rgba(0,0,0,.35);
+    white-space: nowrap;
+  }
+  .pill .coin-ic {
+    width: 20px; height: 20px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff3b0, #ffd94d 55%, #e8a812);
+    border: 2px solid #9a6a00;
+    display: inline-block; position: relative; flex: none;
+  }
+  .pill .coin-ic::after {
+    content: ""; position: absolute; inset: 3px; border-radius: 50%;
+    border: 2px solid rgba(154,106,0,.65);
+  }
+  .pill small { font-size: 11px; font-weight: 700; color: #9fd4ff; }
+  #topbar .spacer { flex: 1; }
+  .icon-btn {
+    min-width: 44px; height: 44px; padding: 0 10px;
+    border-radius: 14px;
+    background: rgba(6,30,58,.82);
+    border: 2.5px solid #2b6ea8;
+    color: #eaf6ff; font-weight: 800; font-size: 14px;
+    box-shadow: 0 3px 0 rgba(0,0,0,.35);
+  }
+  .icon-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.35); }
+
+  /* ---------- progress ---------- */
+  #progress {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 4px 14px 0; z-index: 5; flex-wrap: wrap;
+  }
+  .prog-group { display: flex; align-items: center; gap: 5px; }
+  .prog-label { font-size: 12px; font-weight: 800; color: #bfe6ff; margin-right: 2px; }
+  .pip {
+    width: 20px; height: 20px; flex: none;
+    transform: rotate(45deg);
+    border-radius: 5px;
+    background: rgba(10,45,80,.9);
+    border: 2.5px solid #3d84bd;
+    transition: background .15s, border-color .15s, transform .15s;
+  }
+  .pip.on { background: linear-gradient(135deg, #7dffb0, #1fce62); border-color: #0d7a36; transform: rotate(45deg) scale(1.12); }
+  .pip.fail-pip { border-radius: 50%; transform: none; border-color: #7a4a63; }
+  .pip.fail-pip.on { background: radial-gradient(circle at 35% 30%, #ffb3c2, #ff4d6d 60%, #c9184a); border-color: #7a1030; transform: scale(1.12); }
+  #great-count { font-weight: 900; color: #ffd94d; font-size: 16px; text-shadow: 0 2px 0 rgba(0,0,0,.4); }
+
+  #message {
+    text-align: center; font-weight: 800; font-size: clamp(15px, 4.4vw, 19px);
+    padding: 6px 16px 0; min-height: 30px; z-index: 5;
+    color: #eaf6ff; text-shadow: 0 2px 0 rgba(0,0,0,.45);
+  }
+  /* 深さ（層）バー：常時表示 */
+  #depth-bar {
+    margin: 6px 14px 0; z-index: 5; position: relative;
+    background: rgba(6,30,58,.82); border: 2.5px solid #54b9f5;
+    border-radius: 14px; padding: 5px 12px 7px; overflow: hidden;
+    transition: border-color .6s;
+  }
+  #depth-fill {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
+    background: linear-gradient(90deg, rgba(84,185,245,.28), rgba(255,217,77,.34));
+    transition: width .5s cubic-bezier(.2,1.3,.4,1);
+  }
+  #depth-text {
+    position: relative; display: flex; justify-content: space-between; gap: 8px;
+    font-size: 13.5px; font-weight: 900; color: #eaf6ff; white-space: nowrap;
+  }
+  #depth-text .depth-mult { color: #ffd94d; }
+  #depth-text .depth-next { color: #9fd4ff; font-size: 12px; font-weight: 800; }
+  @keyframes depth-bar-pop {
+    0% { transform: scale(1); } 40% { transform: scale(1.045); } 100% { transform: scale(1); }
+  }
+  #depth-bar.layer-up { animation: depth-bar-pop .7s cubic-bezier(.2,1.6,.4,1); border-color: #ffd94d; box-shadow: 0 0 22px rgba(255,217,77,.75); }
+  /* 広告バフ表示（残り時間・光る） */
+  @keyframes buff-glow {
+    0%,100% { box-shadow: 0 0 10px rgba(255,217,77,.55); }
+    50% { box-shadow: 0 0 24px rgba(255,217,77,.95); }
+  }
+  #buff-chip {
+    position: absolute; right: 12px; top: 10px; z-index: 6; display: none;
+    background: linear-gradient(180deg, rgba(122,74,0,.92), rgba(74,44,0,.92));
+    border: 2.5px solid #ffd94d; color: #ffe98a; border-radius: 999px;
+    padding: 4px 12px; font-weight: 900; font-size: 13px; pointer-events: none;
+    animation: buff-glow 1.2s ease-in-out infinite;
+  }
+  @keyframes buff-chip-pop {
+    0% { transform: scale(.55) rotate(-5deg); }
+    55% { transform: scale(1.28) rotate(3deg); }
+    78% { transform: scale(.94) rotate(-1deg); }
+    100% { transform: scale(1) rotate(0); }
+  }
+  #buff-chip.pop { animation: buff-chip-pop .55s cubic-bezier(.2,1.7,.4,1), buff-glow 1.2s ease-in-out .55s infinite; }
+  #message .gold { color: #ffd94d; }
+  #message .green { color: #5cff96; }
+  #message .red { color: #ff8fa3; }
+
+  /* ---------- stage ---------- */
+  #stage-wrap { position: relative; flex: 1; min-height: 0; }
+  #stage { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; cursor: pointer; }
+  #judgement {
+    position: absolute; left: 50%; top: 12%;
+    transform: translate(-50%, -50%) scale(.6);
+    font-size: clamp(34px, 11vw, 54px); font-weight: 900; letter-spacing: .02em;
+    pointer-events: none; opacity: 0; z-index: 6; white-space: nowrap;
+    -webkit-text-stroke: 2px rgba(10,40,70,.9);
+    text-shadow: 0 4px 0 rgba(10,40,70,.85), 0 0 18px rgba(255,255,255,.55), 0 8px 26px rgba(0,0,0,.55);
+    filter: drop-shadow(0 0 10px rgba(255,230,150,.45));
+  }
+  #judgement.show { animation: judge-pop .72s cubic-bezier(.2,1.6,.4,1) forwards; }
+  @keyframes judge-pop {
+    0% { opacity: 0; transform: translate(-50%,-30%) scale(.45) rotate(-5deg); }
+    25% { opacity: 1; transform: translate(-50%,-58%) scale(1.24) rotate(2deg); }
+    45% { transform: translate(-50%,-60%) scale(1) rotate(0deg); }
+    75% { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%,-85%) scale(1.02); }
+  }
+  #tool-chip, #ice-chip {
+    position: absolute; left: 12px; bottom: 10px; z-index: 5;
+    background: rgba(6,30,58,.8); border: 2px solid rgba(120,200,255,.5);
+    border-radius: 999px; padding: 3px 11px;
+    font-size: 12.5px; font-weight: 800; color: #bfe6ff; pointer-events: none;
+  }
+  #ice-chip { bottom: auto; top: 10px; color: #ffd94d; border-color: rgba(255,217,77,.55); }
+  #tap-hint {
+    position: absolute; right: 12px; bottom: 10px; z-index: 5;
+    font-size: 12.5px; font-weight: 800; color: #bfe6ff;
+    background: rgba(6,30,58,.8); border: 2px solid rgba(120,200,255,.5);
+    border-radius: 999px; padding: 3px 11px; pointer-events: none;
+    animation: hint-pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes hint-pulse { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
+
+  /* ---------- bottom controls ---------- */
+  #controls {
+    display: flex; gap: 12px; padding: 8px 14px 14px; z-index: 5;
+  }
+  .big-btn {
+    flex: 1; min-height: 58px; border-radius: 18px;
+    font-size: 18px; font-weight: 900; color: #08304f;
+    border: 3px solid #0a3a5f;
+    box-shadow: 0 5px 0 #0a3a5f, 0 10px 18px rgba(0,0,0,.35);
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: transform .06s, box-shadow .06s;
+  }
+  .big-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #0a3a5f; }
+  .big-btn svg { width: 24px; height: 24px; flex: none; }
+  #btn-rarity { background: linear-gradient(180deg, #e3c8ff, #b388eb); }
+  #btn-upgrade { background: linear-gradient(180deg, #ffe98a, #ffb52e); position: relative; }
+  #controls .big-btn { font-size: 16.5px; gap: 6px; padding: 0 4px; }
+  #controls .big-btn svg { width: 21px; height: 21px; }
+  .badge {
+    position: absolute; top: -9px; right: -6px;
+    background: #ff4d6d; color: #fff; border: 2.5px solid #fff;
+    border-radius: 999px; font-size: 12px; font-weight: 900;
+    padding: 1px 8px; display: none;
+    box-shadow: 0 3px 8px rgba(0,0,0,.4);
+  }
+  .badge.show { display: block; animation: hint-pulse 1.2s ease-in-out infinite; }
+
+  /* ---------- modals ---------- */
+  .overlay {
+    position: absolute; inset: 0; z-index: 20;
+    background: rgba(4,18,38,.78);
+    display: none; align-items: flex-end; justify-content: center;
+  }
+  .overlay.open { display: flex; }
+  .sheet {
+    width: 100%; max-height: 92%;
+    background: linear-gradient(180deg, #123f6e, #0b2c50);
+    border-top: 4px solid #54b9f5;
+    border-radius: 26px 26px 0 0;
+    padding: 16px 16px calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    overflow-y: auto;
+    animation: sheet-up .28s cubic-bezier(.2,1.3,.4,1);
+    box-shadow: 0 -12px 40px rgba(0,0,0,.5);
+  }
+  @keyframes sheet-up { from { transform: translateY(60px); opacity: .4; } to { transform: none; opacity: 1; } }
+  .sheet.center {
+    align-self: center; margin: 16px; border-radius: 26px;
+    border: 4px solid #54b9f5; max-height: calc(100% - 32px);
+    text-align: center;
+  }
+  .sheet h2 { margin: 2px 0 10px; font-size: 24px; font-weight: 900; text-align: center; }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .sheet-head h2 { text-align: left; margin: 0; }
+  .close-btn {
+    min-width: 44px; height: 44px; border-radius: 14px; flex: none;
+    background: rgba(6,30,58,.9); border: 2.5px solid #2b6ea8;
+    color: #fff; font-size: 18px; font-weight: 900;
+  }
+
+  .primary-btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; min-height: 56px; border-radius: 16px; margin-top: 10px;
+    font-size: 18px; font-weight: 900; color: #08304f;
+    background: linear-gradient(180deg, #8dffb4, #22c55e);
+    border: 3px solid #0a3a5f; box-shadow: 0 5px 0 #0a3a5f;
+  }
+  .primary-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #0a3a5f; }
+  .ad-btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; min-height: 56px; border-radius: 16px; margin-top: 10px;
+    font-size: 17px; font-weight: 900; color: #4a2c00;
+    background: linear-gradient(180deg, #ffe98a, #ffb52e);
+    border: 3px dashed #9a6a00; box-shadow: 0 5px 0 #9a6a00;
+  }
+  .ad-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #9a6a00; }
+  .ad-btn:disabled { opacity: .45; box-shadow: none; transform: none; cursor: default; }
+  .ad-tag {
+    background: #7c4a00; color: #ffe9b0; font-size: 11px; font-weight: 900;
+    border-radius: 6px; padding: 2px 7px; letter-spacing: .05em;
+  }
+  .ghost-btn {
+    display: flex; align-items: center; justify-content: center;
+    width: 100%; min-height: 50px; border-radius: 16px; margin-top: 10px;
+    font-size: 16px; font-weight: 800; color: #bfe6ff;
+    background: rgba(6,30,58,.85); border: 2.5px solid #2b6ea8;
+  }
+  .note { font-size: 12.5px; color: #9fd4ff; text-align: center; margin-top: 8px; line-height: 1.5; }
+
+  /* result */
+  #result-canvas { width: min(240px, 62vw); height: min(240px, 62vw); display: block; margin: 0 auto; }
+  #result-name { font-size: 30px; font-weight: 900; margin: 2px 0 0; line-height: 1.25; }
+  .stars { color: #ffd94d; font-size: 20px; letter-spacing: 3px; text-shadow: 0 2px 0 rgba(0,0,0,.4); }
+  .stars .off { color: rgba(255,255,255,.22); text-shadow: none; }
+  #result-era { color: #9fd4ff; font-weight: 700; font-size: 14px; margin-top: 2px; }
+  #result-desc { font-size: 15px; line-height: 1.65; margin: 10px 4px 0; color: #eaf6ff; }
+  .result-stats { display: flex; gap: 10px; margin-top: 14px; }
+  .stat-box {
+    flex: 1; background: rgba(6,30,58,.85); border: 2.5px solid #2b6ea8;
+    border-radius: 16px; padding: 9px 6px;
+  }
+  .stat-box .k { font-size: 11.5px; font-weight: 800; color: #9fd4ff; }
+  .stat-box .v { font-size: 20px; font-weight: 900; margin-top: 1px; }
+  .result-stats .stat-box .v { font-size: clamp(15px, 4.6vw, 20px); white-space: nowrap; }
+  .value-breakdown {
+    margin-top: 10px; background: rgba(6,30,58,.85);
+    border: 2.5px solid #2b6ea8; border-radius: 16px;
+    padding: 10px 14px; text-align: left;
+    font-size: 13.5px; font-weight: 700; line-height: 1.9;
+  }
+  .value-breakdown .row { display: flex; justify-content: space-between; gap: 10px; }
+  .value-breakdown .row .lab { color: #bfe6ff; }
+  .value-breakdown .row.total {
+    border-top: 2px dashed rgba(159,212,255,.45); margin-top: 4px; padding-top: 4px;
+    font-size: 17px; font-weight: 900; color: #ffd94d;
+  }
+  .value-breakdown .debuff { color: #ff8fa3; }
+  .value-breakdown .buff { color: #5cff96; }
+  /* 評価値の跳ね上がり演出（後半の上振れ感） */
+  @keyframes value-pop {
+    0% { transform: scale(.6); }
+    55% { transform: scale(1.45); }
+    75% { transform: scale(.94); }
+    100% { transform: scale(1); }
+  }
+  @keyframes value-pop-big {
+    0% { transform: scale(.5) rotate(-3deg); text-shadow: 0 0 0 rgba(255,217,77,0); }
+    50% { transform: scale(1.8) rotate(2deg); text-shadow: 0 0 22px rgba(255,217,77,.95); }
+    75% { transform: scale(.92); }
+    100% { transform: scale(1); text-shadow: 0 0 10px rgba(255,217,77,.55); }
+  }
+  .value-pop { animation: value-pop .65s cubic-bezier(.2,1.6,.4,1); }
+  .value-pop-big { animation: value-pop-big .85s cubic-bezier(.2,1.6,.4,1); color: #ffd94d !important; }
+  /* リザルト豪華演出：珍しさ★で色と輝きが変わる */
+  @keyframes fossil-in {
+    0% { transform: scale(.3) rotate(-8deg); opacity: 0; }
+    55% { transform: scale(1.18) rotate(3deg); opacity: 1; }
+    75% { transform: scale(.94) rotate(-1deg); }
+    100% { transform: scale(1) rotate(0); opacity: 1; }
+  }
+  @keyframes stars-in {
+    0% { transform: scale(.4); opacity: 0; letter-spacing: 14px; }
+    60% { transform: scale(1.35); opacity: 1; }
+    100% { transform: scale(1); letter-spacing: 3px; }
+  }
+  @keyframes name-in {
+    0% { transform: translateY(18px) scale(.8); opacity: 0; }
+    60% { transform: translateY(-4px) scale(1.08); opacity: 1; }
+    100% { transform: none; opacity: 1; }
+  }
+  @keyframes sheet-glow {
+    0%,100% { box-shadow: 0 -12px 40px rgba(0,0,0,.5), 0 0 26px rgba(255,217,77,.45); }
+    50% { box-shadow: 0 -12px 40px rgba(0,0,0,.5), 0 0 58px rgba(255,217,77,.9); }
+  }
+  .fossil-in { animation: fossil-in .7s cubic-bezier(.2,1.5,.4,1); }
+  .stars-in { animation: stars-in .65s cubic-bezier(.2,1.6,.4,1) .18s backwards; }
+  .name-in { animation: name-in .55s cubic-bezier(.2,1.5,.4,1) .3s backwards; }
+  #overlay-result .sheet.rare-4 { border-color: #b388eb; box-shadow: 0 -12px 40px rgba(0,0,0,.5), 0 0 34px rgba(179,136,235,.55); }
+  #overlay-result .sheet.rare-5 {
+    border-color: #ffd94d;
+    background: linear-gradient(180deg, #4a3a10, #2c2108 55%, #123f6e);
+    animation: sheet-up .28s cubic-bezier(.2,1.3,.4,1), sheet-glow 1.4s ease-in-out .3s infinite;
+  }
+  #overlay-result .sheet.rare-5 #result-name { color: #ffd94d; text-shadow: 0 0 18px rgba(255,217,77,.8), 0 3px 0 rgba(0,0,0,.45); }
+  #overlay-result .sheet.rare-4 #result-name { color: #e3c8ff; text-shadow: 0 0 14px rgba(179,136,235,.8); }
+  #overlay-result .sheet.special .stars { font-size: 26px; }
+  .new-tag {
+    display: inline-block; background: #ff4d6d; color: #fff; font-weight: 900;
+    border-radius: 999px; padding: 2px 14px; font-size: 14px;
+    border: 2.5px solid #fff; transform: rotate(-3deg);
+    box-shadow: 0 4px 10px rgba(0,0,0,.4);
+  }
+  /* 重複ボーナスの目立つ表示（重複は当たり） */
+  @keyframes dup-pop {
+    0% { transform: scale(.4) rotate(4deg); opacity: 0; }
+    55% { transform: scale(1.25) rotate(-2deg); opacity: 1; }
+    75% { transform: scale(.95) rotate(1deg); }
+    100% { transform: scale(1) rotate(-1deg); opacity: 1; }
+  }
+  .dup-tag {
+    display: inline-block; font-weight: 900; font-size: 17px; color: #4a1030;
+    background: linear-gradient(180deg, #ffd6e7, #ff8fb8);
+    border-radius: 999px; padding: 5px 18px; margin-top: 6px;
+    border: 3px solid #fff; transform: rotate(-1deg);
+    box-shadow: 0 5px 14px rgba(255,77,141,.55), 0 0 18px rgba(255,143,184,.7);
+    animation: dup-pop .6s cubic-bezier(.2,1.6,.4,1) .35s backwards;
+  }
+  .value-breakdown .row.dup-row {
+    background: rgba(255,77,141,.18); border: 2px solid rgba(255,143,184,.75);
+    border-radius: 10px; padding: 1px 8px; margin: 2px -8px;
+    font-size: 15.5px; font-weight: 900; color: #ffd6e7;
+  }
+  .value-breakdown .row.dup-row .lab { color: #ffd6e7; }
+  .value-breakdown .row.depth-row {
+    background: rgba(84,185,245,.16); border: 2px solid rgba(84,185,245,.7);
+    border-radius: 10px; padding: 1px 8px; margin: 2px -8px;
+    font-size: 15px; font-weight: 900; color: #bfeaff;
+  }
+  .value-breakdown .row.depth-row .lab { color: #bfeaff; }
+  .value-breakdown .row.buff-row {
+    background: rgba(255,217,77,.16); border: 2px solid rgba(255,217,77,.75);
+    border-radius: 10px; padding: 1px 8px; margin: 2px -8px;
+    font-size: 15px; font-weight: 900; color: #ffe98a;
+  }
+  .value-breakdown .row.buff-row .lab { color: #ffe98a; }
+  /* 層アップのバナー */
+  .layer-tag {
+    display: inline-block; font-weight: 900; font-size: 18px; color: #08304f;
+    background: linear-gradient(180deg, #bfeaff, #54b9f5);
+    border-radius: 999px; padding: 6px 20px; margin-top: 6px;
+    border: 3px solid #fff; transform: rotate(-1deg);
+    box-shadow: 0 5px 14px rgba(84,185,245,.6), 0 0 20px rgba(84,185,245,.8);
+    animation: dup-pop .65s cubic-bezier(.2,1.6,.4,1) .45s backwards;
+  }
+
+  /* collection */
+  .filter-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0; }
+  .filter-btn {
+    min-height: 40px; padding: 0 14px; border-radius: 999px;
+    background: rgba(6,30,58,.85); border: 2.5px solid #2b6ea8;
+    color: #bfe6ff; font-weight: 800; font-size: 14px;
+  }
+  .filter-btn.active { background: #54b9f5; color: #08304f; border-color: #bfeaff; }
+  #collection-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+  }
+  @media (min-width: 480px) { #collection-grid { grid-template-columns: repeat(4, 1fr); } }
+  .fossil-card {
+    background: rgba(6,30,58,.85); border: 2.5px solid #2b6ea8;
+    border-radius: 16px; padding: 8px 4px 7px; text-align: center;
+    color: #eaf6ff; min-height: 44px;
+  }
+  .fossil-card canvas { width: 100%; aspect-ratio: 1; display: block; }
+  .fossil-card .fname { font-size: 12.5px; font-weight: 800; line-height: 1.3; min-height: 2.6em; display: flex; align-items: center; justify-content: center; }
+  .fossil-card .fmeta { font-size: 11px; color: #ffd94d; font-weight: 800; }
+  .fossil-card.locked { opacity: .75; }
+  .fossil-card.locked .fname { color: #7fa8c9; }
+  .fossil-card.selected { border-color: #ffd94d; box-shadow: 0 0 0 2px rgba(255,217,77,.5); }
+  #fossil-detail {
+    background: rgba(6,30,58,.9); border: 2.5px solid #ffd94d;
+    border-radius: 18px; padding: 12px 14px; margin-bottom: 12px;
+    display: none;
+  }
+  #fossil-detail.open { display: block; }
+  #fossil-detail h3 { margin: 0; font-size: 20px; }
+  #fossil-detail .era { color: #9fd4ff; font-size: 13px; font-weight: 700; margin-top: 1px; }
+  #fossil-detail p { margin: 7px 0 0; font-size: 14.5px; line-height: 1.6; }
+  #fossil-detail .owned-line { margin-top: 8px; font-size: 13px; font-weight: 800; color: #ffd94d; }
+
+  /* rarity */
+  .rarity-note {
+    background: rgba(6,30,58,.85); border: 2.5px solid #b388eb;
+    border-radius: 16px; padding: 10px 14px; margin-top: 12px;
+    font-size: 14px; font-weight: 800; line-height: 1.6; color: #efe6ff;
+  }
+  .rarity-table-wrap {
+    margin-top: 12px; background: rgba(6,30,58,.85);
+    border: 2.5px solid #2b6ea8; border-radius: 18px; padding: 8px 10px;
+    overflow-x: auto;
+  }
+  .rarity-table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-weight: 800; }
+  .rarity-table th, .rarity-table td { padding: 8px 4px; text-align: right; white-space: nowrap; }
+  .rarity-table th { color: #9fd4ff; font-size: 12px; border-bottom: 2px solid rgba(159,212,255,.4); }
+  .rarity-table td { border-bottom: 1px dashed rgba(159,212,255,.25); }
+  .rarity-table tr:last-child td { border-bottom: none; }
+  .rarity-table th:first-child, .rarity-table td:first-child { text-align: left; color: #ffd94d; }
+  .rarity-group { margin-top: 16px; }
+  .rarity-group h3 { margin: 0 0 8px; font-size: 16px; color: #ffd94d; }
+  .rarity-group h3 .owned-n { color: #9fd4ff; font-size: 13px; margin-left: 6px; }
+  .rarity-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  @media (min-width: 480px) { .rarity-grid { grid-template-columns: repeat(4, 1fr); } }
+  .rarity-tool {
+    margin-top: 16px; background: rgba(6,30,58,.85);
+    border: 2.5px solid #2b6ea8; border-radius: 18px; padding: 12px 14px;
+  }
+  .rarity-tool h3 { margin: 0 0 6px; font-size: 15px; }
+  .rarity-tool p { margin: 0; font-size: 13.5px; line-height: 1.65; color: #eaf6ff; }
+
+  .up-cat { margin:18px 2px 8px; font-size:15px; font-weight:900; color:#bfe6ff; letter-spacing:.04em; }
+  .up-cat:first-child { margin-top:6px; }
+  #combo-chip { position:absolute; left:12px; top:10px; z-index:6; background:rgba(6,30,58,.82); border:2px solid #ffb52e; color:#ffe98a; border-radius:999px; padding:4px 11px; font-weight:900; font-size:13px; display:none; }
+  /* upgrades */
+  .up-card {
+    display: flex; gap: 12px; align-items: center;
+    background: rgba(6,30,58,.85); border: 2.5px solid #2b6ea8;
+    border-radius: 18px; padding: 12px; margin-top: 10px;
+  }
+  .up-icon {
+    width: 56px; height: 56px; flex: none; border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    border: 3px solid #0a3a5f;
+  }
+  .up-icon svg { width: 32px; height: 32px; }
+  .up-body { flex: 1; min-width: 0; }
+  .up-name { font-size: 17px; font-weight: 900; }
+  .up-name .lv { color: #ffd94d; font-size: 14px; margin-left: 4px; }
+  .up-desc { font-size: 13px; color: #bfe6ff; line-height: 1.45; margin-top: 1px; }
+  .up-effect { font-size: 12.5px; font-weight: 800; color: #5cff96; margin-top: 2px; }
+  .buy-btn {
+    flex: none; min-width: 86px; min-height: 52px; border-radius: 14px;
+    font-size: 15px; font-weight: 900; color: #4a2c00;
+    background: linear-gradient(180deg, #ffe98a, #ffb52e);
+    border: 3px solid #9a6a00; box-shadow: 0 4px 0 #9a6a00;
+    padding: 4px 8px; line-height: 1.25;
+  }
+  .buy-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #9a6a00; }
+  .buy-btn:disabled { opacity: .45; box-shadow: none; cursor: default; }
+  .rates {
+    margin-top: 14px; background: rgba(6,30,58,.85);
+    border: 2.5px solid #2b6ea8; border-radius: 18px; padding: 12px 14px;
+  }
+  .rates h3 { margin: 0 0 8px; font-size: 15px; }
+  .rate-row { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; margin-top: 5px; }
+  .rate-row .rl { width: 94px; flex: none; color: #bfe6ff; white-space: nowrap; font-size: 12.5px; }
+  .rate-bar { flex: 1; height: 12px; border-radius: 999px; background: rgba(255,255,255,.12); overflow: hidden; }
+  .rate-fill { height: 100%; border-radius: 999px; transition: width .3s; }
+  .rate-row .rv { width: 92px; text-align: right; flex: none; }
+  #reset-btn { color: #ff8fa3; border-color: #7a4a63; }
+
+  @media (prefers-reduced-motion: reduce) {
+    #tap-hint, .badge.show { animation: none; }
+    .sheet { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <div class="pill" aria-label="coins"><span class="coin-ic"></span><span id="coin-count">0</span></div>
+    <div class="pill"><small id="col-label">掘った数</small><span id="col-count">0</span></div>
+    <div class="spacer"></div>
+    <button class="icon-btn" id="btn-sound" aria-label="sound on/off" style="font-size:20px">♪</button>
+    <button class="icon-btn" id="btn-lang">EN</button>
+  </div>
+
+  <div id="depth-bar" aria-live="polite">
+    <div id="depth-fill"></div>
+    <div id="depth-text"><span id="depth-main"></span><span class="depth-next" id="depth-next"></span></div>
+  </div>
+
+  <div id="progress">
+    <div class="prog-group"><span class="prog-label" id="success-label">成功</span><span id="success-pips" style="display:contents"></span></div>
+    <div id="great-count" title="GREAT">★ 0</div>
+    <div class="prog-group"><span class="prog-label" id="fail-label">失敗</span><span id="fail-pips" style="display:contents"></span></div>
+  </div>
+
+  <div id="message" aria-live="polite"></div>
+
+  <div id="stage-wrap">
+    <canvas id="stage"></canvas>
+    <div id="judgement"></div>
+    <div id="combo-chip"></div>
+    <div id="buff-chip"></div>
+    <div id="ice-chip"></div>
+    <div id="tool-chip"></div>
+    <div id="tap-hint"></div>
+  </div>
+
+  <div id="controls">
+    <button class="big-btn" id="btn-rarity">
+      <svg viewBox="0 0 24 24" fill="#ffd94d" stroke="#6b4e00" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.7l-5.4 2.9 1.1-6L3.2 9.4l6.1-.8z"/></svg>
+      <span id="btn-rarity-label">珍しさ</span>
+    </button>
+    <button class="big-btn" id="btn-upgrade">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#08304f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4.5c2.8.6 5 2.8 5.6 5.6-2.2-.3-4.3-1.4-5.9-3z" fill="#eaf6ff"/><path d="M13.5 7.5 4 17l3 3 9.5-9.5" fill="#c98a4b"/><path d="M3.5 20.5 6 18"/></svg>
+      <span id="btn-upgrade-label">強化</span>
+      <span class="badge" id="upgrade-badge">!</span>
+    </button>
+  </div>
+
+  <!-- result -->
+  <div class="overlay" id="overlay-result">
+    <div class="sheet center" role="dialog" aria-modal="true">
+      <div id="result-new"></div>
+      <div id="result-duplicate"></div>
+      <div id="result-layer"></div>
+      <canvas id="result-canvas" width="480" height="480"></canvas>
+      <div class="stars" id="result-stars"></div>
+      <div id="result-name"></div>
+      <div id="result-era"></div>
+      <p id="result-desc"></p>
+      <div class="result-stats">
+        <div class="stat-box"><div class="k" id="stat-cond-k">状態</div><div class="v" id="result-cond"></div></div>
+        <div class="stat-box"><div class="k" id="stat-value-k">評価値</div><div class="v" id="result-value" style="color:#ffd94d"></div></div>
+        <div class="stat-box"><div class="k" id="stat-coin-k">獲得コイン</div><div class="v" id="result-coins"></div></div>
+      </div>
+      <div class="value-breakdown" id="value-breakdown"></div>
+      <button class="ad-btn" id="btn-double"><span class="ad-tag">AD</span><span id="btn-double-label">広告を見て5分間バフ（評価×2・ゾーン拡大）</span></button>
+      <button class="primary-btn" id="btn-next"><span id="btn-next-label">次の氷へ</span></button>
+      <div class="note" id="result-note"></div>
+    </div>
+  </div>
+
+  <!-- fail -->
+  <div class="overlay" id="overlay-fail">
+    <div class="sheet center" role="dialog" aria-modal="true">
+      <h2 id="fail-title">氷が砕けてしまった…</h2>
+      <p id="fail-desc" style="line-height:1.65;margin:0"></p>
+      <button class="ad-btn" id="btn-revive"><span class="ad-tag">AD</span><span id="btn-revive-label">広告を見て、もう1回失敗できる</span></button>
+      <button class="primary-btn" id="btn-fail-next"><span id="btn-fail-next-label">次の氷へ</span></button>
+      <div class="note" id="fail-note"></div>
+    </div>
+  </div>
+
+  <!-- rarity -->
+  <div class="overlay" id="overlay-rarity">
+    <div class="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-head">
+        <h2 id="rarity-title">珍しさ</h2>
+        <button class="close-btn" data-close="overlay-rarity" aria-label="close">✕</button>
+      </div>
+      <div class="rarity-note" id="rarity-intro"></div>
+      <div class="rarity-table-wrap"><div id="rarity-table"></div></div>
+      <div id="rarity-groups"></div>
+      <div class="rarity-tool">
+        <h3 id="rarity-tool-title"></h3>
+        <p id="rarity-tool-desc"></p>
+      </div>
+      <button class="ghost-btn" data-close="overlay-rarity"><span id="btn-rarity-back-label">戻る</span></button>
+    </div>
+  </div>
+
+  <!-- upgrades -->
+  <div class="overlay" id="overlay-upgrade">
+    <div class="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-head">
+        <h2 id="upgrade-title">強化</h2>
+        <button class="close-btn" data-close="overlay-upgrade" aria-label="close">✕</button>
+      </div>
+      <div class="note" style="text-align:left;margin-top:4px" id="upgrade-coins"></div>
+      <div id="upgrade-list"></div>
+      <div class="rates">
+        <h3 id="rates-title">珍しさ・出現率と基礎値</h3>
+        <div id="rates-body"></div>
+      </div>
+      <button class="ghost-btn" id="reset-btn"></button>
+    </div>
+  </div>
+</div>
+<script>
+"use strict";
+/* ============================================================
+   氷の化石掘り (Ice Fossil Game) - テスト版
+   単一HTML / 外部リクエストなし / Canvas描画 / Web Audio
+   ============================================================ */
+
+/* ---------------- 化石データ 30種 ----------------
+   rare: 珍しさ ★1-5（低=みんな知ってる / 高=マニアック）。出現率（★1:40%〜★5:3%）と
+   基礎値とゾーン幅（掘りやすさ）に影響する。同じ★の中では均等な確率で出現する
+   art: 描画タイプ, color: 体色                                  */
+var FOSSILS = [
+  /* 珍しさ★1 */
+  {id:"ammonite", rare:1, art:"spiral", color:"#e8913a", name:{ja:"アンモナイト",en:"Ammonite"}, era:{ja:"中生代・約2億〜6600万年前",en:"Mesozoic, 200–66M years ago"}, desc:{ja:"渦巻きの殻を持つ海の生き物。恐竜時代の海を泳いでいた、化石の王道。",en:"A spiral-shelled sea creature that swam the oceans of the dinosaur age."}},
+  {id:"shell", rare:1, art:"shell", color:"#f2b8c6", name:{ja:"貝の化石",en:"Shell Fossil"}, era:{ja:"古生代〜・約5億年前から",en:"Paleozoic onward, 500M+ years"}, desc:{ja:"海底の砂に埋もれて石になった貝。いちばん身近な化石。",en:"A shell buried in seabed sand and turned to stone. The most familiar fossil."}},
+  {id:"leaf", rare:1, art:"leaf", color:"#7bc96f", name:{ja:"木の葉の化石",en:"Leaf Fossil"}, era:{ja:"中生代・約1億年前",en:"Mesozoic, ~100M years ago"}, desc:{ja:"葉っぱの形がそのまま石に残ったもの。葉脈までくっきり。",en:"A leaf pressed into stone, veins and all."}},
+  {id:"fish", rare:1, art:"fish", color:"#6fb7d6", name:{ja:"魚の化石",en:"Fish Fossil"}, era:{ja:"新生代・約5000万年前",en:"Cenozoic, ~50M years ago"}, desc:{ja:"湖の底で静かに眠っていた古代の魚。骨の並びが美しい。",en:"An ancient fish that slept on a lake bed. Beautiful rows of bones."}},
+  {id:"trex-tooth", rare:1, art:"tooth", color:"#f5e6c8", name:{ja:"ティラノサウルスの歯",en:"T. rex Tooth"}, era:{ja:"白亜紀・約6800万年前",en:"Cretaceous, ~68M years ago"}, desc:{ja:"バナナほどの大きさがある、恐竜の王の歯。骨まで噛み砕けた。",en:"A banana-sized tooth of the dinosaur king. It could crush bone."}},
+  {id:"footprint", rare:1, art:"footprint", color:"#c98a4b", name:{ja:"恐竜の足跡",en:"Dinosaur Footprint"}, era:{ja:"中生代・約1億年前",en:"Mesozoic, ~100M years ago"}, desc:{ja:"泥に残った足跡が石になったもの。歩く速さまで分かるらしい。",en:"A footprint left in mud, turned to stone. It even reveals walking speed."}},
+  {id:"coral", rare:1, art:"coral", color:"#ff8fa3", name:{ja:"サンゴの化石",en:"Coral Fossil"}, era:{ja:"古生代・約4億年前",en:"Paleozoic, ~400M years ago"}, desc:{ja:"古代の海で育ったサンゴ礁のかけら。花みたいだが動物。",en:"A piece of ancient reef. It looks like a flower, but it was an animal."}},
+  {id:"snail", rare:1, art:"snail", color:"#d9a05b", name:{ja:"巻貝（ビカリア）",en:"Snail Shell (Vicarya)"}, era:{ja:"新生代・約1500万年前",en:"Cenozoic, ~15M years ago"}, desc:{ja:"温かい海に住んでいた巻貝。日本でもたくさん見つかる。",en:"A snail of warm seas, found in large numbers in Japan."}},
+  {id:"crinoid", rare:1, art:"crinoid", color:"#b388eb", name:{ja:"ウミユリ",en:"Crinoid"}, era:{ja:"古生代・約4億5000万年前",en:"Paleozoic, ~450M years ago"}, desc:{ja:"ユリの花みたいな姿だが、実はヒトデの仲間の動物。",en:"Looks like a lily, but it is an animal related to starfish."}},
+  {id:"petrified-wood", rare:1, art:"wood", color:"#a9713f", name:{ja:"珪化木",en:"Petrified Wood"}, era:{ja:"中生代・約2億年前",en:"Mesozoic, ~200M years ago"}, desc:{ja:"木が石に置き換わったもの。年輪まで残っている。",en:"Wood replaced by stone, tree rings included."}},
+  {id:"egg", rare:1, art:"egg", color:"#efe3c0", name:{ja:"恐竜の卵",en:"Dinosaur Egg"}, era:{ja:"白亜紀・約8000万年前",en:"Cretaceous, ~80M years ago"}, desc:{ja:"巣に残された恐竜の卵。何の恐竜が生まれるはずだったのかな。",en:"A dinosaur egg left in its nest. What would have hatched? "}},
+  {id:"shark-tooth", rare:1, art:"sharktooth", color:"#dfe7ee", name:{ja:"サメの歯",en:"Shark Tooth"}, era:{ja:"新生代・約5000万年前",en:"Cenozoic, ~50M years ago"}, desc:{ja:"サメの骨は軟骨なので、化石になるのは硬い歯だけ。",en:"Shark skeletons are cartilage, so only the hard teeth fossilize."}},
+  /* 珍しさ★2 */
+  {id:"triceratops", rare:2, art:"triceratops", color:"#8fbf6f", name:{ja:"トリケラトプス",en:"Triceratops"}, era:{ja:"白亜紀・約6800万年前",en:"Cretaceous, ~68M years ago"}, desc:{ja:"3本の角と大きなフリルが自慢の草食恐竜。",en:"A plant-eater famous for its three horns and big frill."}},
+  {id:"stegosaurus", rare:2, art:"stegosaurus", color:"#6fae8f", name:{ja:"ステゴサウルス",en:"Stegosaurus"}, era:{ja:"ジュラ紀・約1億5000万年前",en:"Jurassic, ~150M years ago"}, desc:{ja:"背中の板は体温調節のためとも言われる。尻尾のトゲは武器。",en:"Its back plates may have regulated temperature. The tail spikes were weapons."}},
+  {id:"mammoth", rare:2, art:"mammoth", color:"#b07a45", name:{ja:"マンモス",en:"Mammoth"}, era:{ja:"氷河期・約1万年前",en:"Ice Age, ~10k years ago"}, desc:{ja:"氷の中で毛や肉まで残って見つかることもある、氷の世界の主役。",en:"Sometimes found in ice with fur and flesh intact. The star of the frozen world."}},
+  {id:"brachiosaurus", rare:2, art:"brachiosaurus", color:"#7fb069", name:{ja:"ブラキオサウルス",en:"Brachiosaurus"}, era:{ja:"ジュラ紀・約1億5000万年前",en:"Jurassic, ~150M years ago"}, desc:{ja:"前脚が後ろ脚より長い、キリンみたいな巨大恐竜。",en:"A giraffe-like giant whose front legs were longer than its back legs."}},
+  {id:"velociraptor", rare:2, art:"raptor", color:"#d98e4a", name:{ja:"ヴェロキラプトル",en:"Velociraptor"}, era:{ja:"白亜紀・約7500万年前",en:"Cretaceous, ~75M years ago"}, desc:{ja:"映画よりずっと小さく、羽毛に覆われていた俊足のハンター。",en:"Much smaller than in the movies, and covered in feathers."}},
+  {id:"pteranodon", rare:2, art:"pteranodon", color:"#e0a458", name:{ja:"プテラノドン",en:"Pteranodon"}, era:{ja:"白亜紀・約8600万年前",en:"Cretaceous, ~86M years ago"}, desc:{ja:"空を飛んだ翼竜。恐竜ではなく、恐竜の親戚。",en:"A flying pterosaur. Not a dinosaur, but a close cousin."}},
+  {id:"mosasaurus", rare:2, art:"mosasaurus", color:"#4a90b8", name:{ja:"モササウルス",en:"Mosasaurus"}, era:{ja:"白亜紀・約7000万年前",en:"Cretaceous, ~70M years ago"}, desc:{ja:"海を支配した巨大なトカゲ。現在のオオトカゲの親戚。",en:"A giant lizard that ruled the seas, related to today's monitor lizards."}},
+  {id:"sabertooth", rare:2, art:"sabertooth", color:"#e0b15c", name:{ja:"サーベルタイガー",en:"Saber-toothed Cat"}, era:{ja:"氷河期・約1万年前",en:"Ice Age, ~10k years ago"}, desc:{ja:"サーベルみたいな長い牙を持つネコの仲間。",en:"A cat with saber-like fangs."}},
+  {id:"naumann", rare:2, art:"naumann", color:"#9a7b5f", name:{ja:"ナウマンゾウ",en:"Naumann's Elephant"}, era:{ja:"氷河期・約2万年前",en:"Ice Age, ~20k years ago"}, desc:{ja:"かつて日本にも住んでいたゾウ。野尻湖で有名。",en:"An elephant that once lived in Japan, famous from Lake Nojiri."}},
+  /* 珍しさ★3 */
+  {id:"trilobite", rare:3, art:"trilobite", color:"#8a6d4f", name:{ja:"三葉虫",en:"Trilobite"}, era:{ja:"古生代・約5億年前",en:"Paleozoic, ~500M years ago"}, desc:{ja:"古代の海の王者。複眼を持ち、3億年近く繁栄した。",en:"Ruler of ancient seas. It had compound eyes and thrived for nearly 300M years."}},
+  {id:"archaeopteryx", rare:3, art:"archaeopteryx", color:"#7a9cc6", name:{ja:"始祖鳥",en:"Archaeopteryx"}, era:{ja:"ジュラ紀・約1億5000万年前",en:"Jurassic, ~150M years ago"}, desc:{ja:"羽根を持ちながら歯と爪もある、鳥と恐竜をつなぐ化石。",en:"Feathers, teeth and claws — the fossil linking birds and dinosaurs."}},
+  {id:"ichthyosaurus", rare:3, art:"ichthyosaurus", color:"#5b8fb9", name:{ja:"イクチオサウルス",en:"Ichthyosaurus"}, era:{ja:"中生代・約2億年前",en:"Mesozoic, ~200M years ago"}, desc:{ja:"イルカそっくりの姿に進化した海の爬虫類。",en:"A sea reptile that evolved a dolphin-like body."}},
+  {id:"amber", rare:3, art:"amber", color:"#f0a832", name:{ja:"琥珀の中の虫",en:"Insect in Amber"}, era:{ja:"白亜紀・約9900万年前",en:"Cretaceous, ~99M years ago"}, desc:{ja:"樹液に閉じ込められた虫が、そのままの姿で残ったタイムカプセル。",en:"An insect trapped in tree resin, preserved as a perfect time capsule."}},
+  {id:"coelacanth", rare:3, art:"coelacanth", color:"#4f6f8f", name:{ja:"シーラカンス",en:"Coelacanth"}, era:{ja:"古生代・約4億年前から",en:"Paleozoic, 400M+ years"}, desc:{ja:"絶滅したと思われていたら生きていた「生きた化石」。",en:"Thought extinct, then found alive. The famous living fossil."}},
+  /* 珍しさ★4 */
+  {id:"anomalocaris", rare:4, art:"anomalocaris", color:"#c65d7b", name:{ja:"アノマロカリス",en:"Anomalocaris"}, era:{ja:"カンブリア紀・約5億年前",en:"Cambrian, ~500M years ago"}, desc:{ja:"当時最大級の生き物。丸い口と、腕みたいな付属肢で獲物を捕まえた。",en:"One of the largest animals of its time, with a round mouth and grasping arms."}},
+  {id:"dunkleosteus", rare:4, art:"dunkleosteus", color:"#6b7f8e", name:{ja:"ダンクルオステウス",en:"Dunkleosteus"}, era:{ja:"デボン紀・約3億6000万年前",en:"Devonian, ~360M years ago"}, desc:{ja:"頭が装甲で覆われた巨大魚。刃みたいな顎で何でも噛み砕いた。",en:"An armored giant fish whose blade-like jaws could bite through anything."}},
+  {id:"megalodon", rare:4, art:"megalodon", color:"#e8eef4", name:{ja:"メガロドン",en:"Megalodon"}, era:{ja:"新生代・約360万年前まで",en:"Cenozoic, until ~3.6M years ago"}, desc:{ja:"史上最大級のサメ。歯だけで手のひらほどの大きさがある。",en:"One of the largest sharks ever. Its teeth are the size of a human palm."}},
+  /* 珍しさ★5 */
+  {id:"hallucigenia", rare:5, art:"hallucigenia", color:"#9b6dd6", name:{ja:"ハルキゲニア",en:"Hallucigenia"}, era:{ja:"カンブリア紀・約5億年前",en:"Cambrian, ~500M years ago"}, desc:{ja:"背中にトゲ、脚がたくさん。あまりに奇妙で、上下が逆に復元されていた時期がある。",en:"Spines on its back, many legs below. So strange it was once reconstructed upside down."}}
+];
+var FOSSIL_BY_ID = {};
+FOSSILS.forEach(function(f){ FOSSIL_BY_ID[f.id] = f; });
+
+/* ---------------- 多言語UI ---------------- */
+var STR = {
+  ja: {
+    collection:"図鑑", upgrade:"強化", success:"成功", fail:"失敗",
+    hint:"緑のゾーンでタップ！", tapHint:"タップで突く",
+    msgStart:"針が<span class='green'>緑のゾーン</span>に入った瞬間にタップ！",
+    msgGreat:"<span class='gold'>グレイト！</span> 完璧な一突き！",
+    msgSuccess:"<span class='green'>成功！</span> ヒビが広がった",
+    msgFail:"<span class='red'>失敗…</span> ゾーンを外した",
+    msgAlmost:"あと少しで化石が出る！",
+    msgDanger:"<span class='red'>次に失敗したら終わり！</span>",
+    judgeGreat:"グレイト！", judgeSuccess:"成功！", judgeFail:"失敗…",
+    toolLabel:"道具", tools:["指","アイスピック","アイスピック","ハンマー","ハンマー","ハンマー","ドリル","ドリル","ドリル","ダイヤモンドドリル","ダイヤモンドドリル"],
+    condPerfect:"無傷", condCracked:"少しヒビ", condBroken:"ヒビだらけ",
+    condK:"状態", valueK:"評価値", coinK:"獲得コイン", next:"次の氷へ",
+    baseK:"基礎値", condMultK:"状態評価", toolQualityK:"ツール品質（珍しさ★{rare}補正）", appraisalK:"鑑定眼", greatBonusK:"グレイト ×{n}", indivK:"個体差", qualityLabel:"品質", debuff:"デバフ中", buff:"バフ中",
+    iceChip:"ゾーン {zone}% ／ グレイト {great}%", rarityLabel:"珍しさ", totalMultK:"合計倍率",
+    double:"広告を見て5分間バフ（評価×2・ゾーン拡大）",
+    buffK:"広告バフ（評価×2）", buffChip:"⚡バフ中 {time}", buffGranted:"<span class='gold'>広告バフ発動！</span> 5分間 評価×2・ゾーン拡大",
+    depthHud:"深さ {depth}m・第{layer}層", depthNext:"次の層まであと{n}個", depthK:"深さ倍率（第{layer}層・{depth}m）",
+    layerUpTag:"⬇ 第{layer}層に到達！ 評価 ×{mult}", msgLayerUp:"<span class='gold'>第{layer}層に到達！</span> 深さ倍率 ×{mult}",
+    newFossil:"NEW! はじめての化石", dupTag:"重複 {n} 回目！ セットボーナス ×{mult}",
+    resultNote:"テスト版：広告ボタンは押すとそのまま5分間バフが付きます（バフ中はボタンが消え、切れると再表示）",
+    failTitle:"氷が砕けてしまった…",
+    failDesc:"失敗が続いて、化石は氷と一緒に砕けてしまった。",
+    failDescNear:"あと{left}回成功すれば化石が出たのに…！",
+    revive:"広告を見て復活＋5分間バフ（評価×2・ゾーン拡大）",
+    failNote:"テスト版：広告ボタンは押すとそのまま復活＋5分間バフが付きます",
+    collectionTitle:"化石図鑑", all:"すべて",
+    rarityBtn:"珍しさ", rarityTitle:"珍しさ",
+    rarityIntro:"出現率は珍しさ★ごとに決まります（★1:40%／★2:30%／★3:18%／★4:9%／★5:3%）。同じ★の中では均等です。珍しい化石ほど出にくい代わりに基礎値が高く、ゾーンが狭くなります。同じ化石の重複はセットボーナスで評価値が複利で上がるので、重複も当たりです。化石を10個掘るごとに次の層へ進み、深さ倍率が×2、×4、×8…と複利で伸び続けます（上限なし）。広告を見ると5分間、評価×2と成功ゾーン拡大のバフが付きます。バフ中は広告ボタンが消え、切れると再び表示されます。",
+    colRarity:"珍しさ", colRate:"出現率", colBase:"基礎値", colZone:"成功ゾーン", colGreat:"グレイト", colKinds:"種類数",
+    kindsUnit:"{owned}/{total}種", ownedN:"入手 {owned}/{total}",
+    rarityToolTitle:"ツール品質と珍しさの関係",
+    rarityToolDesc:"ツール品質の補正は、珍しい化石ほど強く効きます。品質が1倍未満の間は珍しい化石ほどデバフが深く、1倍を超えると珍しい化石ほどバフが大きくなります。現在の道具品質は ×{q} で、★1では ×{e1}、★5では ×{e5} として評価値にかかります。",
+    back:"戻る",
+    lockedName:"？？？",
+    ownedLine:"所持 {count} 個 ／ ベスト状態：{cond}", bestValueLine:"最高評価値：{value}",
+    upgradeTitle:"強化",
+    haveCoins:"所持コイン：{coins}",
+    ratesTitle:"珍しさ・出現率と基礎値",
+    max:"MAX",
+    reset:"セーブデータを消す", resetConfirm:"本当に消す？もう一度タップ",
+    upTool:"道具", upToolDesc:"成功ゾーンが広がり、ツール品質が上がる。品質補正は珍しい化石ほど強く効き、良い道具なら珍しい化石でもバフ状態で売れる。指→アイスピック→ハンマー。",
+    upFocus:"集中力", upFocusDesc:"成功ゾーンとグレイトゾーンが広がって、狙いやすくなる。針の速さは変わらない。",
+    upAppraisal:"鑑定眼", upAppraisalDesc:"評価値・コイン倍率が上がる。序盤は小さく、後半は複利で大きく伸びる。",
+    effTool:"ゾーン +{cur}% → +{next}% ／ 品質 ×{qcur} → ×{qnext}（珍しさ★5では ×{ecur} → ×{enext}）", effToolMax:"ゾーン +{cur}% ／ 品質 ×{qcur}（珍しさ★5では ×{ecur}）",
+    effFocus:"ゾーン +{cur}% → +{next}% ／ グレイト +{gcur}% → +{gnext}%", effFocusMax:"ゾーン +{cur}% ／ グレイト +{gcur}%",
+    effAppraisal:"評価倍率 ×{cur} → ×{next}", effAppraisalMax:"評価倍率 ×{cur}",
+    lvLabel:"Lv{lv}",
+    dugLabel:"掘った数", comboLabel:"コンボ ×{n}", judgeCrit:"クリティカル！", msgCrit:"<span class='gold'>クリティカル！</span> 成功2回分！",
+    msgChain:"<span class='gold'>雷の連鎖！</span> 次の判定は成功確定", msgChainHit:"<span class='gold'>連鎖成功！</span>",
+    msgShield:"<span class='green'>氷結防止！</span> 失敗が無効になった", msgDrone:"ドローンが突いた！",
+    comboK:"コンボ ×{n}", setBonusK:"セットボーナス（重複 {n} 回・複利）",
+    catControl:"操作系", catReward:"報酬系", catAuto:"自動化系", catSpecial:"特殊効果系",
+    upGreatZone:"グレイト拡大", upGreatZoneDesc:"グレイトゾーンだけを広げる。狙い撃ちの楽しみが増える。",
+    upCombo:"コンボ倍率", upComboDesc:"連続成功で評価倍率が上がる。失敗でコンボはリセット。",
+    upCrit:"クリティカル突き", upCritDesc:"成功時に一定確率で成功2回分になる。派手な一撃。",
+    upLuck:"幸運の個体差", upLuckDesc:"評価のランダム変動がプラス側に偏る。",
+    upSetBonus:"セットボーナス", upSetBonusDesc:"同じ化石を掘るたび、売却倍率が複利で上がる（強化なしでも重複1回あたり+12%）。重複は当たり。強化で1回あたりの伸びが大きくなる。",
+    upDrone:"掘削ドローン", upDroneDesc:"一定間隔で自動で突く。ドローンの突きは失敗しない。強化すると間隔だけが短くなる。",
+    upLightning:"雷の道具", upLightningDesc:"グレイト時に確率で連鎖し、次の判定が成功確定になる。",
+    upAntifreeze:"氷結防止", upAntifreezeDesc:"失敗を確率で無効にする保険。氷ごとに発動回数に上限がある。",
+    effGreatZone:"グレイト +{cur}% → +{next}%", effGreatZoneMax:"グレイト +{cur}%",
+    effCombo:"1コンボあたり +{cur}% → +{next}%", effComboMax:"1コンボあたり +{cur}%",
+    effCrit:"発動率 {cur}% → {next}%", effCritMax:"発動率 {cur}%",
+    effLuck:"個体差 {cur} → {next}", effLuckMax:"個体差 {cur}",
+    effSetBonus:"重複1回あたり +{cur}%（複利） → +{next}%", effSetBonusMax:"重複1個あたり +{cur}%",
+    effDrone:"{cur}秒ごとに必ず成功 → {next}秒ごとに必ず成功", effDroneNew:"購入すると{next}秒ごとに必ず成功", effDroneMax:"{cur}秒ごとに必ず成功（間隔は下限）",
+    effLightning:"連鎖率 {cur}% → {next}%", effLightningMax:"連鎖率 {cur}%",
+    effAntifreeze:"無効化率 {cur}% → {next}%", effAntifreezeMax:"無効化率 {cur}%"
+  },
+  en: {
+    collection:"Collection", upgrade:"Upgrade", success:"Hit", fail:"Miss",
+    hint:"Tap in the green zone!", tapHint:"Tap to strike",
+    msgStart:"Tap when the needle is in the <span class='green'>green zone</span>!",
+    msgGreat:"<span class='gold'>GREAT!</span> A perfect strike!",
+    msgSuccess:"<span class='green'>Hit!</span> The crack spreads",
+    msgFail:"<span class='red'>Miss…</span> Outside the zone",
+    msgAlmost:"Almost there — the fossil is coming out!",
+    msgDanger:"<span class='red'>One more miss and it's over!</span>",
+    judgeGreat:"GREAT!", judgeSuccess:"HIT!", judgeFail:"MISS…",
+    toolLabel:"Tool", tools:["Finger","Ice Pick","Ice Pick","Hammer","Hammer","Hammer","Drill","Drill","Drill","Diamond Drill","Diamond Drill"],
+    condPerfect:"Pristine", condCracked:"Slightly cracked", condBroken:"Cracked all over",
+    condK:"Condition", valueK:"Value", coinK:"Coins earned", next:"Next ice",
+    baseK:"Base value", condMultK:"Condition", toolQualityK:"Tool quality (rarity ★{rare} adj.)", appraisalK:"Appraisal eye", greatBonusK:"Great ×{n}", indivK:"Individual variance", qualityLabel:"Quality", debuff:"debuff", buff:"buff",
+    iceChip:"Zone {zone}% / Great {great}%", rarityLabel:"Rarity", totalMultK:"Total multiplier",
+    double:"Watch ad: 5-min buff (value ×2, wider zone)",
+    buffK:"Ad buff (value ×2)", buffChip:"⚡ Buff {time}", buffGranted:"<span class='gold'>Ad buff on!</span> Value ×2 and wider zone for 5 minutes",
+    depthHud:"Depth {depth}m · Layer {layer}", depthNext:"{n} more to next layer", depthK:"Depth multiplier (Layer {layer}, {depth}m)",
+    layerUpTag:"⬇ Reached Layer {layer}! Value ×{mult}", msgLayerUp:"<span class='gold'>Reached Layer {layer}!</span> Depth multiplier ×{mult}",
+    newFossil:"NEW! First of its kind", dupTag:"Duplicate #{n}! Set bonus ×{mult}",
+    resultNote:"Test build: the ad button grants the 5-minute buff right away (the button hides while the buff is active and returns when it expires)",
+    failTitle:"The ice shattered…",
+    failDesc:"Too many misses — the fossil broke apart with the ice.",
+    failDescNear:"Just {left} more hit(s) and the fossil was yours…!",
+    revive:"Watch ad: revive + 5-min buff (value ×2, wider zone)",
+    failNote:"Test build: the ad button revives you and grants the 5-minute buff right away",
+    collectionTitle:"Fossil Collection", all:"All",
+    rarityBtn:"Rarity", rarityTitle:"Rarity",
+    rarityIntro:"Appearance rates depend on rarity (★1: 40% / ★2: 30% / ★3: 18% / ★4: 9% / ★5: 3%), evenly split within each rarity. Rarer fossils appear less often, but are worth more and have narrower zones. Duplicates compound your value via the set bonus, so duplicates are a win too. Every 10 fossils dug takes you to the next layer, and the depth multiplier keeps compounding ×2, ×4, ×8… with no cap. Watching an ad grants a 5-minute buff (value ×2 and a wider hit zone). The ad button hides while the buff is active and returns when it expires.",
+    colRarity:"Rarity", colRate:"Rate", colBase:"Base value", colZone:"Hit zone", colGreat:"Great", colKinds:"Kinds",
+    kindsUnit:"{owned}/{total}", ownedN:"Collected {owned}/{total}",
+    rarityToolTitle:"Tool quality and rarity",
+    rarityToolDesc:"The tool-quality adjustment hits harder on rarer fossils. While quality is below ×1, rarer fossils suffer a deeper debuff; once it passes ×1, rarer fossils get a bigger buff. Your current tool quality is ×{q}, applied as ×{e1} for ★1 and ×{e5} for ★5 fossils.",
+    back:"Back",
+    lockedName:"???",
+    ownedLine:"Owned: {count} / Best condition: {cond}", bestValueLine:"Best value: {value}",
+    upgradeTitle:"Upgrades",
+    haveCoins:"Coins: {coins}",
+    ratesTitle:"Rarity, appearance rate and base value",
+    max:"MAX",
+    reset:"Erase save data", resetConfirm:"Really erase? Tap again",
+    upTool:"Tool", upToolDesc:"Widens the success zone and raises tool quality. The quality adjustment hits harder on rarer fossils, so a good tool sells even the rarest fossils with a buff. Finger → ice pick → hammer.",
+    upFocus:"Focus", upFocusDesc:"Widens the success and great zones, making it easier to aim. The needle speed never changes.",
+    upAppraisal:"Appraisal Eye", upAppraisalDesc:"Raises the value and coin multiplier. Small at first, then compounds into big late-game gains.",
+    effTool:"Zone +{cur}% → +{next}% / Quality ×{qcur} → ×{qnext} (rarity ★5: ×{ecur} → ×{enext})", effToolMax:"Zone +{cur}% / Quality ×{qcur} (rarity ★5: ×{ecur})",
+    effFocus:"Zone +{cur}% → +{next}% / Great +{gcur}% → +{gnext}%", effFocusMax:"Zone +{cur}% / Great +{gcur}%",
+    effAppraisal:"Value multiplier ×{cur} → ×{next}", effAppraisalMax:"Value multiplier ×{cur}",
+    lvLabel:"Lv{lv}",
+    dugLabel:"Dug", comboLabel:"Combo ×{n}", judgeCrit:"CRITICAL!", msgCrit:"<span class='gold'>CRITICAL!</span> Counts as 2 hits!",
+    msgChain:"<span class='gold'>Lightning chain!</span> Next strike is a guaranteed hit", msgChainHit:"<span class='gold'>Chain hit!</span>",
+    msgShield:"<span class='green'>Anti-freeze!</span> The miss was negated", msgDrone:"The drone struck!",
+    comboK:"Combo ×{n}", setBonusK:"Set bonus ({n} duplicates, compounding)",
+    catControl:"Control", catReward:"Rewards", catAuto:"Automation", catSpecial:"Special Effects",
+    upGreatZone:"Great Zone+", upGreatZoneDesc:"Widens only the great zone. More fun aiming for the center.",
+    upCombo:"Combo Multiplier", upComboDesc:"Consecutive hits raise the value multiplier. A miss resets the combo.",
+    upCrit:"Critical Strike", upCritDesc:"Hits sometimes count as 2 hits. A flashy blow.",
+    upLuck:"Lucky Variance", upLuckDesc:"Shifts the random value variance toward the plus side.",
+    upSetBonus:"Set Bonus", upSetBonusDesc:"Each duplicate compounds the sell multiplier (+12% per duplicate even unupgraded) — duplicates are a win. Upgrading raises the per-duplicate rate.",
+    upDrone:"Digging Drone", upDroneDesc:"Strikes automatically at intervals and never misses. Upgrading only shortens the interval.",
+    upLightning:"Lightning Tool", upLightningDesc:"Great hits may chain, making the next strike a guaranteed hit.",
+    upAntifreeze:"Anti-Freeze", upAntifreezeDesc:"Insurance that may negate a miss, with a per-ice activation cap.",
+    effGreatZone:"Great +{cur}% → +{next}%", effGreatZoneMax:"Great +{cur}%",
+    effCombo:"+{cur}% per combo → +{next}%", effComboMax:"+{cur}% per combo",
+    effCrit:"Chance {cur}% → {next}%", effCritMax:"Chance {cur}%",
+    effLuck:"Variance {cur} → {next}", effLuckMax:"Variance {cur}",
+    effSetBonus:"+{cur}% per duplicate (compounding) → +{next}%", effSetBonusMax:"+{cur}% per duplicate",
+    effDrone:"Guaranteed hit every {cur}s → every {next}s", effDroneNew:"Guaranteed hit every {next}s once purchased", effDroneMax:"Guaranteed hit every {cur}s (minimum interval)",
+    effLightning:"Chain chance {cur}% → {next}%", effLightningMax:"Chain chance {cur}%",
+    effAntifreeze:"Negate chance {cur}% → {next}%", effAntifreezeMax:"Negate chance {cur}%"
+  }
+};
+function t(key, vars){
+  var s = (STR[save.lang] && STR[save.lang][key]) || STR.ja[key] || key;
+  if (vars) for (var k in vars) s = s.split("{"+k+"}").join(vars[k]);
+  return s;
+}
+
+/* ---------------- セーブデータ ---------------- */
+var SAVE_KEY = "ice-fossil-game-save-v1";
+var save = {
+  coins: 0,
+  up: { tool: 0, focus: 0, appraisal: 0, greatZone: 0, combo: 0, crit: 0, luck: 0, setBonus: 0, drone: 0, lightning: 0, antifreeze: 0 },
+  col: {},            /* id -> {count, best} best: 0=ヒビだらけ 1=少しヒビ 2=無傷 */
+  lang: (navigator.language || "ja").toLowerCase().indexOf("ja") === 0 ? "ja" : "en",
+  sound: true,
+  dug: 0,
+  adBuffUntil: 0 /* 広告バフの終了時刻（epoch ms）。リロードしても残り時間が続く */
+};
+function loadSave(){
+  try {
+    var raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return;
+    var data = JSON.parse(raw);
+    if (typeof data.coins === "number" && isFinite(data.coins)) save.coins = Math.max(0, data.coins);
+    if (data.up) {
+      /* 強化レベルに上限はない。負数・非数だけ弾いてそのまま引き継ぐ */
+      var lvOf = function(v){ return (typeof v === "number" && isFinite(v)) ? Math.max(0, Math.floor(v)) : 0; };
+      save.up.tool = lvOf(data.up.tool);
+      save.up.focus = lvOf(data.up.focus);
+      /* 旧「慎重さ」レベルは鑑定眼へ引き継ぐ */
+      save.up.appraisal = lvOf(typeof data.up.appraisal === "number" ? data.up.appraisal : data.up.care);
+      ["greatZone","combo","crit","luck","setBonus","drone","lightning","antifreeze"].forEach(function(k){
+        save.up[k] = lvOf(data.up[k]);
+      });
+    }
+    if (data.col) save.col = data.col;
+    if (data.lang === "ja" || data.lang === "en") save.lang = data.lang;
+    if (typeof data.sound === "boolean") save.sound = data.sound;
+    if (typeof data.dug === "number" && isFinite(data.dug)) save.dug = Math.max(0, Math.floor(data.dug));
+    if (typeof data.adBuffUntil === "number" && isFinite(data.adBuffUntil)) save.adBuffUntil = Math.max(0, data.adBuffUntil);
+  } catch (e) { /* シークレットモード等では保存なしで続行 */ }
+}
+function persist(){
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
+}
+loadSave();
+
+/* ---------------- ゲーム定数 ---------------- */
+var NEED_HITS = 5;
+var BASE_MISSES = 3;
+/* 強化レベルに上限はない。コストは指数的に上がり続け、効果も伸び続ける。
+   ゾーン幅や発動率など物理的に頭打ちになるものだけ実用上の上限を持つ */
+var UP_KINDS = ["tool","focus","appraisal","greatZone","combo","crit","luck","setBonus","drone","lightning","antifreeze"];
+/* 評価値の設計（インクリメンタル・インフレ）
+   評価値 = 基礎値 × 状態評価 × ツール品質 × 鑑定眼 × グレイトボーナス × 個体差
+            × コンボ × セットボーナス（重複）× 深さ倍率（層）× 広告バフ
+   獲得コイン = 評価値（1:1で連動） */
+var VALUE_BASE = { 1: 100, 2: 250, 3: 625, 4: 1563, 5: 3906 }; /* 珍しさ★ごとに約2.5倍の緩い曲線。出現率の偏りと合わせて、珍しさで一喜一憂しすぎない */
+var COND_MULT = [0.25, 1.0, 1.8]; /* ヒビだらけ / 少しヒビ / 無傷 */
+/* ツール品質（基礎）：初期は0.35倍のデバフ。成長は複利で加速する
+   （0.35 × exp(0.055 × 道具Lv^1.6)）。序盤の強化では少ししか上がらず
+   デバフ期間が長く、Lv7で1.0倍を超え、Lv10で約3.13倍。その先も上限なく複利で伸びる。
+   実効品質は珍しさで指数補正する（★1:指数0.5 〜 ★5:指数0.9）。
+   品質1.0未満では珍しい化石ほどデバフが深く、1.0超では珍しい化石ほどバフが大きくなる。
+   合計倍率の振れ幅：最低 約0.07倍（★5・初期道具・ヒビだらけ・個体差-30%）から、
+   強化を続ける限り上限なく伸びる（重複の複利も乗る） */
+function toolQuality(toolLv){
+  var lv = (typeof toolLv === "number") ? toolLv : save.up.tool;
+  if (lv <= 10) return 0.35 * Math.exp(0.055 * Math.pow(lv, 1.6));
+  /* 上限撤廃：Lv10以降は1レベルごとに×1.20の複利で伸び続ける */
+  return 0.35 * Math.exp(0.055 * Math.pow(10, 1.6)) * Math.pow(1.20, lv - 10);
+}
+function effectiveToolQuality(toolLv, rarity){
+  var exponent = 0.5 + ((rarity || 1) - 1) * 0.1; /* ★1:0.50 ★3:0.70 ★5:0.90 */
+  return Math.pow(toolQuality(toolLv), exponent);
+}
+/* グレイトは複利（1回ごとに×1.09、最大×1.54）。後半の上振れに効く */
+function greatMult(greats){ return Math.pow(1.09, greats); }
+/* 鑑定眼：評価値・コイン倍率。序盤は小さく（Lv1で約×1.02）、
+   後半は複利で大きく伸びる（Lv5で約×1.35、Lv10で約×2.50、その先も上限なし） */
+function appraisalMult(lv){
+  var l = (typeof lv === "number") ? lv : save.up.appraisal;
+  if (l <= 10) return Math.exp(0.023 * Math.pow(l, 1.6));
+  return Math.exp(0.023 * Math.pow(10, 1.6)) * Math.pow(1.16, l - 10);
+}
+/* --- 追加強化の効果関数（控えめに始まり後半に効く） --- */
+/* ゾーン拡大は漸近型：レベルは無限に上がるが、広さは実用上限に近づいて頭打ちになる */
+function asymptoticBonus(raw, cap){ return cap * (1 - Math.exp(-raw / cap)); }
+function greatZoneBonus(lv){ return asymptoticBonus(0.0003 * Math.pow(lv, 1.7), 0.09); } /* Lv10:+1.4%pt、上限+9%pt */
+function comboPerStack(lv){ return 0.003 * Math.pow(lv, 1.25); } /* Lv10:1コンボ+5.3%、上限なし */
+function comboMult(){ return 1 + (game.combo || 0) * comboPerStack(save.up.combo); } /* コンボ数にも上限なし */
+function critChance(lv){ return Math.min(0.80, 0.015 * lv); } /* Lv10:15%、実用上限80% */
+function luckShift(lv){ return 0.025 * lv; } /* 個体差の下限が上がる（上限なし） */
+/* 重複効果（セットボーナス）：同じ化石を掘るたび複利で効く。
+   恩恵を感じられるよう、強化なしでも1回あたり+12%まで引き上げた。
+   強化で伸び率自体が上がる（Lv5:+15.3%、Lv10:+19.5%、Lv20:+31.8%、上限なし）。
+   重複回数にも上限はなく、掘るほど「当たり」になる。
+   例：重複3回でLv0:×1.40、5回で×1.76、10回で×3.11（Lv10なら10回で×5.96） */
+function setBonusPer(lv){ return 0.12 * Math.pow(1.05, lv); }
+function setBonusMult(count){ return Math.pow(1 + setBonusPer(save.up.setBonus), count || 0); }
+/* 深さ（層）システム：後半の伸び感の柱。
+   化石を10個完掘するごとに次の層へ進み、評価倍率が層ごとに×2の複利で伸び続ける（上限なし）。
+   第1層×1 → 第2層×2 → 第3層×4 → 第4層×8 → … 第11層（100個）で×1,024。
+   深さは掘った数（save.dug）から算出するので、既存セーブもそのまま引き継がれる。
+   1個掘るごとに5m潜る（10個で1層=50m）。 */
+var FOSSILS_PER_LAYER = 10;
+var METERS_PER_FOSSIL = 5;
+function depthLayer(dug){ return Math.floor(Math.max(0, dug || 0) / FOSSILS_PER_LAYER) + 1; }
+function depthMult(dug){ return Math.pow(2, depthLayer(dug) - 1); }
+function depthMeters(dug){ return Math.max(0, dug || 0) * METERS_PER_FOSSIL; }
+function depthToNextLayer(dug){ return FOSSILS_PER_LAYER - (Math.max(0, dug || 0) % FOSSILS_PER_LAYER); }
+/* 広告バフ：リワード広告で5分間、評価×2＋成功ゾーン拡大。
+   バフ中は広告ボタンを完全に非表示にし、切れたら再表示する（残り時間での延長表示はしない）。
+   テスト版はボタンを押すとそのままバフが付く。 */
+var AD_BUFF_MS = 5 * 60 * 1000;
+var AD_BUFF_VALUE_MULT = 2;
+var AD_BUFF_ZONE_BONUS = 0.05; /* 成功ゾーン +5%pt */
+function adBuffRemainingMs(){ return Math.max(0, (save.adBuffUntil || 0) - Date.now()); }
+function adBuffActive(){ return adBuffRemainingMs() > 0; }
+function grantAdBuff(){
+  var now = Date.now();
+  /* バフ中なら残り時間に5分を足して延長、切れていれば今から5分 */
+  save.adBuffUntil = Math.max(now, save.adBuffUntil || 0) + AD_BUFF_MS;
+  persist();
+}
+function fmtBuffTime(ms){
+  var sec = Math.ceil(ms / 1000);
+  var m = Math.floor(sec / 60), ss = sec % 60;
+  return m + ":" + (ss < 10 ? "0" : "") + ss;
+}
+/* 掘削ドローン：失敗確率なし（常に成功）。強化効果は間隔短縮のみ。
+   Lv1:12.0秒 → 1レベルごとに×0.82で複利短縮（Lv5:約5.4秒、Lv10:約2.0秒、Lv15:約0.74秒）。
+   レベル上限はないが、間隔には実用下限0.3秒を置く（Lv20付近で到達）。 */
+function droneInterval(lv){ return Math.max(0.3, 12 * Math.pow(0.82, Math.max(0, lv - 1))); }
+function fmtInterval(sec){ return sec >= 1 ? sec.toFixed(1) : sec.toFixed(2); }
+function lightningChance(lv){ return Math.min(0.95, 0.08 * lv); } /* Lv10:80%、実用上限95% */
+function antifreezeChance(lv){ return Math.min(0.90, 0.06 * lv); } /* Lv10:60%、実用上限90% */
+function antifreezeCap(lv){ return lv <= 0 ? 0 : 1 + Math.floor(lv / 5); } /* 氷ごとの上限 */
+/* 数値表示：1万以上はK/M/B/T/Qa/Qi…表記で、大きな桁でも読める形にする */
+var FMT_SUFFIXES = ["", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc"];
+function fmt(n){
+  if (typeof n !== "number" || isNaN(n)) return "0";
+  if (!isFinite(n)) return "∞";
+  n = Math.round(n);
+  var abs = Math.abs(n);
+  if (abs < 10000) return n.toLocaleString();
+  var exp = Math.floor(Math.log10(abs) / 3);
+  if (exp >= FMT_SUFFIXES.length) return trimNum(n / Math.pow(10, exp * 3)) + "e" + (exp * 3);
+  return trimNum(n / Math.pow(10, exp * 3)) + FMT_SUFFIXES[exp];
+}
+function trimNum(x){
+  var s = x.toFixed(2);
+  if (s.indexOf(".") >= 0) s = s.replace(/0+$/, "").replace(/\.$/, "");
+  return s;
+}
+function fmtMult(x){
+  if (typeof x !== "number" || isNaN(x)) return "1.00";
+  if (!isFinite(x)) return "∞";
+  return Math.abs(x) >= 10000 ? fmt(x) : x.toFixed(2);
+}
+
+/* 難易度は針の速さではなくゾーンの広さで調整する。針の回転速度は常に一定。
+   珍しさが高いほど成功／グレイトゾーンが狭く、
+   道具（成功ゾーン拡大）と集中力（成功＋グレイトゾーン拡大）の強化で相殺できる */
+var NEEDLE_SPEED = 4.2; /* rad/秒、全条件で一定 */
+var ZONE_BASE_BY_RARITY  = [0.12, 0.10, 0.08, 0.06, 0.04];      /* 成功ゾーン基礎値（珍しさ★1〜5）。簡単すぎたため全体を狭めた */
+var GREAT_BASE_BY_RARITY = [0.028, 0.024, 0.020, 0.016, 0.012]; /* グレイトゾーン基礎値 */
+function currentRarity(){ return (typeof game !== "undefined" && game.fossil) ? game.fossil.rare : 1; }
+/* ゾーン拡大も複利型：序盤は少しずつ、後半は目に見えて広がる（割合を返す） */
+function toolZoneBonus(lv){ return asymptoticBonus(0.002 * Math.pow(lv, 1.7), 0.30); }   /* Lv1:+0.2%pt → Lv10:+8.5%pt、上限+30%pt */
+function focusZoneBonus(lv){ return asymptoticBonus(0.0015 * Math.pow(lv, 1.7), 0.22); } /* Lv1:+0.15%pt → Lv10:+6.4%pt、上限+22%pt */
+function toolGreatBonus(lv){ return asymptoticBonus(0.0002 * Math.pow(lv, 1.7), 0.07); }  /* Lv10:+0.95%pt、上限+7%pt */
+function focusGreatBonus(lv){ return asymptoticBonus(0.0004 * Math.pow(lv, 1.7), 0.09); } /* Lv10:+1.8%pt、上限+9%pt */
+function zoneRatio(){ /* 成功ゾーンの割合（円周比） */
+  var r = ZONE_BASE_BY_RARITY[currentRarity() - 1]
+    + toolZoneBonus(save.up.tool)
+    + focusZoneBonus(save.up.focus)
+    + (adBuffActive() ? AD_BUFF_ZONE_BONUS : 0) /* 広告バフ中は成功ゾーン拡大 */
+    - game.hits * 0.004;      /* 成功するたび少し狭くなる */
+  return Math.min(0.40, Math.max(0.025, r)); /* 成功ゾーンの実用上限40%（レベル自体は上がり続ける） */
+}
+function greatRatio(){ /* グレイトゾーンの割合（円周比） */
+  var r = GREAT_BASE_BY_RARITY[currentRarity() - 1]
+    + toolGreatBonus(save.up.tool)
+    + focusGreatBonus(save.up.focus)
+    + greatZoneBonus(save.up.greatZone); /* グレイト拡大強化 */
+  return Math.min(0.15, zoneRatio() * 0.75, Math.max(0.008, r)); /* グレイトは成功ゾーン内・実用上限15% */
+}
+function needleSpeed(){ return NEEDLE_SPEED; }
+function missLimit(){ return BASE_MISSES; } /* 失敗許容は3回固定（強化なし） */
+function upgradeCost(kind){
+  var lv = save.up[kind];
+  /* 上限なし。コストはレベルごとに指数的に上がり続ける。
+     「2〜3回掘ると1回強化できる」ペースに合わせ、基礎コストと成長率を大きく下げた。
+     最初の強化は1〜2個掘れば買え、中盤以降も獲得コインの伸び（評価値インフレ・
+     重複ボーナス）と釣り合って、数個掘れば次の強化に届く曲線にする */
+  var base = { tool:165, focus:130, appraisal:145, greatZone:150, combo:185, crit:210,
+               luck:165, setBonus:145, drone:360, lightning:250, antifreeze:200 }[kind] || 145;
+  var growth = { tool:1.72, focus:1.68, appraisal:1.70, greatZone:1.68, combo:1.70, crit:1.72,
+                 luck:1.68, setBonus:1.66, drone:1.75, lightning:1.72, antifreeze:1.68 }[kind] || 1.70;
+  /* 後半はコストの伸び自体も少しずつ加速させ、無限強化でも一気に駆け上がらないようにする */
+  return Math.round(base * Math.pow(growth, lv) * Math.exp(0.007 * lv * lv));
+}
+/* 出現率は珍しさ★ごとに緩やかに偏らせる（★1:40% ★2:30% ★3:18% ★4:9% ★5:3%）。
+   ★5が出たら嬉しいが、出なさすぎて爽快感を削らない水準。同じ★の中では均等。
+   強化で出現率が変わることはない。 */
+var SPAWN_RATE_BY_RARITY = [0.40, 0.30, 0.18, 0.09, 0.03]; /* 珍しさ★1〜5の出現率 */
+function pickFossil(){
+  var roll = Math.random();
+  var rare = 5;
+  var acc = 0;
+  for (var r = 1; r <= 5; r++) {
+    acc += SPAWN_RATE_BY_RARITY[r - 1];
+    if (roll < acc) { rare = r; break; }
+  }
+  var pool = FOSSILS.filter(function(f){ return f.rare === rare; });
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+function conditionOf(greats){ return greats >= 2 ? 2 : (greats === 1 ? 1 : 0); }
+function conditionName(cond){
+  return cond === 2 ? t("condPerfect") : (cond === 1 ? t("condCracked") : t("condBroken"));
+}
+</script>
+<script>
+"use strict";
+/* ============================================================
+   化石イラスト描画（Canvasベクター、太い輪郭のイラスト風）
+   中心 (x,y)、一辺 size の正方形内に描く
+   opts: {silhouette:true} で黒シルエット
+   ============================================================ */
+var OUTLINE = "#17324f";
+function drawFossil(ctx, fossil, x, y, size, opts){
+  opts = opts || {};
+  var sil = !!opts.silhouette;
+  var body = sil ? "#2e547c" : fossil.color;
+  var dark = sil ? "#2e547c" : shade(fossil.color, -38);
+  var light = sil ? "#2e547c" : shade(fossil.color, 42);
+  var cream = sil ? "#2e547c" : "#fff6e0";
+  var u = size / 100; /* 100単位系 */
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(u, u);
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  ctx.strokeStyle = sil ? "#122a44" : OUTLINE;
+  ctx.lineWidth = 4.5;
+
+  function P(points, fill, close){
+    ctx.beginPath();
+    ctx.moveTo(points[0][0], points[0][1]);
+    for (var i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
+    if (close !== false) ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    ctx.stroke();
+  }
+  function E(cx, cy, rx, ry, fill, rot){
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, rot || 0, 0, Math.PI * 2);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    ctx.stroke();
+  }
+  function C(cx, cy, r, fill){ E(cx, cy, r, r, fill); }
+  function L(points, width, color){
+    ctx.beginPath();
+    ctx.moveTo(points[0][0], points[0][1]);
+    for (var i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
+    ctx.lineWidth = width; ctx.strokeStyle = color; ctx.stroke();
+    ctx.lineWidth = 4.5; ctx.strokeStyle = sil ? "#122a44" : OUTLINE;
+  }
+  function eye(cx, cy){
+    if (sil) return;
+    C(cx, cy, 3.4, "#ffffff");
+    ctx.beginPath(); ctx.arc(cx + .8, cy, 1.9, 0, Math.PI * 2);
+    ctx.fillStyle = "#17324f"; ctx.fill();
+  }
+  function quadDino(o){ /* 四足恐竜の共通ボディ */
+    /* 尻尾 */
+    P([[-28,-2],[-48,-16],[-30,10]], body);
+    /* 脚 */
+    P([[-24,10],[-14,10],[-13,30],[-23,30]], dark);
+    P([[12,10],[22,10],[23,30],[13,30]], dark);
+    /* 胴体 */
+    E(-2, 0, 32, 19, body);
+    if (o && o.plates) { /* ステゴサウルスの板 */
+      [[-26,-16,10],[-12,-23,13],[3,-24,13],[17,-19,10]].forEach(function(pl){
+        P([[pl[0]-pl[2]*.55,-8],[pl[0],-8-pl[2]*1.5],[pl[0]+pl[2]*.55,-8]], light);
+      });
+      L([[ -46,-14],[-52,-24]], 4, cream); L([[-42,-12],[-46,-24]], 4, cream);
+    }
+    if (o && o.longNeck) { /* ブラキオサウルス */
+      P([[18,-8],[34,-38],[44,-34],[30,4]], body);
+      E(42, -36, 10, 7, body, -.4);
+      eye(45, -38);
+    } else if (o && o.frill) { /* トリケラトプス */
+      E(30, -8, 17, 19, light);
+      E(36, 2, 13, 11, body);
+      P([[44,4],[56,8],[43,11]], cream);       /* 鼻の角 */
+      P([[34,-14],[38,-30],[42,-13]], cream);  /* 眉の角 */
+      P([[24,-13],[24,-27],[30,-12]], cream);
+      eye(36, -3);
+    } else {
+      E(32, -10, 12, 9, body, -.3);
+      eye(36, -12);
+    }
+    /* お腹の模様 */
+    if (!sil) { ctx.beginPath(); ctx.ellipse(-2, 7, 22, 9, 0, 0, Math.PI); ctx.fillStyle = "rgba(255,255,255,.28)"; ctx.fill(); }
+  }
+  function elephant(o){ /* マンモス／ナウマンゾウ */
+    P([[-30,-4],[-44,8],[-32,12]], dark); /* 尻尾 */
+    P([[-24,12],[-13,12],[-12,32],[-23,32]], dark);
+    P([[10,12],[21,12],[22,32],[11,32]], dark);
+    E(-2, 0, 33, 21, body);
+    if (o && o.hump) E(-14, -17, 17, 11, body); /* マンモスのこぶ */
+    C(30, -8, 15, body); /* 頭 */
+    E(24, -6, 8, 11, dark); /* 耳 */
+    /* 鼻 */
+    ctx.beginPath();
+    ctx.moveTo(40, -2); ctx.quadraticCurveTo(50, 12, 44, 28);
+    ctx.lineWidth = 9; ctx.strokeStyle = body; ctx.stroke();
+    ctx.lineWidth = 4.5; ctx.strokeStyle = sil ? "#122a44" : OUTLINE;
+    ctx.beginPath();
+    ctx.moveTo(44.5, -2); ctx.quadraticCurveTo(54, 12, 48, 28); ctx.stroke();
+    /* 牙 */
+    ctx.beginPath();
+    if (o && o.curvedTusk) { ctx.moveTo(38, 6); ctx.quadraticCurveTo(58, 2, 56, -18); }
+    else { ctx.moveTo(38, 6); ctx.quadraticCurveTo(54, 10, 58, -2); }
+    ctx.lineWidth = 5.5; ctx.strokeStyle = cream; ctx.stroke();
+    ctx.lineWidth = 4.5; ctx.strokeStyle = sil ? "#122a44" : OUTLINE;
+    eye(33, -12);
+    if (o && o.fur && !sil) { /* 毛並み */
+      L([[-24,16],[-22,24]], 3, dark); L([[-8,19],[-6,27]], 3, dark); L([[8,19],[10,27]], 3, dark);
+    }
+  }
+  function fishBody(o){
+    P([[-22,0],[-44,-18],[-40,0],[-44,18]], dark); /* 尾びれ */
+    ctx.beginPath();
+    ctx.moveTo(-26, 0);
+    ctx.quadraticCurveTo(2, -24, 34, -6);
+    ctx.quadraticCurveTo(44, 0, 34, 6);
+    ctx.quadraticCurveTo(2, 24, -26, 0);
+    ctx.closePath(); ctx.fillStyle = body; ctx.fill(); ctx.stroke();
+    P([[-4,-16],[8,-28],[14,-13]], light); /* 背びれ */
+    P([[2,10],[14,22],[18,8]], light);     /* 胸びれ */
+    if (o && o.lobed) { /* シーラカンスの肉質のひれ */
+      E(-14, 16, 9, 5, dark, .6); E(16, 16, 9, 5, dark, -.4);
+      P([[-40,-8],[-50,0],[-40,8]], light);
+    }
+    if (o && o.bones && !sil) { /* 魚の化石：骨 */
+      L([[22,-8],[22,8]], 3, cream);
+      [-14,-4,6,16].forEach(function(bx){ L([[bx,-11],[bx-3,0],[bx,11]], 2.6, cream); });
+    }
+    if (!sil) { ctx.beginPath(); ctx.arc(24, 0, 11, -1.1, 1.1); ctx.lineWidth = 3; ctx.strokeStyle = dark; ctx.stroke(); ctx.lineWidth = 4.5; ctx.strokeStyle = OUTLINE; }
+    eye(30, -4);
+  }
+
+  switch (fossil.art) {
+    case "spiral": case "snail": {
+      if (fossil.art === "snail") {
+        P([[-38,26],[30,26],[42,14],[18,10],[-20,12]], light); /* 体 */
+        L([[34,12],[44,-8]], 5, light); L([[26,11],[30,-10]], 5, light);
+        C(45, -11, 4.5, body); C(31, -13, 4.5, body);
+      }
+      C(-2, -2, 34, body);
+      ctx.beginPath();
+      for (var a = 0; a <= Math.PI * 5.2; a += .18) {
+        var r = 3 + a * 1.85;
+        var px = -2 + Math.cos(a + 2.4) * r, py = -2 + Math.sin(a + 2.4) * r;
+        if (a === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.lineWidth = 4; ctx.strokeStyle = sil ? "#122a44" : dark; ctx.stroke();
+      ctx.lineWidth = 4.5; ctx.strokeStyle = sil ? "#122a44" : OUTLINE;
+      /* 放射状の線 */
+      if (!sil) for (var i2 = 0; i2 < 9; i2++) {
+        var ang = i2 / 9 * Math.PI * 2;
+        L([[-2 + Math.cos(ang) * 20, -2 + Math.sin(ang) * 20], [-2 + Math.cos(ang) * 33, -2 + Math.sin(ang) * 33]], 2.4, dark);
+      }
+      if (fossil.art === "spiral") { /* 触手 */
+        L([[24,18],[40,26]], 5, light); L([[18,26],[30,36]], 5, light);
+        eye(14, 12);
+      }
+      break;
+    }
+    case "shell": {
+      ctx.beginPath();
+      ctx.moveTo(0, 30);
+      ctx.quadraticCurveTo(-42, 18, -38, -14);
+      ctx.quadraticCurveTo(-34, -36, 0, -38);
+      ctx.quadraticCurveTo(34, -36, 38, -14);
+      ctx.quadraticCurveTo(42, 18, 0, 30);
+      ctx.closePath(); ctx.fillStyle = body; ctx.fill(); ctx.stroke();
+      if (!sil) [-28,-16,0,16,28].forEach(function(sx){
+        ctx.beginPath(); ctx.moveTo(0, 28);
+        ctx.quadraticCurveTo(sx * .7, 0, sx, -30 + Math.abs(sx) * .35);
+        ctx.lineWidth = 3; ctx.strokeStyle = dark; ctx.stroke();
+      });
+      ctx.lineWidth = 4.5; ctx.strokeStyle = sil ? "#122a44" : OUTLINE;
+      E(0, 28, 12, 6, light);
+      break;
+    }
+    case "leaf": {
+      L([[0,40],[0,-38]], 4, dark);
+      ctx.beginPath();
+      ctx.moveTo(0, 36);
+      ctx.quadraticCurveTo(-38, 8, -30, -26);
+      ctx.quadraticCurveTo(-14, -44, 0, -42);
+      ctx.quadraticCurveTo(14, -44, 30, -26);
+      ctx.quadraticCurveTo(38, 8, 0, 36);
+      ctx.closePath(); ctx.fillStyle = body; ctx.fill(); ctx.stroke();
+      if (!sil) [-26,-12,2,16].forEach(function(ly){
+        L([[0,ly],[-20,ly-12]], 2.6, dark); L([[0,ly],[20,ly-12]], 2.6, dark);
+      });
+      break;
+    }
+    case "fish": fishBody({bones:true}); break;
+    case "coelacanth": fishBody({lobed:true}); break;
+    case "tooth": case "sharktooth": case "megalodon": {
+      var big = fossil.art === "megalodon";
+      ctx.beginPath();
+      ctx.moveTo(-26, -30);
+      ctx.quadraticCurveTo(0, -42, 26, -30);
+      ctx.quadraticCurveTo(20, 8, 2, 40);
+      ctx.quadraticCurveTo(-14, 10, -26, -30);
+      ctx.closePath(); ctx.fillStyle = body; ctx.fill(); ctx.stroke();
+      P([[-26,-30],[26,-30],[20,-14],[-20,-14]], big ? "#8fa5b5" : dark); /* 歯根 */
+      if (!sil) L([[2,-12],[1,30]], 3, shade(fossil.color,-30));
+      if (fossil.art === "tooth" && !sil) { /* ギザギザ */
+        for (var ti = 0; ti < 5; ti++) L([[17-ti*3.4, -4+ti*8],[21-ti*3.4, 0+ti*8]], 2.4, dark);
+      }
+      break;
+    }
+    case "footprint": {
+      E(0, 18, 15, 17, body);
+      E(-24, -12, 9, 20, body, -.45);
+      E(0, -20, 10, 22, body);
+      E(24, -12, 9, 20, body, .45);
+      if (!sil) { E(0, 18, 8, 10, dark); }
+      break;
+    }
+    case "coral": {
+      function branch(x1,y1,x2,y2,w){
+        ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2);
+        ctx.lineWidth = w; ctx.strokeStyle = body; ctx.stroke();
+        ctx.beginPath(); ctx.arc(x2,y2,w/2,0,Math.PI*2);
+        ctx.fillStyle = light; ctx.fill();
+        ctx.lineWidth = 3; ctx.strokeStyle = sil ? "#122a44" : OUTLINE; ctx.stroke();
+      }
+      branch(0,38,0,2,15);
+      branch(0,16,-24,-8,12); branch(-24,-8,-34,-28,9); branch(-24,-8,-12,-30,9);
+      branch(0,10,24,-12,12); branch(24,-12,36,-30,9); branch(24,-12,14,-34,9);
+      branch(0,2,-2,-26,10);
+      P([[-30,42],[30,42],[22,30],[-22,30]], dark);
+      break;
+    }
+    case "crinoid": {
+      for (var ci = 0; ci < 7; ci++) {
+        var ca = -Math.PI/2 + (ci - 3) * .42;
+        var tipx = Math.cos(ca) * 34, tipy = -12 + Math.sin(ca) * 30;
+        ctx.beginPath(); ctx.moveTo(0,-12);
+        ctx.quadraticCurveTo(Math.cos(ca)*18, -12 + Math.sin(ca)*16, tipx, tipy);
+        ctx.lineWidth = 6; ctx.strokeStyle = body; ctx.stroke();
+        C(tipx, tipy, 4, light);
+      }
+      ctx.lineWidth = 4.5; ctx.strokeStyle = sil ? "#122a44" : OUTLINE;
+      C(0, -12, 9, dark);
+      for (var si = 0; si < 5; si++) E(0, 2 + si * 8, 7 - si * .4, 4.5, si % 2 ? light : body);
+      break;
+    }
+    case "wood": {
+      E(0, 0, 36, 30, body);
+      if (!sil) [26,18,10].forEach(function(rr, idx){
+        ctx.beginPath(); ctx.ellipse(0,0,rr,rr*.82,0,0,Math.PI*2);
+        ctx.lineWidth = 3.4; ctx.strokeStyle = idx % 2 ? light : dark; ctx.stroke();
+      });
+      ctx.lineWidth = 4.5; ctx.strokeStyle = sil ? "#122a44" : OUTLINE;
+      C(0, 0, 4.5, dark);
+      break;
+    }
+    case "egg": {
+      P([[-40,34],[40,34],[30,20],[-30,20]], "#c98a4b"); /* 巣 */
+      L([[-34,28],[34,24]], 4, dark); L([[-28,34],[30,30]], 4, dark);
+      E(-16, 6, 15, 20, body, -.25);
+      E(15, 4, 16, 22, light, .2);
+      E(0, -14, 14, 19, body);
+      if (!sil) { C(-18, -2, 3, dark); C(12, -8, 3.4, dark); C(2, -22, 2.6, dark); C(20, 10, 2.6, dark); }
+      break;
+    }
+    case "triceratops": quadDino({frill:true}); break;
+    case "stegosaurus": quadDino({plates:true}); break;
+    case "brachiosaurus": quadDino({longNeck:true}); break;
+    case "mammoth": elephant({hump:true, curvedTusk:true, fur:true}); break;
+    case "naumann": elephant({}); break;
+    case "raptor": {
+      P([[-16,2],[-48,-14],[-18,14]], body); /* 尻尾 */
+      P([[-8,12],[2,12],[-2,32],[6,32],[4,38],[-8,36]], dark); /* 脚 */
+      P([[12,10],[20,10],[18,30],[26,30],[24,36],[12,34]], dark);
+      E(2, 0, 26, 15, body, -.25);
+      P([[18,-10],[34,-26],[42,-20],[28,2]], body); /* 首 */
+      P([[34,-28],[52,-22],[50,-14],[36,-16]], body); /* 頭 */
+      P([[20,2],[34,10],[28,14],[16,8]], light); /* 腕 */
+      if (!sil) { L([[-6,-12],[2,-24]], 4, light); L([[4,-13],[12,-25]], 4, light); } /* 羽毛 */
+      eye(42, -21);
+      break;
+    }
+    case "pteranodon": {
+      P([[0,-4],[-50,-30],[-38,2],[-16,6]], body);  /* 左翼 */
+      P([[2,-4],[50,-30],[38,2],[16,6]], body);     /* 右翼 */
+      E(0, 6, 10, 17, light);
+      P([[0,-10],[26,-24],[28,-16],[6,-4]], body);  /* くちばし */
+      P([[-2,-12],[-14,-28],[-4,-26],[4,-12]], dark); /* とさか */
+      L([[-4,20],[-8,34]], 4.5, dark); L([[5,20],[9,34]], 4.5, dark);
+      eye(8, -12);
+      break;
+    }
+    case "mosasaurus": case "ichthyosaurus": {
+      P([[-26,2],[-48,-16],[-44,4],[-50,20],[-28,12]], dark); /* 尾 */
+      ctx.beginPath();
+      ctx.moveTo(-30, 4);
+      ctx.quadraticCurveTo(0, -20, 30, -8);
+      ctx.quadraticCurveTo(48, -2, 46, 4);
+      ctx.quadraticCurveTo(30, 14, -2, 16);
+      ctx.quadraticCurveTo(-24, 14, -30, 4);
+      ctx.closePath(); ctx.fillStyle = body; ctx.fill(); ctx.stroke();
+      P([[2,10],[14,28],[22,12]], light);  /* 前ひれ */
+      P([[-20,10],[-12,26],[-4,12]], light); /* 後ひれ */
+      if (fossil.art === "ichthyosaurus") P([[-6,-14],[4,-30],[10,-12]], dark);
+      if (!sil) L([[28,6],[46,4]], 3, dark);
+      eye(34, -4);
+      break;
+    }
+    case "sabertooth": {
+      P([[-28,-2],[-44,-20],[-34,6]], body); /* 尻尾 */
+      P([[-22,10],[-12,10],[-11,32],[-21,32]], dark);
+      P([[10,10],[20,10],[21,32],[11,32]], dark);
+      E(-2, 0, 31, 18, body);
+      C(30, -10, 14, body);
+      P([[20,-20],[24,-32],[30,-21]], body); /* 耳 */
+      P([[34,-21],[40,-31],[43,-19]], body);
+      P([[36,0],[40,22],[45,0]], cream); /* 長い牙 */
+      if (!sil) { L([[-18,-12],[-14,6]], 3.4, dark); L([[-2,-16],[2,4]], 3.4, dark); }
+      eye(33, -13);
+      break;
+    }
+    case "trilobite": {
+      E(0, 0, 26, 38, body);
+      ctx.beginPath(); ctx.ellipse(0,-24,24,15,0,Math.PI,0); ctx.closePath();
+      ctx.fillStyle = light; ctx.fill(); ctx.stroke();
+      if (!sil) {
+        [-12,-2,8,18,28].forEach(function(ty){
+          ctx.beginPath(); ctx.ellipse(0,ty,25 - Math.abs(ty)*.18,7,0,0,Math.PI);
+          ctx.lineWidth = 3; ctx.strokeStyle = dark; ctx.stroke();
+        });
+        L([[-9,-14],[-9,32]], 3, dark); L([[9,-14],[9,32]], 3, dark);
+      }
+      ctx.lineWidth = 4.5; ctx.strokeStyle = sil ? "#122a44" : OUTLINE;
+      eye(-11, -26); eye(11, -26);
+      break;
+    }
+    case "archaeopteryx": {
+      P([[-14,8],[-44,26],[-40,34],[-10,20]], dark); /* 尾羽 */
+      P([[-6,-4],[-38,-34],[-24,-2],[-34,10],[0,12]], body); /* 翼 */
+      E(8, 4, 20, 13, body, -.4);
+      P([[20,-8],[34,-20],[40,-13],[28,0]], light); /* 首・頭 */
+      P([[38,-16],[52,-11],[38,-6]], cream); /* くちばし */
+      L([[6,15],[2,32]], 4.5, dark); L([[16,13],[16,32]], 4.5, dark);
+      if (!sil) { L([[-16,-14],[-6,4]], 3, dark); L([[-26,-22],[-12,2]], 3, dark); }
+      eye(34, -14);
+      break;
+    }
+    case "amber": {
+      ctx.beginPath();
+      ctx.moveTo(0, -42);
+      ctx.quadraticCurveTo(34, -18, 32, 10);
+      ctx.quadraticCurveTo(30, 38, 0, 40);
+      ctx.quadraticCurveTo(-30, 38, -32, 10);
+      ctx.quadraticCurveTo(-34, -18, 0, -42);
+      ctx.closePath(); ctx.fillStyle = body; ctx.fill(); ctx.stroke();
+      if (!sil) {
+        E(-12, -18, 8, 14, "rgba(255,255,255,.45)", .5);
+        ctx.strokeStyle = OUTLINE;
+      }
+      /* 中の虫 */
+      E(2, 6, 9, 14, sil ? body : "#6b4a1f", .3);
+      C(-3, -9, 6, sil ? body : "#6b4a1f");
+      L([[-6,0],[-20,-8]], 3.6, sil ? body : "#6b4a1f");
+      L([[-4,10],[-19,14]], 3.6, sil ? body : "#6b4a1f");
+      L([[10,0],[22,-9]], 3.6, sil ? body : "#6b4a1f");
+      L([[11,11],[23,16]], 3.6, sil ? body : "#6b4a1f");
+      E(-13, -2, 12, 6, sil ? body : "rgba(255,255,255,.75)", -.7);
+      E(16, -3, 12, 6, sil ? body : "rgba(255,255,255,.75)", .7);
+      break;
+    }
+    case "anomalocaris": {
+      P([[-30,0],[-48,-14],[-44,2],[-50,16],[-30,10]], dark); /* 尾 */
+      E(-4, 2, 30, 15, body, -.12);
+      if (!sil) [-20,-8,4,16].forEach(function(ax){ L([[ax,-11],[ax-2,13]], 3, dark); });
+      /* 付属肢 */
+      ctx.beginPath(); ctx.moveTo(24,-4); ctx.quadraticCurveTo(44,-16,48,-30);
+      ctx.lineWidth = 8; ctx.strokeStyle = light; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(26,6); ctx.quadraticCurveTo(46,4,54,-6);
+      ctx.stroke();
+      ctx.lineWidth = 4.5; ctx.strokeStyle = sil ? "#122a44" : OUTLINE;
+      L([[28,-8],[46,-24]], 3, dark); L([[30,2],[50,-4]], 3, dark);
+      /* 茎の目 */
+      L([[16,-10],[14,-26]], 4.5, dark); C(14, -29, 6, sil ? body : "#17324f");
+      L([[24,-8],[28,-24]], 4.5, dark); C(29, -27, 6, sil ? body : "#17324f");
+      P([[-16,14],[-8,28],[0,15]], light); P([[4,15],[12,28],[18,13]], light);
+      break;
+    }
+    case "dunkleosteus": {
+      P([[-24,0],[-46,-20],[-42,0],[-46,20]], dark);
+      ctx.beginPath();
+      ctx.moveTo(-28, 0);
+      ctx.quadraticCurveTo(-6, -24, 26, -18);
+      ctx.quadraticCurveTo(46, -12, 44, 2);
+      ctx.quadraticCurveTo(42, 16, 20, 20);
+      ctx.quadraticCurveTo(-8, 22, -28, 0);
+      ctx.closePath(); ctx.fillStyle = body; ctx.fill(); ctx.stroke();
+      /* 装甲の頭 */
+      ctx.beginPath();
+      ctx.moveTo(8, -20); ctx.quadraticCurveTo(34, -20, 44, -6);
+      ctx.lineTo(30, 2); ctx.lineTo(44, 8);
+      ctx.quadraticCurveTo(34, 20, 12, 20);
+      ctx.quadraticCurveTo(2, 0, 8, -20);
+      ctx.closePath(); ctx.fillStyle = light; ctx.fill(); ctx.stroke();
+      P([[30,2],[46,4],[32,10]], cream); /* 刃の顎 */
+      if (!sil) { L([[14,-16],[16,16]], 3, dark); C(28,-12,3,dark); }
+      eye(30, -10);
+      break;
+    }
+    case "hallucigenia": {
+      /* 脚 */
+      [-30,-16,-2,12,26].forEach(function(hx){
+        L([[hx,10],[hx-4,30]], 5, light);
+        L([[hx+6,10],[hx+10,28]], 5, light);
+      });
+      /* 体 */
+      ctx.beginPath();
+      ctx.moveTo(-42, 4);
+      ctx.quadraticCurveTo(-20, -14, 8, -12);
+      ctx.quadraticCurveTo(34, -10, 44, 2);
+      ctx.quadraticCurveTo(30, 14, 0, 14);
+      ctx.quadraticCurveTo(-30, 14, -42, 4);
+      ctx.closePath(); ctx.fillStyle = body; ctx.fill(); ctx.stroke();
+      /* 背中のトゲ */
+      [-32,-18,-4,10,24].forEach(function(hx){
+        P([[hx-5,-8],[hx+2,-32],[hx+8,-7]], cream);
+      });
+      C(42, 0, 7, light); /* 頭 */
+      eye(44, -2);
+      break;
+    }
+    default: C(0, 0, 30, body);
+  }
+  ctx.restore();
+}
+function shade(hex, amt){
+  var n = parseInt(hex.slice(1), 16);
+  var r = Math.max(0, Math.min(255, (n >> 16) + amt));
+  var g = Math.max(0, Math.min(255, ((n >> 8) & 255) + amt));
+  var b = Math.max(0, Math.min(255, (n & 255) + amt));
+  return "rgb(" + r + "," + g + "," + b + ")";
+}
+</script>
+<script>
+"use strict";
+/* ---------------- 効果音（Web Audio API） ---------------- */
+var audioCtx = null;
+function ensureAudio(){
+  if (!save.sound) return null;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  } catch (e) { return null; }
+}
+function tone(freq, dur, type, gain, slideTo, delay){
+  var ctx = ensureAudio(); if (!ctx) return;
+  var t0 = ctx.currentTime + (delay || 0);
+  var osc = ctx.createOscillator(), g = ctx.createGain();
+  osc.type = type || "sine";
+  osc.frequency.setValueAtTime(freq, t0);
+  if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), t0 + dur);
+  g.gain.setValueAtTime(gain || .18, t0);
+  g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  osc.connect(g); g.connect(ctx.destination);
+  osc.start(t0); osc.stop(t0 + dur + .02);
+}
+function noiseBurst(dur, filterFreq, gain, delay){
+  var ctx = ensureAudio(); if (!ctx) return;
+  var t0 = ctx.currentTime + (delay || 0);
+  var len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+  var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  var ch = buf.getChannelData(0);
+  for (var i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  var src = ctx.createBufferSource(); src.buffer = buf;
+  var filter = ctx.createBiquadFilter();
+  filter.type = "bandpass"; filter.frequency.value = filterFreq; filter.Q.value = .8;
+  var g = ctx.createGain();
+  g.gain.setValueAtTime(gain, t0);
+  g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  src.connect(filter); filter.connect(g); g.connect(ctx.destination);
+  src.start(t0);
+}
+var SFX = {
+  success: function(){ noiseBurst(.16, 2600, .5); tone(880, .14, "triangle", .16, 440); tone(1320, .1, "sine", .1, 880, .03); },
+  great: function(){
+    noiseBurst(.22, 3400, .55);
+    [880, 1174.7, 1568, 2093].forEach(function(f, i){ tone(f, .22, "triangle", .16, null, i * .055); });
+  },
+  fail: function(){ noiseBurst(.14, 420, .4); tone(150, .24, "square", .1, 80); },
+  reveal: function(rare, greats, cond){
+    /* 氷が砕ける音＋ファンファーレ。珍しさ・グレイト・無傷で豪華になる */
+    rare = rare || 1; greats = greats || 0; cond = cond || 0;
+    var special = rare >= 4 || cond === 2 || greats >= 3;
+    noiseBurst(.55, 2000, .65); noiseBurst(.45, 3400, .45, .07); noiseBurst(.35, 4800, .3, .16);
+    var run = [523.3, 659.3, 784, 1046.5];
+    if (special) run = run.concat([1318.5, 1568]);
+    if (rare >= 5) run = run.concat([2093, 2637]);
+    run.forEach(function(f, i){ tone(f, .38, "triangle", .18, null, .1 + i * .085); });
+    /* 和音の着地 */
+    var chordAt = .1 + run.length * .085;
+    [523.3, 659.3, 784, 1046.5].forEach(function(f){ tone(f, .7, "triangle", .13, null, chordAt); });
+    if (special) [1318.5, 1568, 2093].forEach(function(f, i){ tone(f, .5, "sine", .1, null, chordAt + .05 + i * .06); });
+    if (rare >= 5) [2637, 3136, 4186].forEach(function(f, i){ tone(f, .55, "sine", .09, null, chordAt + .18 + i * .07); });
+  },
+  coin: function(){ tone(1568, .1, "sine", .15); tone(2093, .18, "sine", .15, null, .07); },
+  layerUp: function(){
+    /* 深く潜る地鳴り＋上昇アルペジオ＋和音 */
+    noiseBurst(.7, 220, .5); tone(98, .8, "sine", .3, 49);
+    [392, 523.3, 659.3, 784, 1046.5].forEach(function(f, i){ tone(f, .45, "triangle", .17, null, .15 + i * .09); });
+    [523.3, 784, 1046.5].forEach(function(f){ tone(f, .8, "triangle", .13, null, .65); });
+  },
+  buff: function(){ [784, 1046.5, 1318.5, 1568].forEach(function(f, i){ tone(f, .3, "sine", .15, null, i * .07); }); },
+  buy: function(){ tone(784, .1, "triangle", .16); tone(1174.7, .16, "triangle", .16, null, .07); },
+  click: function(){ tone(660, .06, "triangle", .08); }
+};
+
+/* ---------------- ゲーム状態 ---------------- */
+var game = {
+  phase: "playing",     /* playing | frozen | revealing | result | failed */
+  fossil: null,
+  hits: 0, misses: 0, greats: 0,
+  reveal: 0, revealTarget: 0, /* 成功で進むシルエット開示 0〜1 */
+  angle: 0,             /* 針の角度 rad（0=右、時計回り正） */
+  zoneCenter: 0,
+  frozenUntil: 0,
+  revealStart: 0,
+  revived: false,
+  layerUp: 0, /* この完掘で到達した新しい層（0=層アップなし） */
+  lastReward: 0,
+  lastValue: null, /* 評価値の内訳 {base, condMult, quality, appraisal, greatMult, indiv, value} */
+  lastCond: 0,
+  lastIsNew: false,
+  shake: 0,
+  flash: 0,
+  flashRGB: "255,244,190",
+  pulse: 0, /* 成功時の氷の跳ねる反応 */
+  particles: [],
+  rings: [], /* 衝撃波リング（上限あり） */
+  cracks: [],
+  iceSeed: Math.random() * 1000,
+  modalOpen: false,
+  combo: 0, maxCombo: 0, chainReady: false, shieldUsed: 0,
+  droneTimer: 0
+};
+
+function newCheck(){
+  game.zoneCenter = Math.random() * Math.PI * 2;
+  /* 針はゾーンの手前からスタートして反応時間を確保 */
+  game.angle = game.zoneCenter - (2.3 + Math.random() * 2.1);
+}
+function newIce(){
+  game.fossil = pickFossil();
+  game.hits = 0; game.misses = 0; game.greats = 0;
+  game.reveal = 0; game.revealTarget = 0;
+  game.revived = false; game.layerUp = 0;
+  game.chainReady = false; game.shieldUsed = 0; game.droneTimer = 0;
+  game.pulse = 0;
+  game.cracks = [];
+  game.iceSeed = Math.random() * 1000;
+  game.phase = "playing";
+  newCheck();
+  setMessage(t("msgStart"));
+  renderHUD();
+}
+function makeCrack(cx, cy, big){
+  var pts = [[cx, cy]];
+  var ang = Math.random() * Math.PI * 2;
+  var x = cx, y = cy;
+  var segs = big ? 6 : 4;
+  for (var i = 0; i < segs; i++) {
+    ang += (Math.random() - .5) * 1.1;
+    var len = (big ? 26 : 17) + Math.random() * 18;
+    x += Math.cos(ang) * len; y += Math.sin(ang) * len;
+    pts.push([x, y]);
+  }
+  game.cracks.push(pts);
+  if (big) { /* 枝分かれ */
+    var mid = pts[2];
+    var pts2 = [mid], a2 = ang + (Math.random() > .5 ? 1 : -1) * (0.7 + Math.random() * .6);
+    var x2 = mid[0], y2 = mid[1];
+    for (var j = 0; j < 3; j++) {
+      a2 += (Math.random() - .5) * .8;
+      x2 += Math.cos(a2) * 20; y2 += Math.sin(a2) * 20;
+      pts2.push([x2, y2]);
+    }
+    game.cracks.push(pts2);
+  }
+}
+function spawnParticles(x, y, count, colors, power, shapes){
+  for (var i = 0; i < count; i++) {
+    var ang = Math.random() * Math.PI * 2;
+    var sp = (0.25 + Math.random() * 0.95) * power;
+    game.particles.push({
+      x: x, y: y,
+      vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - power * .35,
+      g: 620, life: 0, maxLife: .55 + Math.random() * .65,
+      size: 3 + Math.random() * 8,
+      color: colors[(Math.random() * colors.length) | 0],
+      rot: Math.random() * Math.PI * 2,
+      vr: (Math.random() - .5) * 14,
+      shape: shapes[(Math.random() * shapes.length) | 0]
+    });
+  }
+  /* スマホでも重くならないよう上限を設ける */
+  if (game.particles.length > 640) game.particles.splice(0, game.particles.length - 640);
+}
+var ICE_COLORS = ["#dff6ff", "#aee9ff", "#7fd4ff", "#ffffff", "#54b9f5"];
+var GOLD_COLORS = ["#ffd94d", "#fff3b0", "#ffb52e", "#ffffff"];
+function spawnRing(x, y, color, maxR, life, width, delay){
+  game.rings.push({
+    x: x, y: y, color: color, maxR: maxR,
+    life: -(delay || 0), maxLife: life || .55, width: width || 5
+  });
+  if (game.rings.length > 24) game.rings.splice(0, game.rings.length - 24);
+}
+function setFlash(amount, rgb){
+  if (amount >= game.flash) game.flashRGB = rgb || "255,244,190";
+  game.flash = Math.max(game.flash, amount);
+}
+function spawnBuffFx(){
+  /* 広告バフ開始：金の輪と光の粒で「付いた」ことを見せる */
+  var cx = view.cx, cy = view.cy;
+  setFlash(.38, "255,217,77");
+  game.pulse = Math.max(game.pulse, .045);
+  spawnRing(cx, cy, "255,217,77", view.ringR * 1.18, .7, 7, 0);
+  spawnRing(cx, cy, "255,243,176", view.ringR * .88, .62, 5, .12);
+  spawnParticles(cx, cy, 54, GOLD_COLORS.concat(["#5cff96", "#ffffff"]), 330, ["star", "spark", "circle"]);
+}
+
+function angleDiff(a, b){
+  var d = (a - b) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return Math.abs(d);
+}
+
+function updateReveal(){
+  game.revealTarget = Math.min(.88, game.hits * .17 + game.greats * .05);
+}
+function registerHit(isGreat, ix, iy, byDrone){
+  game.hits++;
+  if (isGreat) game.greats++;
+  game.combo++;
+  game.maxCombo = Math.max(game.maxCombo, game.combo);
+  /* クリティカル突き：成功が2回分になる */
+  var crit = false;
+  if (!byDrone && game.hits < NEED_HITS && Math.random() < critChance(save.up.crit)) {
+    crit = true;
+    game.hits++;
+    game.combo++;
+    game.maxCombo = Math.max(game.maxCombo, game.combo);
+  }
+  updateReveal();
+  var cx = view.cx, cy = view.cy;
+  if (crit) {
+    showJudgement(t("judgeCrit"), "#ff9f43");
+    setMessage(t("msgCrit"));
+    SFX.great();
+    game.shake = Math.max(game.shake, 11);
+    game.pulse = Math.max(game.pulse, .075);
+    setFlash(.62, "255,190,90");
+    spawnRing(ix, iy, "255,159,67", view.ringR * .72, .55, 8, 0);
+    spawnRing(ix, iy, "255,217,77", view.ringR * .5, .48, 5, .08);
+    spawnParticles(ix, iy, 84, ["#ff9f43","#ffd94d","#ffffff"].concat(ICE_COLORS), 430, ["shard","star","spark","circle"]);
+    makeCrack(ix - cx, iy - cy, true);
+  } else if (isGreat) {
+    showJudgement(t("judgeGreat"), "#ffd94d");
+    setMessage(t("msgGreat"));
+    SFX.great();
+    game.shake = Math.max(game.shake, 8);
+    game.pulse = Math.max(game.pulse, .06);
+    setFlash(.5, "255,230,140");
+    spawnRing(ix, iy, "255,217,77", view.ringR * .62, .52, 7, 0);
+    spawnRing(cx, cy, "255,243,176", view.ringR * .82, .6, 4, .07);
+    spawnParticles(ix, iy, 58, GOLD_COLORS.concat(ICE_COLORS), 360, ["shard", "star", "spark", "circle"]);
+    makeCrack(ix - cx, iy - cy, true);
+  } else {
+    showJudgement(t("judgeSuccess"), "#5cff96");
+    setMessage(game.hits >= NEED_HITS - 1 ? t("msgAlmost") : t("msgSuccess"));
+    SFX.success();
+    game.shake = Math.max(game.shake, byDrone ? 3 : 4.5);
+    game.pulse = Math.max(game.pulse, byDrone ? .025 : .04);
+    spawnRing(ix, iy, "92,255,150", view.ringR * .42, .42, 5, 0);
+    spawnParticles(ix, iy, byDrone ? 20 : 34, ICE_COLORS.concat(["#5cff96"]), 285, ["shard", "spark", "circle"]);
+    makeCrack(ix - cx, iy - cy, false);
+  }
+  /* コンボの節目で小さく祝う（判定表示は上書きしない） */
+  if (!byDrone && game.combo > 0 && game.combo % 5 === 0) {
+    spawnRing(cx, cy, "92,255,150", view.ringR * 1.02, .65, 5, 0);
+    spawnParticles(cx, cy - view.ringR * .35, 30, ["#5cff96", "#ffd94d", "#ffffff"], 300, ["star", "spark"]);
+  }
+  /* 雷の道具：グレイトで連鎖し、次の判定が成功確定になる */
+  if (isGreat && !byDrone && game.hits < NEED_HITS && Math.random() < lightningChance(save.up.lightning)) {
+    game.chainReady = true;
+    spawnRing(ix, iy, "84,185,245", view.ringR * .66, .5, 6, 0);
+    spawnParticles(ix, iy, 42, ["#ffe94d","#ffffff","#54b9f5"], 410, ["star","spark","shard"]);
+    setTimeout(function(){ if (game.phase === "playing" || game.phase === "frozen") setMessage(t("msgChain")); }, 350);
+  }
+  afterHit(isGreat);
+}
+function strike(){
+  if (game.phase !== "playing" || game.modalOpen) return;
+  ensureAudio();
+  var diff = angleDiff(game.angle, game.zoneCenter);
+  var greatHalf = greatRatio() * Math.PI;
+  var zoneHalf = zoneRatio() * Math.PI;
+  var cx = view.cx, cy = view.cy;
+  var ix = cx + Math.cos(game.angle) * view.ringR * .62;
+  var iy = cy + Math.sin(game.angle) * view.ringR * .62;
+
+  if (game.chainReady) {
+    /* 雷の連鎖：判定に関係なく成功 */
+    game.chainReady = false;
+    setFlash(.42, "190,230,255");
+    spawnRing(ix, iy, "255,233,77", view.ringR * .7, .5, 7, 0);
+    spawnRing(cx, cy, "84,185,245", view.ringR * .95, .58, 4, .06);
+    spawnParticles(ix, iy, 50, ["#ffe94d","#ffffff","#54b9f5"], 390, ["star","spark","shard"]);
+    registerHit(false, ix, iy, false);
+    setMessage(t("msgChainHit"));
+    return;
+  }
+  if (diff <= greatHalf) {
+    registerHit(true, ix, iy, false);
+  } else if (diff <= zoneHalf) {
+    registerHit(false, ix, iy, false);
+  } else {
+    /* 氷結防止：失敗を確率で無効化（氷ごとに上限あり） */
+    if (game.shieldUsed < antifreezeCap(save.up.antifreeze) &&
+        Math.random() < antifreezeChance(save.up.antifreeze)) {
+      game.shieldUsed++;
+      showJudgement(t("msgShield").replace(/<[^>]+>/g, ""), "#54b9f5");
+      setMessage(t("msgShield"));
+      SFX.buy();
+      game.pulse = Math.max(game.pulse, .035);
+      spawnRing(cx, cy, "84,185,245", view.ringR * .9, .55, 6, 0);
+      spawnParticles(ix, iy, 36, ["#54b9f5","#dff6ff","#ffffff"], 275, ["circle","star","spark"]);
+      renderHUD();
+      freezeThenNextCheck();
+      return;
+    }
+    game.misses++;
+    game.combo = 0;
+    showJudgement(t("judgeFail"), "#ff8fa3");
+    SFX.fail();
+    var finalMiss = game.misses >= missLimit();
+    game.shake = Math.max(game.shake, finalMiss ? 7 : 3.5);
+    if (finalMiss) setFlash(.32, "255,120,150");
+    spawnRing(ix, iy, finalMiss ? "255,120,150" : "150,190,220", view.ringR * (finalMiss ? .68 : .38), .45, 5, 0);
+    spawnParticles(ix, iy, finalMiss ? 34 : 14, ["#b8d4e8", "#8fb8d8", "#ff8fa3"], finalMiss ? 230 : 145, ["circle", "shard", "spark"]);
+    makeCrack(ix - cx, iy - cy, finalMiss);
+    renderHUD();
+    if (finalMiss) {
+      game.phase = "frozen";
+      game.frozenUntil = performance.now() + 650;
+      setTimeout(showFail, 700);
+    } else {
+      setMessage(game.misses === missLimit() - 1 ? t("msgDanger") : t("msgFail"));
+      freezeThenNextCheck();
+    }
+  }
+}
+function droneStrike(){
+  /* 掘削ドローン：自動で突き、常に成功する（失敗確率なし）。
+     成功カウント・シルエット開示・コンボは通常成功と同じ扱い。
+     ただしグレイト判定・クリティカル・雷連鎖はドローンでは発生しない。 */
+  if (game.phase !== "playing" || game.modalOpen) return;
+  var cx = view.cx, cy = view.cy;
+  var ang = Math.random() * Math.PI * 2;
+  var ix = cx + Math.cos(ang) * view.ringR * .55;
+  var iy = cy + Math.sin(ang) * view.ringR * .55;
+  registerHit(false, ix, iy, true);
+  if (game.phase === "playing" || game.phase === "frozen") setMessage(t("msgDrone"));
+}
+function afterHit(){
+  renderHUD();
+  if (game.hits >= NEED_HITS) {
+    startReveal();
+  } else {
+    freezeThenNextCheck();
+  }
+}
+function freezeThenNextCheck(){
+  game.phase = "frozen";
+  game.frozenUntil = performance.now() + 620;
+  setTimeout(function(){
+    if (game.phase === "frozen") { newCheck(); game.phase = "playing"; }
+  }, 630);
+}
+function startReveal(){
+  game.phase = "revealing";
+  game.revealStart = performance.now();
+  var cond = conditionOf(game.greats);
+  var rare = game.fossil.rare;
+  var special = rare >= 4 || cond === 2 || game.greats >= 3;
+  game.shake = special ? 16 : 12;
+  game.pulse = Math.max(game.pulse, .09);
+  setFlash(special ? .9 : .68, rare >= 5 ? "255,217,77" : (rare >= 4 ? "220,190,255" : "255,244,190"));
+  SFX.reveal(rare, game.greats, cond);
+  /* 破片とキラキラを増量。珍しさ・グレイト・無傷でさらに豪華に */
+  var burstColors = ICE_COLORS.concat(GOLD_COLORS);
+  if (rare >= 4) burstColors = burstColors.concat(["#b388eb", "#e3c8ff", "#ff4d9d"]);
+  if (rare >= 5) burstColors = burstColors.concat(["#ffd94d", "#fff3b0", "#ffffff"]);
+  spawnRing(view.cx, view.cy, rare >= 5 ? "255,217,77" : (rare >= 4 ? "179,136,235" : "174,233,255"), view.ringR * 1.28, .75, 9, 0);
+  spawnRing(view.cx, view.cy, "255,255,255", view.ringR * .96, .68, 5, .13);
+  if (special) spawnRing(view.cx, view.cy, "255,217,77", view.ringR * 1.48, .85, 6, .26);
+  spawnParticles(view.cx, view.cy, 155 + rare * 38 + game.greats * 20, burstColors, special ? 550 : 455, ["shard", "star", "spark", "circle"]);
+  /* 少し遅れて第二波・第三波のキラキラ（テンポは壊さない範囲） */
+  setTimeout(function(){
+    if (game.phase === "revealing" || game.phase === "result") {
+      spawnParticles(view.cx, view.cy - view.ringR * .2, special ? 105 : 58, burstColors, 320, ["star", "spark", "circle"]);
+    }
+  }, 320);
+  setTimeout(function(){
+    if (game.phase === "revealing" || game.phase === "result") {
+      spawnRing(view.cx, view.cy, rare >= 4 ? "255,217,77" : "174,233,255", view.ringR * 1.12, .7, 5, 0);
+      spawnParticles(view.cx, view.cy, special ? 64 : 34, burstColors, 260, ["star", "spark"]);
+    }
+  }, 640);
+  /* 報酬確定：評価値を計算し、コインは評価値と同額 */
+  var base = VALUE_BASE[game.fossil.rare];
+  var condMult = COND_MULT[cond];
+  var quality = effectiveToolQuality(save.up.tool, game.fossil.rare); /* 珍しい化石ほど補正が強い */
+  var gMult = greatMult(game.greats);
+  var appraisal = appraisalMult();
+  var indiv = 0.7 + luckShift(save.up.luck) + Math.random() * 0.6; /* 個体差。幸運強化でプラス側に偏る */
+  var comboM = comboMult();
+  var ownedBefore = (save.col[game.fossil.id] && save.col[game.fossil.id].count) || 0;
+  var setM = setBonusMult(ownedBefore);
+  /* 深さ倍率は掘る前の層で決まる。10個目の完掘で次の層へ進み、次から倍率が跳ねる */
+  var dugBefore = save.dug;
+  var layer = depthLayer(dugBefore);
+  var depthM = depthMult(dugBefore);
+  var buffM = adBuffActive() ? AD_BUFF_VALUE_MULT : 1;
+  var totalMult = condMult * quality * appraisal * gMult * indiv * comboM * setM * depthM * buffM;
+  var value = Math.max(1, Math.round(base * totalMult));
+  var reward = value;
+  game.lastValue = { base: base, condMult: condMult, quality: quality,
+                     greatMult: gMult, greats: game.greats, appraisal: appraisal, indiv: indiv,
+                     comboMult: comboM, combo: game.combo, setMult: setM, setCount: ownedBefore,
+                     depthMult: depthM, depthLayer: layer, depthMeters: depthMeters(dugBefore),
+                     buffMult: buffM,
+                     totalMult: totalMult, value: value };
+  game.lastCond = cond;
+  game.lastReward = reward;
+  game.lastIsNew = !save.col[game.fossil.id];
+  save.coins += reward;
+  save.dug++;
+  /* 層アップ判定：完掘で次の層に入ったら演出フラグを立てる */
+  game.layerUp = depthLayer(save.dug) > layer ? depthLayer(save.dug) : 0;
+  if (game.layerUp) {
+    setTimeout(function(){ SFX.layerUp(); }, 550);
+    setFlash(.78, "150,220,255");
+    spawnRing(view.cx, view.cy, "84,185,245", view.ringR * 1.42, .85, 9, .18);
+    spawnRing(view.cx, view.cy, "255,217,77", view.ringR * 1.08, .75, 6, .38);
+    spawnParticles(view.cx, view.cy, 125, ["#54b9f5","#bfeaff","#ffd94d","#ffffff"], 490, ["star","spark","shard","circle"]);
+    setTimeout(function(){
+      if (game.phase === "revealing" || game.phase === "result") {
+        spawnParticles(view.cx, view.cy + view.ringR * .25, 56, ["#54b9f5","#ffd94d","#ffffff"], 330, ["star","spark"]);
+      }
+    }, 520);
+  }
+  if (ownedBefore > 0) {
+    /* 重複は当たり：ピンクの光で結果バナーへつなぐ */
+    setTimeout(function(){
+      if (game.phase === "revealing" || game.phase === "result") {
+        spawnRing(view.cx, view.cy, "255,143,184", view.ringR * 1.05, .68, 7, 0);
+        spawnParticles(view.cx, view.cy, 58, ["#ff8fb8","#ffd6e7","#ffffff","#ffd94d"], 340, ["star","spark","circle"]);
+      }
+    }, 460);
+  }
+  var entry = save.col[game.fossil.id] || { count: 0, best: 0 };
+  entry.count++;
+  entry.best = Math.max(entry.best, cond);
+  entry.bestValue = Math.max(entry.bestValue || 0, value);
+  save.col[game.fossil.id] = entry;
+  persist();
+  setTimeout(showResult, 1050);
+}
+</script>
+<script>
+"use strict";
+/* ---------------- Canvas描画 ---------------- */
+var canvas = document.getElementById("stage");
+var ctx = canvas.getContext("2d");
+var view = { w: 0, h: 0, cx: 0, cy: 0, ringR: 100, dpr: 1 };
+var bgCache = document.createElement("canvas");
+var bgCacheKey = "";
+function resize(){
+  var rect = canvas.getBoundingClientRect();
+  /* 高DPR端末でも描画ピクセル数が膨らみすぎないよう上限を1.75に抑える */
+  var dpr = Math.min(1.75, window.devicePixelRatio || 1);
+  if (rect.width === view.w && rect.height === view.h && dpr === view.dpr) return;
+  view.dpr = dpr;
+  view.w = rect.width; view.h = rect.height;
+  canvas.width = Math.round(rect.width * view.dpr);
+  canvas.height = Math.round(rect.height * view.dpr);
+  view.cx = view.w / 2;
+  view.cy = view.h * 0.47;
+  view.ringR = Math.min(view.w * 0.42, view.h * 0.40);
+  bgCacheKey = ""; /* 静的背景キャッシュを作り直す */
+  if (typeof frame === "function") frame.drawnOnce = false;
+}
+window.addEventListener("resize", resize);
+if (window.ResizeObserver) new ResizeObserver(function(){ resize(); }).observe(document.getElementById("stage-wrap"));
+
+/* 疑似乱数（シード固定で背景を安定させる） */
+function seeded(seed){
+  var s = seed;
+  return function(){
+    s = (s * 16807) % 2147483647;
+    return (s - 1) / 2147483646;
+  };
+}
+
+/* 層ごとの背景色：深く潜るほど色味が変わり、少しずつ暗くなる（8層で色相が一周） */
+var LAYER_HUES = [212, 190, 265, 320, 28, 150, 355, 240];
+function layerPalette(){
+  var layer = depthLayer(save.dug);
+  var hue = LAYER_HUES[(layer - 1) % LAYER_HUES.length];
+  var cycle = Math.floor((layer - 1) / LAYER_HUES.length);
+  var dark = Math.min(10, cycle * 2); /* 一周するごとに少し暗く */
+  return {
+    layer: layer, hue: hue,
+    top: "hsl(" + hue + ",72%," + (23 - dark) + "%)",
+    mid: "hsl(" + hue + ",76%," + (17 - dark) + "%)",
+    bottom: "hsl(" + hue + ",80%," + (12 - dark) + "%)",
+    glow: "hsla(" + hue + ",95%,72%,.34)",
+    wall: "hsl(" + hue + ",68%," + (21 - dark) + "%)",
+    wallStroke: "hsl(" + hue + ",75%," + (13 - dark) + "%)",
+    accent: "hsl(" + hue + ",95%,68%)"
+  };
+}
+function drawStaticBackground(){
+  var w = view.w, h = view.h;
+  var pal = layerPalette();
+  var grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, pal.top);
+  grad.addColorStop(.55, pal.mid);
+  grad.addColorStop(1, pal.bottom);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  /* 奥の光 */
+  var glow = ctx.createRadialGradient(view.cx, view.cy, 10, view.cx, view.cy, view.ringR * 2.1);
+  glow.addColorStop(0, pal.glow);
+  glow.addColorStop(1, "rgba(140,220,255,0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, w, h);
+
+  /* 洞窟の岩壁（左右） */
+  ctx.fillStyle = pal.wall;
+  ctx.strokeStyle = pal.wallStroke; ctx.lineWidth = 3; ctx.lineJoin = "round";
+  var rnd = seeded(12345);
+  [-1, 1].forEach(function(side){
+    ctx.beginPath();
+    var baseX = side < 0 ? 0 : w;
+    ctx.moveTo(baseX, 0);
+    for (var i = 0; i <= 6; i++) {
+      var yy = (h / 6) * i;
+      var inset = 14 + rnd() * 34;
+      ctx.lineTo(baseX - side * inset, yy);
+    }
+    ctx.lineTo(baseX, h);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  });
+
+  /* つらら */
+  rnd = seeded(777);
+  for (var i = 0; i < 9; i++) {
+    var ix = (i + .5) / 9 * w + (rnd() - .5) * 22;
+    var iw = 13 + rnd() * 17;
+    var ih = 34 + rnd() * 66;
+    var ig = ctx.createLinearGradient(0, 0, 0, ih);
+    ig.addColorStop(0, "rgba(190,235,255,.95)");
+    ig.addColorStop(1, "rgba(110,195,245,.55)");
+    ctx.beginPath();
+    ctx.moveTo(ix - iw / 2, -2);
+    ctx.lineTo(ix + iw / 2, -2);
+    ctx.lineTo(ix, ih);
+    ctx.closePath();
+    ctx.fillStyle = ig; ctx.fill();
+    ctx.strokeStyle = "rgba(23,50,79,.55)"; ctx.lineWidth = 2.5; ctx.stroke();
+  }
+
+  /* 雪の地面 */
+  ctx.beginPath();
+  ctx.moveTo(0, h);
+  ctx.lineTo(0, h - 34);
+  ctx.quadraticCurveTo(w * .25, h - 58, w * .5, h - 42);
+  ctx.quadraticCurveTo(w * .78, h - 26, w, h - 44);
+  ctx.lineTo(w, h);
+  ctx.closePath();
+  var sg = ctx.createLinearGradient(0, h - 60, 0, h);
+  sg.addColorStop(0, "#eaf7ff"); sg.addColorStop(1, "#a8d8f5");
+  ctx.fillStyle = sg; ctx.fill();
+  ctx.strokeStyle = "rgba(23,50,79,.4)"; ctx.lineWidth = 2.5; ctx.stroke();
+
+
+}
+
+/* 星屑の位置は起動時に一度だけ決める（毎フレーム乱数生成しない） */
+var BG_SPARKLES = (function(){
+  var rnd = seeded(4242), arr = [];
+  for (var j = 0; j < 34; j++) arr.push({ x: rnd(), y: rnd() * .8, r: 1.5 + rnd() * 2.1 });
+  return arr;
+})();
+function drawBackground(now){
+  var pal = layerPalette();
+  var key = view.w + "x" + view.h + "@" + view.dpr + ":" + pal.hue + ":" + pal.top;
+  if (key !== bgCacheKey) {
+    /* 静的背景（グラデーション・岩壁・つらら・地面）は層かサイズが変わる時だけ描く */
+    bgCache.width = canvas.width;
+    bgCache.height = canvas.height;
+    var mainCtx = ctx;
+    ctx = bgCache.getContext("2d");
+    ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+    drawStaticBackground();
+    ctx = mainCtx;
+    bgCacheKey = key;
+  }
+  ctx.drawImage(bgCache, 0, 0, view.w, view.h);
+  /* キラキラだけ毎フレーム描く */
+  ctx.fillStyle = "rgba(255,255,255,.8)";
+  for (var j = 0; j < BG_SPARKLES.length; j++) {
+    var sp = BG_SPARKLES[j];
+    var sx = sp.x * view.w, sy = sp.y * view.h, sr = sp.r;
+    ctx.globalAlpha = (.35 + .65 * Math.abs(Math.sin(now / 900 + j * 1.7))) * .85;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy - sr * 2.2); ctx.lineTo(sx + sr * .7, sy - sr * .7);
+    ctx.lineTo(sx + sr * 2.2, sy); ctx.lineTo(sx + sr * .7, sy + sr * .7);
+    ctx.lineTo(sx, sy + sr * 2.2); ctx.lineTo(sx - sr * .7, sy + sr * .7);
+    ctx.lineTo(sx - sr * 2.2, sy); ctx.lineTo(sx - sr * .7, sy - sr * .7);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function icePath(cx, cy, r, seed){
+  /* ゴツゴツした氷の塊の輪郭 */
+  var rnd = seeded(Math.floor(seed) + 99);
+  var pts = [];
+  var n = 11;
+  for (var i = 0; i < n; i++) {
+    var ang = (i / n) * Math.PI * 2 - Math.PI / 2;
+    var rr = r * (0.86 + rnd() * 0.2);
+    pts.push([cx + Math.cos(ang) * rr, cy + Math.sin(ang) * rr * 1.04]);
+  }
+  ctx.beginPath();
+  ctx.moveTo((pts[0][0] + pts[n-1][0]) / 2, (pts[0][1] + pts[n-1][1]) / 2);
+  for (var j = 0; j < n; j++) {
+    var p = pts[j], q = pts[(j + 1) % n];
+    ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2);
+  }
+  ctx.closePath();
+  return pts;
+}
+
+function drawIce(now){
+  var cx = view.cx, cy = view.cy;
+  var r = view.ringR * 0.74;
+  var revealing = game.phase === "revealing" || game.phase === "result";
+  var revealT = revealing ? Math.min(1, (now - game.revealStart) / 700) : 0;
+  /* 呼吸するような微振動＋成功で少しずつ小さく */
+  var bob = Math.sin(now / 1400) * 3;
+  var scale = (1 - game.hits * 0.022) * (1 + game.pulse);
+  cy += bob;
+
+  /* 影 */
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + r * 1.18, r * .85, r * .16, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(4,20,40,.35)"; ctx.fill();
+
+  if (revealing) {
+    /* 砕けた氷のかけら＋浮かび上がる化石 */
+    var ease = 1 - Math.pow(1 - revealT, 3);
+    for (var i = 0; i < 7; i++) {
+      var ang = i / 7 * Math.PI * 2 + .4;
+      var dist = ease * r * .95;
+      var px = cx + Math.cos(ang) * dist;
+      var py = cy + Math.sin(ang) * dist * .8 + ease * ease * 46;
+      var sz = r * .34 * (1 - ease * .35);
+      ctx.save();
+      ctx.translate(px, py); ctx.rotate(ang + ease * 1.6);
+      ctx.beginPath();
+      ctx.moveTo(-sz, sz * .6); ctx.lineTo(0, -sz); ctx.lineTo(sz, sz * .5); ctx.lineTo(sz * .2, sz);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(174,233,255,.9)"; ctx.fill();
+      ctx.strokeStyle = OUTLINE; ctx.lineWidth = 3.5; ctx.lineJoin = "round"; ctx.stroke();
+      ctx.restore();
+    }
+    var fsize = r * 1.55 * (0.55 + ease * 0.45);
+    var fy = cy - ease * 14 + Math.sin(now / 600) * 4;
+    /* 珍しさで光の色が変わる（★4=紫、★5=金） */
+    var rare = game.fossil ? game.fossil.rare : 1;
+    var glowRGB = rare >= 5 ? "255,217,77" : (rare >= 4 ? "179,136,235" : "255,230,140");
+    /* 光の放射（回転する光線） */
+    ctx.save();
+    ctx.translate(cx, fy);
+    ctx.rotate(now / (rare >= 5 ? 2600 : 4200));
+    var rayN = rare >= 5 ? 16 : 12;
+    for (var ri = 0; ri < rayN; ri++) {
+      var ra = ri / rayN * Math.PI * 2;
+      var rayLen = fsize * (1.15 + .25 * Math.sin(now / 300 + ri));
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(ra - .07) * fsize * .18, Math.sin(ra - .07) * fsize * .18);
+      ctx.lineTo(Math.cos(ra) * rayLen, Math.sin(ra) * rayLen);
+      ctx.lineTo(Math.cos(ra + .07) * fsize * .18, Math.sin(ra + .07) * fsize * .18);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(" + glowRGB + "," + ((rare >= 4 ? .34 : .22) * ease) + ")";
+      ctx.fill();
+    }
+    ctx.restore();
+    /* 後光 */
+    var halo = ctx.createRadialGradient(cx, fy, 6, cx, fy, fsize * .95);
+    halo.addColorStop(0, "rgba(" + glowRGB + "," + ((rare >= 4 ? .8 : .55) * ease) + ")");
+    halo.addColorStop(1, "rgba(" + glowRGB + ",0)");
+    ctx.fillStyle = halo;
+    ctx.fillRect(cx - fsize, fy - fsize, fsize * 2, fsize * 2);
+    /* 化石の登場：跳ねるスケール＋少しの回転 */
+    var pop = ease < 1 ? (0.55 + ease * 0.45 + Math.sin(ease * Math.PI) * .16) : 1;
+    ctx.save();
+    ctx.translate(cx, fy);
+    ctx.rotate((1 - ease) * -.14);
+    ctx.scale(pop, pop);
+    ctx.translate(-cx, -fy);
+    drawFossil(ctx, game.fossil, cx, fy, fsize / Math.max(pop, .01) * pop, {});
+    ctx.restore();
+    /* 周囲のキラキラ */
+    var sparkN = 14 + rare * 6;
+    for (var si = 0; si < sparkN; si++) {
+      var sa = si / sparkN * Math.PI * 2 + now / 1800;
+      var sd = fsize * (.62 + .16 * Math.sin(now / 420 + si * 2.1));
+      var sx2 = cx + Math.cos(sa) * sd, sy2 = fy + Math.sin(sa) * sd * .88;
+      var tw = .35 + .65 * Math.abs(Math.sin(now / 260 + si * 1.7));
+      ctx.globalAlpha = tw * ease;
+      drawStar(sx2, sy2, 5 + rare * 1.6, rare >= 4 ? "#ffe9ff" : "#fff3b0", "rgba(107,78,0,.0)");
+    }
+    ctx.globalAlpha = 1;
+    return;
+  }
+
+  /* 氷本体 */
+  ctx.save();
+  ctx.translate(cx, cy); ctx.scale(scale, scale); ctx.translate(-cx, -cy);
+  icePath(cx, cy, r, game.iceSeed);
+  var ig = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+  ig.addColorStop(0, "rgba(225,248,255,.97)");
+  ig.addColorStop(.45, "rgba(150,220,252,.94)");
+  ig.addColorStop(1, "rgba(84,185,245,.95)");
+  ctx.fillStyle = ig; ctx.fill();
+  ctx.strokeStyle = OUTLINE; ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.stroke();
+
+  /* 掘る前は中身不明。成功するたび霜が取れた部分から
+     化石シルエットが少しずつ見えてくる（珍しさは結果画面まで伏せる） */
+  ctx.save();
+  icePath(cx, cy, r, game.iceSeed);
+  ctx.clip();
+
+  /* ファセット（面の陰影） */
+  var rnd = seeded(Math.floor(game.iceSeed) + 7);
+  for (var f = 0; f < 6; f++) {
+    var fx = cx + (rnd() - .5) * r * 1.5;
+    var fy2 = cy + (rnd() - .5) * r * 1.5;
+    var fs = r * (.3 + rnd() * .42);
+    ctx.beginPath();
+    ctx.moveTo(fx, fy2 - fs);
+    ctx.lineTo(fx + fs, fy2 + fs * .6);
+    ctx.lineTo(fx - fs * .8, fy2 + fs * .7);
+    ctx.closePath();
+    ctx.fillStyle = f % 2 ? "rgba(255,255,255,.20)" : "rgba(30,110,180,.14)";
+    ctx.fill();
+  }
+  /* 成功で霜が取れた部分だけ、化石シルエットを部分表示 */
+  if (game.reveal > .01 && game.fossil) {
+    var patches = [
+      [0, -.02, .42, 0], [-.42, -.20, .36, .12], [.42, -.14, .36, .24],
+      [-.30, .34, .34, .36], [.34, .32, .34, .48],
+      [0, -.52, .32, .60], [0, .54, .32, .72]
+    ];
+    var active = [];
+    patches.forEach(function(pt){
+      var local = Math.max(0, Math.min(1, (game.reveal - pt[3]) / .34));
+      if (local <= 0) return;
+      var ease = 1 - Math.pow(1 - local, 3);
+      active.push([cx + pt[0] * r, cy + pt[1] * r, pt[2] * r * ease]);
+    });
+    if (active.length) {
+      /* 透明になった部分の下地 */
+      active.forEach(function(a){
+        ctx.beginPath(); ctx.arc(a[0], a[1], a[2], 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(232,250,255,.42)"; ctx.fill();
+      });
+      /* パッチの内側だけにシルエットを描く */
+      ctx.save();
+      ctx.beginPath();
+      active.forEach(function(a){ ctx.moveTo(a[0] + a[2], a[1]); ctx.arc(a[0], a[1], a[2], 0, Math.PI * 2); });
+      ctx.clip();
+      ctx.globalAlpha = .34 + game.reveal * .48;
+      drawFossil(ctx, game.fossil, cx, cy, r * 1.5, {silhouette:true});
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "rgba(150,218,252,.16)";
+      ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+      ctx.restore();
+      /* 霜の縁 */
+      active.forEach(function(a){
+        ctx.beginPath(); ctx.arc(a[0], a[1], a[2], 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(255,255,255,.34)"; ctx.lineWidth = 7; ctx.stroke();
+        ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 2; ctx.stroke();
+      });
+    }
+  }
+
+  /* ハイライト */
+  ctx.beginPath();
+  ctx.ellipse(cx - r * .38, cy - r * .48, r * .3, r * .13, -.7, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(cx + r * .42, cy + r * .5, r * .16, r * .07, -.7, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(255,255,255,.4)"; ctx.fill();
+
+  /* ヒビ */
+  game.cracks.forEach(function(pts){
+    ctx.beginPath();
+    ctx.moveTo(cx + pts[0][0] / scale, cy + pts[0][1] / scale);
+    for (var i = 1; i < pts.length; i++) ctx.lineTo(cx + pts[i][0] / scale, cy + pts[i][1] / scale);
+    ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = 3.6; ctx.lineJoin = "round"; ctx.stroke();
+    ctx.strokeStyle = "rgba(23,80,130,.75)"; ctx.lineWidth = 1.7; ctx.stroke();
+  });
+  ctx.restore();
+
+  /* 輪郭をもう一度くっきり */
+  icePath(cx, cy, r, game.iceSeed);
+  ctx.strokeStyle = OUTLINE; ctx.lineWidth = 5; ctx.stroke();
+  ctx.restore();
+}
+
+function drawGauge(now){
+  if (game.phase === "revealing" || game.phase === "result") return;
+  var cx = view.cx, cy = view.cy, R = view.ringR;
+  var ringW = Math.max(20, R * .17);
+
+  /* トラック */
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.strokeStyle = "rgba(6,30,58,.88)";
+  ctx.lineWidth = ringW + 7; ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.strokeStyle = "#2b6ea8";
+  ctx.lineWidth = ringW; ctx.stroke();
+  /* 目盛り */
+  ctx.strokeStyle = "rgba(190,230,255,.5)"; ctx.lineWidth = 2.5;
+  for (var i = 0; i < 24; i++) {
+    var a = i / 24 * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * (R - ringW / 2 + 3), cy + Math.sin(a) * (R - ringW / 2 + 3));
+    ctx.lineTo(cx + Math.cos(a) * (R + ringW / 2 - 3), cy + Math.sin(a) * (R + ringW / 2 - 3));
+    ctx.stroke();
+  }
+
+  var zoneHalf = zoneRatio() * Math.PI;
+  var greatHalf = greatRatio() * Math.PI;
+
+  /* 成功ゾーン（緑）：視認性優先で静的な単色表示 */
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, game.zoneCenter - zoneHalf, game.zoneCenter + zoneHalf);
+  ctx.strokeStyle = "#22dc6e";
+  ctx.lineWidth = ringW; ctx.lineCap = "butt"; ctx.stroke();
+
+  /* グレイトゾーン（金）：発光・きらめきなしの静的な単色表示 */
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, game.zoneCenter - greatHalf, game.zoneCenter + greatHalf);
+  ctx.strokeStyle = "#ffd94d";
+  ctx.lineWidth = ringW; ctx.stroke();
+  /* グレイトゾーンの境界を濃い線ではっきり示す */
+  [-1, 1].forEach(function(side){
+    var ea = game.zoneCenter + side * greatHalf;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(ea) * (R - ringW / 2), cy + Math.sin(ea) * (R - ringW / 2));
+    ctx.lineTo(cx + Math.cos(ea) * (R + ringW / 2), cy + Math.sin(ea) * (R + ringW / 2));
+    ctx.strokeStyle = OUTLINE; ctx.lineWidth = 3; ctx.stroke();
+  });
+  /* グレイト中心の星（固定サイズ） */
+  var gx = cx + Math.cos(game.zoneCenter) * R;
+  var gy = cy + Math.sin(game.zoneCenter) * R;
+  drawStar(gx, gy, ringW * .38, "#fff3b0", OUTLINE);
+
+  /* 針 */
+  var nx = cx + Math.cos(game.angle) * R;
+  var ny = cy + Math.sin(game.angle) * R;
+  var inGreat = angleDiff(game.angle, game.zoneCenter) <= greatHalf;
+  var inZone = angleDiff(game.angle, game.zoneCenter) <= zoneHalf;
+  ctx.beginPath();
+  ctx.moveTo(cx + Math.cos(game.angle) * (R - ringW * 1.15), cy + Math.sin(game.angle) * (R - ringW * 1.15));
+  ctx.lineTo(cx + Math.cos(game.angle) * (R + ringW * 1.15), cy + Math.sin(game.angle) * (R + ringW * 1.15));
+  ctx.strokeStyle = inGreat ? "#ffd94d" : (inZone ? "#5cff96" : "#ffffff");
+  ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(nx, ny, ringW * .34, 0, Math.PI * 2);
+  ctx.fillStyle = inGreat ? "#ffd94d" : (inZone ? "#5cff96" : "#ffffff");
+  ctx.fill();
+  ctx.strokeStyle = OUTLINE; ctx.lineWidth = 3.5; ctx.stroke();
+}
+function drawStar(x, y, r, fill, stroke){
+  ctx.beginPath();
+  for (var i = 0; i < 10; i++) {
+    var ang = -Math.PI / 2 + i * Math.PI / 5;
+    var rr = i % 2 === 0 ? r : r * .45;
+    var px = x + Math.cos(ang) * rr, py = y + Math.sin(ang) * rr;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill();
+  ctx.strokeStyle = stroke; ctx.lineWidth = 2.5; ctx.lineJoin = "round"; ctx.stroke();
+}
+
+function drawParticles(dt){
+  for (var i = game.particles.length - 1; i >= 0; i--) {
+    var p = game.particles[i];
+    p.life += dt;
+    if (p.life >= p.maxLife) { game.particles.splice(i, 1); continue; }
+    p.vy += p.g * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    p.rot += p.vr * dt;
+    var alpha = 1 - p.life / p.maxLife;
+    ctx.save();
+    ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = p.color;
+    if (p.shape === "shard") {
+      ctx.beginPath();
+      ctx.moveTo(0, -p.size); ctx.lineTo(p.size * .8, p.size * .7); ctx.lineTo(-p.size * .8, p.size * .5);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(23,50,79,.6)"; ctx.lineWidth = 1.6; ctx.stroke();
+    } else if (p.shape === "star") {
+      ctx.beginPath();
+      for (var s = 0; s < 10; s++) {
+        var ang = -Math.PI / 2 + s * Math.PI / 5;
+        var rr = s % 2 === 0 ? p.size : p.size * .45;
+        var px = Math.cos(ang) * rr, py = Math.sin(ang) * rr;
+        if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath(); ctx.fill();
+    } else if (p.shape === "spark") {
+      /* 光の筋：進行方向へ伸びる短い線 */
+      var speed = Math.max(1, Math.hypot(p.vx, p.vy));
+      var ux = p.vx / speed, uy = p.vy / speed;
+      var len = p.size * 2.6;
+      ctx.rotate(-p.rot);
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = Math.max(1.6, p.size * .32);
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-ux * len * .45, -uy * len * .45);
+      ctx.lineTo(ux * len * .55, uy * len * .55);
+      ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.arc(0, 0, p.size * .55, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawRings(dt){
+  for (var i = game.rings.length - 1; i >= 0; i--) {
+    var r = game.rings[i];
+    r.life += dt;
+    if (r.life < 0) continue;
+    if (r.life >= r.maxLife) { game.rings.splice(i, 1); continue; }
+    var p = r.life / r.maxLife;
+    var ease = 1 - Math.pow(1 - p, 3);
+    var radius = 8 + (r.maxR - 8) * ease;
+    ctx.beginPath();
+    ctx.arc(r.x, r.y, radius, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(" + r.color + "," + ((1 - p) * .82) + ")";
+    ctx.lineWidth = Math.max(1, r.width * (1 - p * .72));
+    ctx.stroke();
+    /* 内側の淡い光 */
+    ctx.beginPath();
+    ctx.arc(r.x, r.y, radius * .82, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(255,255,255," + ((1 - p) * .28) + ")";
+    ctx.lineWidth = Math.max(1, r.width * .42 * (1 - p));
+    ctx.stroke();
+  }
+}
+
+function drawDrone(now){
+  if (save.up.drone <= 0) return;
+  var x = view.cx + view.ringR * .78;
+  var y = view.cy - view.ringR * .82 + Math.sin(now / 380) * 6;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  /* ローター */
+  var rot = Math.sin(now / 28) * 16;
+  ctx.strokeStyle = "rgba(220,240,255,.85)"; ctx.lineWidth = 3;
+  [[-20,-12],[20,-12]].forEach(function(p){
+    ctx.beginPath(); ctx.moveTo(p[0]-rot, p[1]); ctx.lineTo(p[0]+rot, p[1]); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(p[0]*.45, -2); ctx.stroke();
+  });
+  /* 本体 */
+  ctx.beginPath(); ctx.ellipse(0, 0, 17, 11, 0, 0, Math.PI*2);
+  ctx.fillStyle = "#ffd94d"; ctx.fill();
+  ctx.strokeStyle = "#17324f"; ctx.lineWidth = 3; ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 1, 5.5, 0, Math.PI*2);
+  ctx.fillStyle = "#54b9f5"; ctx.fill(); ctx.stroke();
+  /* ドリル */
+  ctx.beginPath(); ctx.moveTo(-5, 9); ctx.lineTo(5, 9); ctx.lineTo(0, 24); ctx.closePath();
+  ctx.fillStyle = "#c8d8e8"; ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+/* ---------------- メインループ ---------------- */
+var lastTime = performance.now();
+function frame(now){
+  var dt = Math.min(.05, (now - lastTime) / 1000);
+  lastTime = now;
+
+  if (game.phase === "playing" && !game.modalOpen) {
+    game.angle += needleSpeed() * dt;
+    if (save.up.drone > 0) {
+      game.droneTimer += dt;
+      if (game.droneTimer >= droneInterval(save.up.drone)) {
+        game.droneTimer = 0;
+        droneStrike();
+      }
+    }
+    if (game.angle > Math.PI * 4) game.angle -= Math.PI * 2;
+  }
+  game.shake *= Math.pow(.0018, dt); /* 速やかに減衰 */
+  if (game.shake < .05) game.shake = 0;
+  game.flash = Math.max(0, game.flash - dt * 1.8);
+  game.pulse *= Math.pow(.002, dt);
+  if (game.pulse < .001) game.pulse = 0;
+  game.reveal += (game.revealTarget - game.reveal) * Math.min(1, dt * 4.5);
+  if (Math.abs(game.revealTarget - game.reveal) < .001) game.reveal = game.revealTarget;
+
+  /* モーダル表示中は背後のCanvasを再描画しない（初回だけ描く） */
+  if (!game.modalOpen || !frame.drawnOnce) {
+    frame.drawnOnce = true;
+    ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+    ctx.clearRect(0, 0, view.w, view.h);
+    ctx.save();
+    if (game.shake > 0) {
+      ctx.translate((Math.random() - .5) * 2 * game.shake, (Math.random() - .5) * 2 * game.shake);
+    }
+    drawBackground(now);
+    drawIce(now);
+    drawGauge(now);
+    drawDrone(now);
+    drawRings(dt);
+    drawParticles(dt);
+    ctx.restore();
+
+    if (game.flash > 0) {
+      ctx.fillStyle = "rgba(" + game.flashRGB + "," + (game.flash * .72) + ")";
+      ctx.fillRect(0, 0, view.w, view.h);
+    }
+  }
+  /* 広告バフの残り時間を1秒ごとに更新。切れた瞬間にゾーン表示も戻す */
+  var buffSec = Math.ceil(adBuffRemainingMs() / 1000);
+  if (buffSec !== lastBuffSecond) {
+    var wasActive = lastBuffSecond > 0;
+    renderBuffChip();
+    if (wasActive && buffSec <= 0) renderHUD();
+    else if (buffSec > 0) {
+      els.iceChip.textContent = t("iceChip", {
+        zone: Math.round(zoneRatio() * 100),
+        great: (greatRatio() * 100).toFixed(1)
+      });
+    }
+  }
+  requestAnimationFrame(frame);
+}
+</script>
+<script>
+"use strict";
+/* ---------------- UI ---------------- */
+function $(id){ return document.getElementById(id); }
+var els = {
+  coins: $("coin-count"), colCount: $("col-count"), colLabel: $("col-label"),
+  successPips: $("success-pips"), failPips: $("fail-pips"),
+  successLabel: $("success-label"), failLabel: $("fail-label"),
+  greatCount: $("great-count"), message: $("message"),
+  depthBar: $("depth-bar"), depthFill: $("depth-fill"), depthMain: $("depth-main"), depthNext: $("depth-next"),
+  buffChip: $("buff-chip"),
+  judgement: $("judgement"), toolChip: $("tool-chip"), iceChip: $("ice-chip"), tapHint: $("tap-hint"),
+  badge: $("upgrade-badge")
+};
+function setMessage(html){ els.message.innerHTML = html; }
+function showJudgement(text, color){
+  els.judgement.textContent = text;
+  els.judgement.style.color = color;
+  els.judgement.classList.remove("show");
+  void els.judgement.offsetWidth; /* アニメーション再始動 */
+  els.judgement.classList.add("show");
+}
+function collectedCount(){
+  return Object.keys(save.col).filter(function(id){ return save.col[id] && save.col[id].count > 0; }).length;
+}
+var lastBuffSecond = -1;
+function renderBuffChip(){
+  var remain = adBuffRemainingMs();
+  if (remain > 0) {
+    els.buffChip.style.display = "block";
+    els.buffChip.textContent = t("buffChip", { time: fmtBuffTime(remain) });
+  } else {
+    els.buffChip.style.display = "none";
+  }
+  lastBuffSecond = Math.ceil(remain / 1000);
+}
+function fxAdBuffStart(){
+  spawnBuffFx();
+  els.buffChip.classList.remove("pop");
+  void els.buffChip.offsetWidth;
+  els.buffChip.classList.add("pop");
+}
+/* 広告ボタンはバフ中は完全に非表示、切れたら再表示する。
+   結果画面・失敗画面の広告ボタンと、その説明ノートをまとめて切り替える。 */
+function renderAdButtons(){
+  var show = !adBuffActive();
+  $("btn-double").style.display = show ? "" : "none";
+  $("result-note").style.display = show ? "" : "none";
+  var showRevive = show && !game.revived;
+  $("btn-revive").style.display = showRevive ? "" : "none";
+  $("fail-note").style.display = showRevive ? "" : "none";
+}
+function renderHUD(){
+  els.coins.textContent = fmt(save.coins);
+  els.colCount.textContent = save.dug;
+  /* 深さバー：深さ・層・倍率・次の層までを常時表示 */
+  var layer = depthLayer(save.dug);
+  els.depthMain.innerHTML = t("depthHud", { depth: fmt(depthMeters(save.dug)), layer: layer }) +
+    ' <span class="depth-mult">×' + fmtMult(depthMult(save.dug)) + "</span>";
+  els.depthNext.textContent = t("depthNext", { n: depthToNextLayer(save.dug) });
+  els.depthFill.style.width = ((save.dug % FOSSILS_PER_LAYER) / FOSSILS_PER_LAYER * 100) + "%";
+  els.depthBar.style.borderColor = layerPalette().accent;
+  renderBuffChip();
+  renderAdButtons();
+  els.greatCount.textContent = "★ " + game.greats;
+  /* 成功ピップ */
+  var html = "";
+  for (var i = 0; i < NEED_HITS; i++) html += '<span class="pip' + (i < game.hits ? " on" : "") + '"></span>';
+  els.successPips.innerHTML = html;
+  html = "";
+  for (var j = 0; j < missLimit(); j++) html += '<span class="pip fail-pip' + (j < game.misses ? " on" : "") + '"></span>';
+  els.failPips.innerHTML = html;
+  /* 氷チップ：中身の手がかりは出さず、ゾーン幅（難しさ）だけ伝える */
+  els.iceChip.textContent = t("iceChip", {
+    zone: Math.round(zoneRatio() * 100),
+    great: (greatRatio() * 100).toFixed(1)
+  });
+  /* 道具チップ（品質は基礎値のみ。実効値を出すと珍しさの手がかりになるため） */
+  var tools = STR[save.lang].tools;
+  var q = toolQuality(save.up.tool);
+  els.toolChip.textContent = t("toolLabel") + "：" + tools[Math.min(save.up.tool, tools.length - 1)] +
+    " Lv" + save.up.tool + " ／ " + t("qualityLabel") + " ×" + fmtMult(q) +
+    (q < 1 ? " (" + t("debuff") + ")" : (q > 1 ? " (" + t("buff") + ")" : ""));
+  /* 強化可能バッジ */
+  var comboChip = $("combo-chip");
+  if (save.up.combo > 0 && game.combo > 0) {
+    comboChip.style.display = "block";
+    comboChip.textContent = t("comboLabel", { n: game.combo }) + " ×" + fmtMult(comboMult());
+  } else {
+    comboChip.style.display = "none";
+  }
+  var canBuy = UP_KINDS.some(function(k){
+    return save.coins >= upgradeCost(k);
+  });
+  els.badge.classList.toggle("show", canBuy);
+}
+function applyLang(){
+  document.documentElement.lang = save.lang;
+  els.colLabel.textContent = t("dugLabel");
+  els.successLabel.textContent = t("success");
+  els.failLabel.textContent = t("fail");
+  els.tapHint.textContent = t("tapHint");
+  $("btn-rarity-label").textContent = t("rarityBtn");
+  $("btn-upgrade-label").textContent = t("upgrade");
+  $("btn-lang").textContent = save.lang === "ja" ? "EN" : "日本語";
+  $("btn-sound").style.opacity = save.sound ? "1" : ".4"; $("btn-sound").style.textDecoration = save.sound ? "none" : "line-through";
+  $("stat-cond-k").textContent = t("condK");
+  $("stat-value-k").textContent = t("valueK");
+  $("stat-coin-k").textContent = t("coinK");
+  $("btn-next-label").textContent = t("next");
+  $("btn-fail-next-label").textContent = t("next");
+  $("btn-double-label").textContent = t("double");
+  $("result-note").textContent = t("resultNote");
+  $("fail-title").textContent = t("failTitle");
+  $("btn-revive-label").textContent = t("revive");
+  $("fail-note").textContent = t("failNote");
+  $("upgrade-title").textContent = t("upgradeTitle");
+  $("rates-title").textContent = t("ratesTitle");
+  $("reset-btn").textContent = resetArmed ? t("resetConfirm") : t("reset");
+  renderHUD();
+  if (game.phase === "playing" && game.hits === 0 && game.misses === 0) setMessage(t("msgStart"));
+}
+
+/* ---------------- モーダル ---------------- */
+function resetOverlayScroll(overlay){
+  /* シート本体と、表ラッパーなど内側のスクロール領域をすべて先頭に戻す。
+     閉じた時の位置が次に開く時へ引き継がれないようにする */
+  overlay.scrollTop = 0;
+  overlay.scrollLeft = 0;
+  overlay.querySelectorAll("*").forEach(function(el){
+    if (el.scrollTop) el.scrollTop = 0;
+    if (el.scrollLeft) el.scrollLeft = 0;
+  });
+}
+function openOverlay(id){
+  var overlay = $(id);
+  overlay.classList.add("open");
+  resetOverlayScroll(overlay);
+  /* 表示直後のレイアウト確定後にもう一度戻し、必ず上から見せる */
+  requestAnimationFrame(function(){ resetOverlayScroll(overlay); });
+  game.modalOpen = true;
+}
+function closeOverlay(id){
+  var overlay = $(id);
+  resetOverlayScroll(overlay);
+  overlay.classList.remove("open");
+  game.modalOpen = document.querySelectorAll(".overlay.open").length > 0;
+}
+document.querySelectorAll("[data-close]").forEach(function(btn){
+  btn.addEventListener("click", function(){
+    SFX.click();
+    closeOverlay(btn.getAttribute("data-close"));
+  });
+});
+
+/* 結果表示 */
+function starsHTML(lv){
+  var s = "";
+  for (var i = 1; i <= 5; i++) s += i <= lv ? "★" : '<span class="off">★</span>';
+  return s;
+}
+function animateResultNumber(el, target, prefix, v){
+  var token = (el._animToken || 0) + 1;
+  el._animToken = token;
+  var big = v && ((v.totalMult || 0) >= 4 || (game.fossil && game.fossil.rare >= 4) || game.lastCond === 2 || game.greats >= 3);
+  el.classList.remove("value-pop", "value-pop-big");
+  void el.offsetWidth; /* アニメーション再始動のためリフロー */
+  el.classList.add(big ? "value-pop-big" : "value-pop");
+  var start = null, dur = big ? 1150 : 750;
+  function step(ts){
+    if (token !== el._animToken) return;
+    if (!start) start = ts;
+    var p = Math.min(1, (ts - start) / dur);
+    /* easeOutBack：少し行き過ぎてから戻る跳ね上がり */
+    var c1 = big ? 2.2 : 1.4, c3 = c1 + 1;
+    var eased = 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2);
+    el.textContent = prefix + fmt(target * Math.max(0, eased));
+    if (p < 1) requestAnimationFrame(step);
+    else { el.textContent = prefix + fmt(target); if (big) SFX.coin(); }
+  }
+  requestAnimationFrame(step);
+}
+var resultAnimToken = 0;
+function drawResultScene(f, startTs){
+  /* リザルトの化石登場アニメーション（光線・後光・キラキラ・跳ねる登場）。
+     約1.5秒で落ち着き、その後は静止画になるのでテンポは壊さない */
+  var token = ++resultAnimToken;
+  var rc = $("result-canvas");
+  var rctx = rc.getContext("2d");
+  var rare = f.rare;
+  var glowRGB = rare >= 5 ? "255,217,77" : (rare >= 4 ? "179,136,235" : "255,230,140");
+  function frame(ts){
+    if (token !== resultAnimToken || game.phase !== "result") return;
+    var p = Math.min(1, (ts - startTs) / 1500);
+    var ease = 1 - Math.pow(1 - Math.min(1, p * 1.6), 3);
+    rctx.clearRect(0, 0, 480, 480);
+    /* 回転する光線 */
+    rctx.save();
+    rctx.translate(240, 240);
+    rctx.rotate(ts / (rare >= 5 ? 2400 : 3800));
+    var rayN = rare >= 5 ? 18 : 12;
+    for (var i = 0; i < rayN; i++) {
+      var a = i / rayN * Math.PI * 2;
+      var len = 235 * (0.85 + .15 * Math.sin(ts / 320 + i));
+      rctx.beginPath();
+      rctx.moveTo(Math.cos(a - .08) * 42, Math.sin(a - .08) * 42);
+      rctx.lineTo(Math.cos(a) * len, Math.sin(a) * len);
+      rctx.lineTo(Math.cos(a + .08) * 42, Math.sin(a + .08) * 42);
+      rctx.closePath();
+      rctx.fillStyle = "rgba(" + glowRGB + "," + ((rare >= 4 ? .3 : .18) * ease) + ")";
+      rctx.fill();
+    }
+    rctx.restore();
+    /* 後光 */
+    var halo = rctx.createRadialGradient(240, 240, 20, 240, 240, 235);
+    halo.addColorStop(0, "rgba(" + glowRGB + "," + ((rare >= 4 ? .75 : .5) * ease) + ")");
+    halo.addColorStop(1, "rgba(" + glowRGB + ",0)");
+    rctx.fillStyle = halo; rctx.fillRect(0, 0, 480, 480);
+    /* 化石（跳ねて登場） */
+    var pop = ease < 1 ? (.45 + ease * .55 + Math.sin(ease * Math.PI) * .18) : 1;
+    rctx.save();
+    rctx.translate(240, 240);
+    rctx.rotate((1 - ease) * -.16);
+    rctx.scale(pop, pop);
+    rctx.translate(-240, -240);
+    drawFossil(rctx, f, 240, 240, 400, {});
+    rctx.restore();
+    /* 舞い落ちる光の粒（重複時はピンク多め） */
+    var dup = game.lastValue && (game.lastValue.setCount || 0) > 0;
+    var fallN = dup || rare >= 4 ? 34 : 22;
+    for (var fi = 0; fi < fallN; fi++) {
+      var seedX = ((fi * 73) % 461) + 10;
+      var fallY = ((fi * 97 + ts * .11) % 520) - 20;
+      var sway = Math.sin(ts / 420 + fi * 1.7) * 12;
+      rctx.globalAlpha = (.28 + .55 * Math.abs(Math.sin(ts / 300 + fi))) * ease;
+      rctx.fillStyle = dup && fi % 2 === 0 ? "#ff8fb8" : (fi % 3 === 0 ? "#ffffff" : "#" + (rare >= 4 ? "e3c8ff" : "ffd94d"));
+      rctx.beginPath();
+      rctx.arc(seedX + sway, fallY, fi % 4 === 0 ? 4.2 : 2.6, 0, Math.PI * 2);
+      rctx.fill();
+    }
+    rctx.globalAlpha = 1;
+    /* キラキラ */
+    var sparkN = 16 + rare * 7;
+    for (var s = 0; s < sparkN; s++) {
+      var sa = s / sparkN * Math.PI * 2 + ts / 1600;
+      var sd = 168 + 34 * Math.sin(ts / 430 + s * 2.3);
+      var sx = 240 + Math.cos(sa) * sd, sy = 240 + Math.sin(sa) * sd * .92;
+      rctx.globalAlpha = (.3 + .7 * Math.abs(Math.sin(ts / 240 + s * 1.9))) * ease;
+      rctx.fillStyle = rare >= 4 ? "#ffe9ff" : "#fff3b0";
+      var sr = 4 + rare * 1.5;
+      rctx.beginPath();
+      rctx.moveTo(sx, sy - sr * 2); rctx.lineTo(sx + sr * .6, sy - sr * .6);
+      rctx.lineTo(sx + sr * 2, sy); rctx.lineTo(sx + sr * .6, sy + sr * .6);
+      rctx.lineTo(sx, sy + sr * 2); rctx.lineTo(sx - sr * .6, sy + sr * .6);
+      rctx.lineTo(sx - sr * 2, sy); rctx.lineTo(sx - sr * .6, sy - sr * .6);
+      rctx.closePath(); rctx.fill();
+    }
+    rctx.globalAlpha = 1;
+    if (p < 1) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+function showResult(){
+  game.phase = "result";
+  var f = game.fossil;
+  var special = f.rare >= 4 || game.lastCond === 2 || game.greats >= 3;
+  var sheet = document.querySelector("#overlay-result .sheet");
+  sheet.className = "sheet center" + (f.rare >= 4 ? " rare-" + f.rare : "") + (special ? " special" : "");
+  $("result-new").innerHTML = game.lastIsNew ? '<span class="new-tag">' + t("newFossil") + "</span>" : "";
+  /* 重複時は大きく目立つバナーで「当たり」を見せる */
+  var dupCount = (game.lastValue && game.lastValue.setCount) || 0;
+  $("result-duplicate").innerHTML = dupCount > 0
+    ? '<span class="dup-tag">' + t("dupTag", { n: dupCount, mult: fmtMult(game.lastValue.setMult || 1) }) + "</span>"
+    : "";
+  /* 層アップ時はバナーで知らせる（次の氷から深さ倍率が跳ねる） */
+  $("result-layer").innerHTML = game.layerUp
+    ? '<span class="layer-tag">' + t("layerUpTag", { layer: game.layerUp, mult: fmtMult(depthMult(save.dug)) }) + "</span>"
+    : "";
+  if (game.layerUp) {
+    els.depthBar.classList.remove("layer-up");
+    void els.depthBar.offsetWidth;
+    els.depthBar.classList.add("layer-up");
+  }
+  drawResultScene(f, performance.now());
+  /* 登場アニメーションを再始動 */
+  [["result-canvas", "fossil-in"], ["result-stars", "stars-in"], ["result-name", "name-in"]].forEach(function(pair){
+    var el = $(pair[0]);
+    el.classList.remove(pair[1]);
+    void el.offsetWidth;
+    el.classList.add(pair[1]);
+  });
+  $("result-stars").innerHTML = t("rarityLabel") + " " + starsHTML(f.rare);
+  $("result-name").textContent = f.name[save.lang];
+  $("result-era").textContent = f.era[save.lang];
+  $("result-desc").textContent = f.desc[save.lang];
+  $("result-cond").textContent = conditionName(game.lastCond);
+  var v = game.lastValue;
+  /* 評価値とコインはカウントアップ＋跳ねるアニメーションで上振れを見せる。
+     合計倍率が高いほど大きく跳ねる */
+  animateResultNumber($("result-value"), v ? v.value : 0, "", v);
+  animateResultNumber($("result-coins"), game.lastReward, "+", v);
+  if (v) {
+    var qClass = v.quality < 1 ? "debuff" : "buff";
+    var qNote = v.quality < 1 ? " (" + t("debuff") + ")" : (v.quality > 1 ? " (" + t("buff") + ")" : "");
+    var indivPct = Math.round((v.indiv - 1) * 100);
+    var indivStr = "×" + fmtMult(v.indiv) + " (" + (indivPct >= 0 ? "+" : "-") + fmt(Math.abs(indivPct)) + "%)";
+    $("value-breakdown").innerHTML =
+      '<div class="row"><span class="lab">' + t("baseK") + ' (★' + f.rare + ')</span><span>' + fmt(v.base) + "</span></div>" +
+      '<div class="row"><span class="lab">' + t("condMultK") + "（" + conditionName(game.lastCond) + '）</span><span>×' + fmtMult(v.condMult) + "</span></div>" +
+      '<div class="row"><span class="lab">' + t("toolQualityK", { rare: f.rare }) + '</span><span class="' + qClass + '">×' + fmtMult(v.quality) + qNote + "</span></div>" +
+      '<div class="row"><span class="lab">' + t("appraisalK") + '</span><span>×' + fmtMult(v.appraisal || 1) + "</span></div>" +
+      '<div class="row"><span class="lab">' + t("greatBonusK", { n: v.greats }) + '</span><span>×' + fmtMult(v.greatMult) + "</span></div>" +
+      '<div class="row"><span class="lab">' + t("indivK") + '</span><span>' + indivStr + "</span></div>" +
+      '<div class="row"><span class="lab">' + t("comboK", { n: v.combo || 0 }) + '</span><span>×' + fmtMult(v.comboMult || 1) + "</span></div>" +
+      '<div class="row' + ((v.setCount || 0) > 0 ? " dup-row" : "") + '"><span class="lab">' + t("setBonusK", { n: v.setCount || 0 }) + '</span><span>×' + fmtMult(v.setMult || 1) + "</span></div>" +
+      '<div class="row' + ((v.depthMult || 1) > 1 ? " depth-row" : "") + '"><span class="lab">' + t("depthK", { layer: v.depthLayer || 1, depth: fmt(v.depthMeters || 0) }) + '</span><span>×' + fmtMult(v.depthMult || 1) + "</span></div>" +
+      ((v.buffMult || 1) > 1
+        ? '<div class="row buff-row"><span class="lab">' + t("buffK") + '</span><span>×' + fmtMult(v.buffMult) + "</span></div>"
+        : "") +
+      '<div class="row"><span class="lab">' + t("totalMultK") + '</span><span>×' + fmtMult(v.totalMult || (v.value / v.base)) + "</span></div>" +
+      '<div class="row total"><span>' + t("valueK") + "</span><span>" + fmt(v.value) + "</span></div>";
+  } else {
+    $("value-breakdown").innerHTML = "";
+  }
+  $("btn-double-label").textContent = t("double");
+  renderHUD();
+  openOverlay("overlay-result");
+}
+$("btn-double").addEventListener("click", function(){
+  /* リワード広告の置き場（テスト版：押すとそのまま5分間バフ。
+     バフ中はボタン自体が非表示なので、ここに来るのはバフが切れている時だけ） */
+  if (adBuffActive()) return;
+  grantAdBuff();
+  SFX.buff();
+  renderHUD(); /* バフ開始に合わせて広告ボタンを消す */
+  fxAdBuffStart();
+});
+$("btn-next").addEventListener("click", function(){
+  SFX.click();
+  closeOverlay("overlay-result");
+  newIce();
+});
+
+/* 失敗表示 */
+function showFail(){
+  game.phase = "failed";
+  var left = NEED_HITS - game.hits;
+  $("fail-desc").textContent = left <= 2
+    ? t("failDescNear", { left: left })
+    : t("failDesc");
+  renderAdButtons(); /* バフ中・復活済みなら広告ボタンは非表示 */
+  openOverlay("overlay-fail");
+}
+$("btn-revive").addEventListener("click", function(){
+  /* リワード広告の置き場（テスト版：押すと復活＋5分間バフ。
+     バフ中はボタン自体が非表示なので、ここに来るのはバフが切れている時だけ） */
+  if (adBuffActive() || game.revived) return;
+  grantAdBuff();
+  SFX.buff();
+  game.revived = true;
+  game.misses = Math.max(0, missLimit() - 1); /* あと1回失敗できる */
+  SFX.buy();
+  closeOverlay("overlay-fail");
+  game.phase = "playing";
+  newCheck();
+  setMessage(t("buffGranted"));
+  renderHUD();
+  fxAdBuffStart();
+});
+$("btn-fail-next").addEventListener("click", function(){
+  SFX.click();
+  closeOverlay("overlay-fail");
+  newIce();
+});
+
+/* ---------------- 珍しさ ---------------- */
+function renderRarity(){
+  $("rarity-title").textContent = t("rarityTitle");
+  $("rarity-intro").textContent = t("rarityIntro", { total: FOSSILS.length });
+  $("btn-rarity-back-label").textContent = t("back");
+  /* ★ごとの表：出現率・基礎値・ゾーン幅・種類数 */
+  var html = '<table class="rarity-table"><thead><tr>' +
+    "<th>" + t("colRarity") + "</th><th>" + t("colRate") + "</th><th>" + t("colBase") + "</th>" +
+    "<th>" + t("colZone") + "</th><th>" + t("colGreat") + "</th><th>" + t("colKinds") + "</th>" +
+    "</tr></thead><tbody>";
+  var groups = {1:[],2:[],3:[],4:[],5:[]};
+  FOSSILS.forEach(function(f){ groups[f.rare].push(f); });
+  for (var r = 1; r <= 5; r++) {
+    var ownedN = groups[r].filter(function(f){ return save.col[f.id] && save.col[f.id].count > 0; }).length;
+    html += "<tr><td>" + "★".repeat(r) + "</td>" +
+      "<td>" + (SPAWN_RATE_BY_RARITY[r - 1] * 100).toFixed(0) + "%</td>" +
+      "<td>" + fmt(VALUE_BASE[r]) + "</td>" +
+      "<td>" + (ZONE_BASE_BY_RARITY[r - 1] * 100).toFixed(0) + "%</td>" +
+      "<td>" + (GREAT_BASE_BY_RARITY[r - 1] * 100).toFixed(1) + "%</td>" +
+      "<td>" + t("kindsUnit", { owned: ownedN, total: groups[r].length }) + "</td></tr>";
+  }
+  html += "</tbody></table>";
+  $("rarity-table").innerHTML = html;
+  /* ★ごとの化石一覧（未入手は「？」で伏せる） */
+  var wrap = $("rarity-groups");
+  wrap.innerHTML = "";
+  for (var rr = 1; rr <= 5; rr++) {
+    var ownedCount = groups[rr].filter(function(f){ return save.col[f.id] && save.col[f.id].count > 0; }).length;
+    var sec = document.createElement("div");
+    sec.className = "rarity-group";
+    sec.innerHTML = "<h3>" + "★".repeat(rr) +
+      '<span class="owned-n">' + t("ownedN", { owned: ownedCount, total: groups[rr].length }) + "</span></h3>" +
+      '<div class="rarity-grid"></div>';
+    var grid = sec.querySelector(".rarity-grid");
+    groups[rr].forEach(function(f){
+      var entry = save.col[f.id];
+      var owned = entry && entry.count > 0;
+      var card = document.createElement("div");
+      card.className = "fossil-card" + (owned ? "" : " locked");
+      card.innerHTML =
+        '<canvas width="200" height="200"></canvas>' +
+        '<div class="fname">' + (owned ? f.name[save.lang] : t("lockedName")) + "</div>" +
+        '<div class="fmeta">' + (owned ? "★".repeat(f.rare) + " ×" + entry.count : "★？") + "</div>";
+      var c = card.querySelector("canvas");
+      if (owned) {
+        drawFossil(c.getContext("2d"), f, 100, 100, 176, {});
+      } else {
+        var qctx = c.getContext("2d");
+        qctx.fillStyle = "#9fd4ff";
+        qctx.font = "900 110px sans-serif";
+        qctx.textAlign = "center";
+        qctx.textBaseline = "middle";
+        qctx.fillText("?", 100, 104);
+      }
+      grid.appendChild(card);
+    });
+    wrap.appendChild(sec);
+  }
+  /* ツール品質と珍しさの関係 */
+  $("rarity-tool-title").textContent = t("rarityToolTitle");
+  $("rarity-tool-desc").textContent = t("rarityToolDesc", {
+    q: fmtMult(toolQuality(save.up.tool)),
+    e1: fmtMult(effectiveToolQuality(save.up.tool, 1)),
+    e5: fmtMult(effectiveToolQuality(save.up.tool, 5))
+  });
+}
+$("btn-rarity").addEventListener("click", function(){
+  SFX.click();
+  renderRarity();
+  openOverlay("overlay-rarity");
+});
+
+/* ---------------- 強化 ---------------- */
+var UP_CATS = [
+  { cat: "catControl", kinds: ["tool","focus","greatZone","crit"] },
+  { cat: "catReward", kinds: ["appraisal","combo","luck","setBonus"] },
+  { cat: "catAuto", kinds: ["drone"] },
+  { cat: "catSpecial", kinds: ["lightning","antifreeze"] },
+];
+var UP_DEFS = [
+  { kind: "tool", color: "#54b9f5", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="#08304f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4.5c2.8.6 5 2.8 5.6 5.6-2.2-.3-4.3-1.4-5.9-3z" fill="#eaf6ff"/><path d="M13.5 7.5 4 17l3 3 9.5-9.5" fill="#c98a4b"/></svg>' },
+  { kind: "focus", color: "#b388eb", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="#2a1650" stroke-width="2.2"><circle cx="12" cy="12" r="8.5" fill="#efe6ff"/><circle cx="12" cy="12" r="4.8" fill="#b388eb"/><circle cx="12" cy="12" r="1.8" fill="#2a1650"/></svg>' },
+  { kind: "greatZone", color: "#5cff96", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="#17324f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5" fill="#eafff1"/><path d="M12 3.5 A8.5 8.5 0 0 1 19.4 16 L12 12z" fill="#2ecc71"/></svg>' },
+  { kind: "crit", color: "#ff9f43", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="#17324f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="#fff3c4" stroke-linejoin="round"/></svg>' },
+  { kind: "appraisal", color: "#ffd94d", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="#6b4e00" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5" fill="#fff3c4"/><path d="M15.5 15.5 21 21"/><path d="M10.5 7.5l1.1 2.2 2.4.3-1.7 1.7.4 2.4-2.2-1.1-2.2 1.1.4-2.4-1.7-1.7 2.4-.3z" fill="#ffd94d" stroke-linejoin="round"/></svg>' },
+  { kind: "combo", color: "#ff6b9d", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="#17324f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18c4-1 4-6 8-7 3-.8 5-3 8-7" fill="none"/><path d="M16 4h4v4" fill="none"/><circle cx="5" cy="18" r="2" fill="#fff"/></svg>' },
+  { kind: "luck", color: "#7bc96f", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="#17324f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="9" r="4" fill="#dff5d2"/><circle cx="16" cy="9" r="4" fill="#dff5d2"/><circle cx="12" cy="15" r="4" fill="#bfe8a8"/><path d="M12 16v6" fill="none"/></svg>' },
+  { kind: "setBonus", color: "#f2b8c6", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="#17324f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="10" height="12" rx="2" fill="#fff0f5"/><rect x="10" y="4" width="10" height="12" rx="2" fill="#ffd6e7"/></svg>' },
+  { kind: "drone", color: "#ffd94d", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="#17324f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="6" ry="4.5" fill="#fff3c4"/><path d="M3 7h6M15 7h6M6 7l3 3M18 7l-3 3" fill="none"/><path d="M10 16h4l-2 5z" fill="#c8d8e8"/></svg>' },
+  { kind: "lightning", color: "#ffe94d", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="#17324f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="#fffbe0" stroke-linejoin="round"/></svg>' },
+  { kind: "antifreeze", color: "#aee9ff", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="#17324f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 7l14 10M19 7L5 17M12 3l-2.5 3M12 3l2.5 3M12 21l-2.5-3M12 21l2.5-3" fill="none"/></svg>' },
+];
+var UP_DEF_BY_KIND = {};
+UP_DEFS.forEach(function(d){ UP_DEF_BY_KIND[d.kind] = d; });
+function effectText(kind){
+  var lv = save.up[kind]; /* 上限なし：常に現在→次レベルを表示する */
+  if (kind === "tool") {
+    var cur = (toolZoneBonus(lv) * 100).toFixed(1); /* ゾーン拡大分（%ポイント） */
+    return t("effTool", { cur: cur, next: (toolZoneBonus(lv + 1) * 100).toFixed(1),
+                       qcur: fmtMult(toolQuality(lv)), qnext: fmtMult(toolQuality(lv + 1)),
+                       ecur: fmtMult(effectiveToolQuality(lv, 5)),
+                       enext: fmtMult(effectiveToolQuality(lv + 1, 5)) });
+  }
+  if (kind === "focus") {
+    return t("effFocus", { cur: (focusZoneBonus(lv) * 100).toFixed(1), next: (focusZoneBonus(lv + 1) * 100).toFixed(1),
+                        gcur: (focusGreatBonus(lv) * 100).toFixed(2), gnext: (focusGreatBonus(lv + 1) * 100).toFixed(2) });
+  }
+  if (kind === "appraisal") {
+    return t("effAppraisal", { cur: fmtMult(appraisalMult(lv)), next: fmtMult(appraisalMult(lv + 1)) });
+  }
+  var pct = function(x){ var v = x * 100; return Math.abs(v) >= 10000 ? fmt(v) : v.toFixed(1); };
+  var pct0 = function(x){ return Math.round(x * 100); };
+  if (kind === "greatZone") return t("effGreatZone", { cur: pct(greatZoneBonus(lv)), next: pct(greatZoneBonus(lv + 1)) });
+  if (kind === "combo") return t("effCombo", { cur: pct(comboPerStack(lv)), next: pct(comboPerStack(lv + 1)) });
+  if (kind === "crit") return t("effCrit", { cur: pct0(critChance(lv)), next: pct0(critChance(lv + 1)) });
+  if (kind === "luck") {
+    var range = function(l){ return "×" + fmtMult(0.7 + luckShift(l)) + "〜×" + fmtMult(1.3 + luckShift(l)); };
+    return t("effLuck", { cur: range(lv), next: range(lv + 1) });
+  }
+  if (kind === "setBonus") return t("effSetBonus", { cur: pct(setBonusPer(lv)), next: pct(setBonusPer(lv + 1)) });
+  if (kind === "drone") {
+    if (lv <= 0) return t("effDroneNew", { next: fmtInterval(droneInterval(1)) });
+    if (droneInterval(lv) <= 0.3) return t("effDroneMax", { cur: fmtInterval(droneInterval(lv)) });
+    return t("effDrone", { cur: fmtInterval(droneInterval(lv)), next: fmtInterval(droneInterval(lv + 1)) });
+  }
+  if (kind === "lightning") return t("effLightning", { cur: pct0(lightningChance(lv)), next: pct0(lightningChance(lv + 1)) });
+  if (kind === "antifreeze") return t("effAntifreeze", { cur: pct0(antifreezeChance(lv)), next: pct0(antifreezeChance(lv + 1)) });
+  return "";
+}
+function renderUpgrades(){
+  $("upgrade-coins").textContent = t("haveCoins", { coins: fmt(save.coins) });
+  var list = $("upgrade-list");
+  list.innerHTML = "";
+  var NAME_KEYS = { tool:"upTool", focus:"upFocus", appraisal:"upAppraisal", greatZone:"upGreatZone",
+    combo:"upCombo", crit:"upCrit", luck:"upLuck", setBonus:"upSetBonus", drone:"upDrone",
+    lightning:"upLightning", antifreeze:"upAntifreeze" };
+  UP_CATS.forEach(function(catDef){
+    var head = document.createElement("div");
+    head.className = "up-cat";
+    head.textContent = t(catDef.cat);
+    list.appendChild(head);
+    catDef.kinds.forEach(function(kind){
+    var def = UP_DEF_BY_KIND[kind];
+    var lv = save.up[def.kind];
+    var cost = upgradeCost(def.kind);
+    var nameKey = NAME_KEYS[def.kind];
+    var card = document.createElement("div");
+    card.className = "up-card";
+    card.innerHTML =
+      '<div class="up-icon" style="background:' + def.color + '">' + def.icon + "</div>" +
+      '<div class="up-body">' +
+        '<div class="up-name">' + t(nameKey) + '<span class="lv">Lv' + lv + "</span></div>" +
+        '<div class="up-desc">' + t(nameKey + "Desc") + "</div>" +
+        '<div class="up-effect">' + effectText(def.kind) + "</div>" +
+      "</div>" +
+      '<button class="buy-btn"' + (save.coins < cost ? " disabled" : "") + ">" +
+        "● " + fmt(cost) +
+      "</button>";
+    var btn = card.querySelector(".buy-btn");
+    btn.addEventListener("click", function(){
+      var c = upgradeCost(def.kind);
+      if (save.coins < c) return;
+      save.coins -= c;
+      save.up[def.kind]++;
+      persist();
+      SFX.buy();
+      renderUpgrades();
+      renderHUD();
+    });
+    list.appendChild(card);
+    });
+  });
+  /* 珍しさ・出現率と基礎値（バーは出現率、右は出現率／基礎値） */
+  var colors = ["#54b9f5", "#5cff96", "#ffd94d", "#ff9f43", "#ff4d9d"];
+  var html = "";
+  for (var i = 0; i < 5; i++) {
+    var spawnPct = SPAWN_RATE_BY_RARITY[i] * 100;
+    html += '<div class="rate-row"><span class="rl">' + t("rarityLabel") + " " + "★".repeat(i + 1) + '</span>' +
+      '<span class="rate-bar"><span class="rate-fill" style="display:block;width:' + (spawnPct / 40 * 100).toFixed(1) + "%;background:" + colors[i] + '"></span></span>' +
+      '<span class="rv">' + spawnPct.toFixed(0) + "% / " + fmt(VALUE_BASE[i + 1]) + "</span></div>";
+  }
+  $("rates-body").innerHTML = html;
+}
+$("btn-upgrade").addEventListener("click", function(){
+  SFX.click();
+  resetArmed = false;
+  $("reset-btn").textContent = t("reset");
+  renderUpgrades();
+  openOverlay("overlay-upgrade");
+});
+var resetArmed = false;
+$("reset-btn").addEventListener("click", function(){
+  if (!resetArmed) {
+    resetArmed = true;
+    $("reset-btn").textContent = t("resetConfirm");
+    setTimeout(function(){
+      resetArmed = false;
+      $("reset-btn").textContent = t("reset");
+    }, 3000);
+    return;
+  }
+  save.coins = 0;
+  UP_KINDS.forEach(function(k){ save.up[k] = 0; });
+  game.combo = 0;
+  save.col = {};
+  save.dug = 0;
+  save.adBuffUntil = 0;
+  persist();
+  resetArmed = false;
+  $("reset-btn").textContent = t("reset");
+  renderUpgrades();
+  closeOverlay("overlay-upgrade");
+  newIce();
+});
+
+/* ---------------- 入力 ---------------- */
+canvas.addEventListener("pointerdown", function(e){
+  e.preventDefault();
+  strike();
+});
+document.addEventListener("keydown", function(e){
+  if (e.repeat) return;
+  if (e.code === "Space" || e.code === "Enter") {
+    if (!game.modalOpen && game.phase === "playing") {
+      e.preventDefault();
+      strike();
+    }
+  }
+});
+$("btn-lang").addEventListener("click", function(){
+  save.lang = save.lang === "ja" ? "en" : "ja";
+  persist();
+  SFX.click();
+  applyLang();
+});
+$("btn-sound").addEventListener("click", function(){
+  save.sound = !save.sound;
+  persist();
+  $("btn-sound").style.opacity = save.sound ? "1" : ".4"; $("btn-sound").style.textDecoration = save.sound ? "none" : "line-through";
+  if (save.sound) SFX.click();
+});
+
+/* ---------------- 起動（開いてすぐ遊べる） ---------------- */
+resize();
+applyLang();
+newIce();
+requestAnimationFrame(function(now){ lastTime = now; frame(now); });
+</script>
+</body>
+</html>
