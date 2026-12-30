@@ -497,6 +497,46 @@
   .rate-row .rv { width: 92px; text-align: right; flex: none; }
   #reset-btn { color: #ff8fa3; border-color: #7a4a63; }
 
+  /* relics（ローグライク：層アップ時の3択） */
+  .relic-note { font-size:14px; font-weight:800; color:#bfe6ff; line-height:1.6; text-align:center; margin:0 4px 6px; }
+  .relic-choices { display:flex; flex-direction:column; gap:12px; margin-top:12px; }
+  .relic-card {
+    display:flex; gap:14px; align-items:center; text-align:left; width:100%;
+    background:linear-gradient(180deg, rgba(18,63,110,.95), rgba(6,30,58,.95));
+    border:3px solid #b388eb; border-radius:20px; padding:14px;
+    color:#eaf6ff; box-shadow:0 5px 0 rgba(42,22,80,.9), 0 10px 22px rgba(0,0,0,.35);
+    animation:relic-in .5s cubic-bezier(.2,1.6,.4,1) backwards;
+  }
+  .relic-card:nth-child(2) { animation-delay:.1s; }
+  .relic-card:nth-child(3) { animation-delay:.2s; }
+  .relic-card:active { transform:translateY(3px) scale(.99); box-shadow:0 2px 0 rgba(42,22,80,.9); }
+  @keyframes relic-in { 0% { transform:translateY(26px) scale(.92); opacity:0; } 100% { transform:none; opacity:1; } }
+  .relic-icon {
+    width:62px; height:62px; flex:none; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:30px; font-weight:900; color:#08304f;
+    border:3px solid #fff; box-shadow:0 0 18px rgba(179,136,235,.75);
+  }
+  .relic-body { flex:1; min-width:0; }
+  .relic-name { font-size:19px; font-weight:900; }
+  .relic-name .owned { color:#ffd94d; font-size:13px; margin-left:6px; white-space:nowrap; }
+  .relic-desc { font-size:14px; font-weight:700; color:#bfe6ff; line-height:1.55; margin-top:2px; }
+  .relic-owned-list { display:flex; flex-direction:column; gap:8px; margin-top:8px; }
+  .relic-owned-row {
+    display:flex; gap:10px; align-items:center;
+    background:rgba(6,30,58,.7); border:2px solid rgba(179,136,235,.55);
+    border-radius:14px; padding:8px 10px;
+  }
+  .relic-owned-row .relic-icon { width:40px; height:40px; font-size:20px; border-width:2px; box-shadow:none; }
+  .relic-owned-row .relic-name { font-size:15px; }
+  .relic-owned-row .relic-desc { font-size:12.5px; }
+  .value-breakdown .row.relic-row {
+    background:rgba(179,136,235,.18); border:2px solid rgba(179,136,235,.75);
+    border-radius:10px; padding:1px 8px; margin:2px -8px;
+    font-size:15px; font-weight:900; color:#e3c8ff;
+  }
+  .value-breakdown .row.relic-row .lab { color:#e3c8ff; }
+
   @media (prefers-reduced-motion: reduce) {
     #tap-hint, .badge.show { animation: none; }
     .sheet { animation: none; }
@@ -610,10 +650,22 @@
       <div class="note" style="text-align:left;margin-top:4px" id="upgrade-coins"></div>
       <div id="upgrade-list"></div>
       <div class="rates">
+        <h3 id="relics-owned-title">所持している遺物</h3>
+        <div id="relics-owned-body"></div>
+      </div>
+      <div class="rates">
         <h3 id="rates-title">珍しさ・出現率と基礎値</h3>
         <div id="rates-body"></div>
       </div>
       <button class="ghost-btn" id="reset-btn"></button>
+    </div>
+  </div>
+  <!-- relic choice（層アップ時。選ぶまで進めない） -->
+  <div class="overlay" id="overlay-relic">
+    <div class="sheet center" role="dialog" aria-modal="true">
+      <h2 id="relic-title">遺物を選ぼう</h2>
+      <p class="relic-note" id="relic-note"></p>
+      <div class="relic-choices" id="relic-choices"></div>
     </div>
   </div>
 </div>
@@ -698,7 +750,7 @@ var STR = {
     failNote:"テスト版：広告ボタンは押すとそのまま復活＋5分間バフが付きます",
     collectionTitle:"化石図鑑", all:"すべて",
     rarityBtn:"珍しさ", rarityTitle:"珍しさ",
-    rarityIntro:"出現率は珍しさ★ごとに決まります（★1:40%／★2:30%／★3:18%／★4:9%／★5:3%）。同じ★の中では均等です。珍しい化石ほど出にくい代わりに基礎値が高く、ゾーンが狭くなります。同じ化石の重複はセットボーナスで評価値が複利で上がるので、重複も当たりです。化石を10個掘るごとに次の層へ進み、深さ倍率が×2、×4、×8…と複利で伸び続けます（上限なし）。広告を見ると5分間、評価×2と成功ゾーン拡大のバフが付きます。バフ中は広告ボタンが消え、切れると再び表示されます。",
+    rarityIntro:"出現率は珍しさ★ごとに決まります（★1:40%／★2:30%／★3:18%／★4:9%／★5:3%）。同じ★の中では均等です。珍しい化石ほど出にくい代わりに基礎値が高く、ゾーンが狭くなります。同じ化石の重複はセットボーナスで評価値が複利で上がるので、重複も当たりです。化石を10個掘るごとに次の層へ進み、深さ倍率が×1.5、×2.25、×3.38…と複利で伸び続けます（上限なし）。層が上がるたびに、ランダムな3つの遺物から1つ選んで強化できます（重ね取りで効果が積み上がります）。広告を見ると5分間、評価×2と成功ゾーン拡大のバフが付きます。バフ中は広告ボタンが消え、切れると再び表示されます。",
     colRarity:"珍しさ", colRate:"出現率", colBase:"基礎値", colZone:"成功ゾーン", colGreat:"グレイト", colKinds:"種類数",
     kindsUnit:"{owned}/{total}種", ownedN:"入手 {owned}/{total}",
     rarityToolTitle:"ツール品質と珍しさの関係",
@@ -738,7 +790,11 @@ var STR = {
     effSetBonus:"重複1回あたり +{cur}%（複利） → +{next}%", effSetBonusMax:"重複1個あたり +{cur}%",
     effDrone:"{cur}秒ごとに必ず成功 → {next}秒ごとに必ず成功", effDroneNew:"購入すると{next}秒ごとに必ず成功", effDroneMax:"{cur}秒ごとに必ず成功（間隔は下限）",
     effLightning:"連鎖率 {cur}% → {next}%", effLightningMax:"連鎖率 {cur}%",
-    effAntifreeze:"無効化率 {cur}% → {next}%", effAntifreezeMax:"無効化率 {cur}%"
+    effAntifreeze:"無効化率 {cur}% → {next}%", effAntifreezeMax:"無効化率 {cur}%",
+    relicTitle:"遺物を選ぼう", relicNote:"第{layer}層に到達！ 遺物を1つ選んでください。同じ遺物を重ねて取ると効果が積み上がります。",
+    relicsOwnedTitle:"所持している遺物（{n}個）", relicsNone:"まだ遺物を持っていません。層が上がるたびに3つの中から1つ選べます。",
+    relicOwnedN:"所持 {n}個", relicK:"遺物（黄金のアンモナイト ×{n}）", relicBonusK:"遺物ボーナスコイン",
+    msgRelic:"<span class='gold'>遺物「{name}」</span>を手に入れた！"
   },
   en: {
     collection:"Collection", upgrade:"Upgrade", success:"Hit", fail:"Miss",
@@ -768,7 +824,7 @@ var STR = {
     failNote:"Test build: the ad button revives you and grants the 5-minute buff right away",
     collectionTitle:"Fossil Collection", all:"All",
     rarityBtn:"Rarity", rarityTitle:"Rarity",
-    rarityIntro:"Appearance rates depend on rarity (★1: 40% / ★2: 30% / ★3: 18% / ★4: 9% / ★5: 3%), evenly split within each rarity. Rarer fossils appear less often, but are worth more and have narrower zones. Duplicates compound your value via the set bonus, so duplicates are a win too. Every 10 fossils dug takes you to the next layer, and the depth multiplier keeps compounding ×2, ×4, ×8… with no cap. Watching an ad grants a 5-minute buff (value ×2 and a wider hit zone). The ad button hides while the buff is active and returns when it expires.",
+    rarityIntro:"Appearance rates depend on rarity (★1: 40% / ★2: 30% / ★3: 18% / ★4: 9% / ★5: 3%), evenly split within each rarity. Rarer fossils appear less often, but are worth more and have narrower zones. Duplicates compound your value via the set bonus, so duplicates are a win too. Every 10 fossils dug takes you to the next layer, and the depth multiplier keeps compounding ×1.5, ×2.25, ×3.38… with no cap. Each new layer also lets you choose one of three random relics (taking the same relic again stacks its effect). Watching an ad grants a 5-minute buff (value ×2 and a wider hit zone). The ad button hides while the buff is active and returns when it expires.",
     colRarity:"Rarity", colRate:"Rate", colBase:"Base value", colZone:"Hit zone", colGreat:"Great", colKinds:"Kinds",
     kindsUnit:"{owned}/{total}", ownedN:"Collected {owned}/{total}",
     rarityToolTitle:"Tool quality and rarity",
@@ -808,7 +864,11 @@ var STR = {
     effSetBonus:"+{cur}% per duplicate (compounding) → +{next}%", effSetBonusMax:"+{cur}% per duplicate",
     effDrone:"Guaranteed hit every {cur}s → every {next}s", effDroneNew:"Guaranteed hit every {next}s once purchased", effDroneMax:"Guaranteed hit every {cur}s (minimum interval)",
     effLightning:"Chain chance {cur}% → {next}%", effLightningMax:"Chain chance {cur}%",
-    effAntifreeze:"Negate chance {cur}% → {next}%", effAntifreezeMax:"Negate chance {cur}%"
+    effAntifreeze:"Negate chance {cur}% → {next}%", effAntifreezeMax:"Negate chance {cur}%",
+    relicTitle:"Choose a Relic", relicNote:"You reached Layer {layer}! Choose one relic. Taking the same relic again stacks its effect.",
+    relicsOwnedTitle:"Your Relics ({n})", relicsNone:"No relics yet. Each time you reach a new layer, you choose one of three.",
+    relicOwnedN:"Owned ×{n}", relicK:"Relic (Golden Ammonite ×{n})", relicBonusK:"Relic bonus coins",
+    msgRelic:"You gained the relic <span class='gold'>“{name}”</span>!"
   }
 };
 function t(key, vars){
@@ -826,6 +886,8 @@ var save = {
   lang: (navigator.language || "ja").toLowerCase().indexOf("ja") === 0 ? "ja" : "en",
   sound: true,
   dug: 0,
+  relics: {},         /* 遺物 id -> 所持数（ローグライク要素） */
+  pendingRelics: 0,   /* 未選択の遺物選択の回数（層アップで増え、選ぶと減る） */
   adBuffUntil: 0 /* 広告バフの終了時刻（epoch ms）。リロードしても残り時間が続く */
 };
 function loadSave(){
@@ -850,6 +912,16 @@ function loadSave(){
     if (typeof data.sound === "boolean") save.sound = data.sound;
     if (typeof data.dug === "number" && isFinite(data.dug)) save.dug = Math.max(0, Math.floor(data.dug));
     if (typeof data.adBuffUntil === "number" && isFinite(data.adBuffUntil)) save.adBuffUntil = Math.max(0, data.adBuffUntil);
+    /* 遺物（旧セーブには無いので空から始まり、次の層アップから選択が始まる） */
+    if (data.relics && typeof data.relics === "object") {
+      Object.keys(data.relics).forEach(function(k){
+        var v = data.relics[k];
+        if (typeof v === "number" && isFinite(v) && v > 0) save.relics[k] = Math.floor(v);
+      });
+    }
+    if (typeof data.pendingRelics === "number" && isFinite(data.pendingRelics)) {
+      save.pendingRelics = Math.max(0, Math.floor(data.pendingRelics));
+    }
   } catch (e) { /* シークレットモード等では保存なしで続行 */ }
 }
 function persist(){
@@ -887,7 +959,7 @@ function effectiveToolQuality(toolLv, rarity){
   return Math.pow(toolQuality(toolLv), exponent);
 }
 /* グレイトは複利（1回ごとに×1.09、最大×1.54）。後半の上振れに効く */
-function greatMult(greats){ return Math.pow(1.09, greats); }
+function greatMult(greats){ return Math.pow(1.09 + 0.02 * relicCount("greatCrown"), greats); } /* 遺物「グレイトの冠」で強化 */
 /* 鑑定眼：評価値・コイン倍率。序盤は小さく（Lv1で約×1.02）、
    後半は複利で大きく伸びる（Lv5で約×1.35、Lv10で約×2.50、その先も上限なし） */
 function appraisalMult(lv){
@@ -899,28 +971,86 @@ function appraisalMult(lv){
 /* ゾーン拡大は漸近型：レベルは無限に上がるが、広さは実用上限に近づいて頭打ちになる */
 function asymptoticBonus(raw, cap){ return cap * (1 - Math.exp(-raw / cap)); }
 function greatZoneBonus(lv){ return asymptoticBonus(0.0003 * Math.pow(lv, 1.7), 0.09); } /* Lv10:+1.4%pt、上限+9%pt */
-function comboPerStack(lv){ return 0.003 * Math.pow(lv, 1.25); } /* Lv10:1コンボ+5.3%、上限なし */
+function comboPerStack(lv){ return 0.003 * Math.pow(lv, 1.25) + 0.01 * relicCount("comboFlame"); } /* 遺物「コンボの炎」+1%/個 */ /* Lv10:1コンボ+5.3%、上限なし */
 function comboMult(){ return 1 + (game.combo || 0) * comboPerStack(save.up.combo); } /* コンボ数にも上限なし */
-function critChance(lv){ return Math.min(0.80, 0.015 * lv); } /* Lv10:15%、実用上限80% */
-function luckShift(lv){ return 0.025 * lv; } /* 個体差の下限が上がる（上限なし） */
+function critChance(lv){ return Math.min(0.80, 0.015 * lv + 0.05 * relicCount("critFang")); } /* 遺物「クリティカルファング」+5%/個 */ /* Lv10:15%、実用上限80% */
+function luckShift(lv){ return 0.025 * lv + 0.05 * relicCount("luckyShell"); } /* 遺物「幸運の貝殻」+0.05/個 */ /* 個体差の下限が上がる（上限なし） */
 /* 重複効果（セットボーナス）：同じ化石を掘るたび複利で効く。
    恩恵を感じられるよう、強化なしでも1回あたり+12%まで引き上げた。
    強化で伸び率自体が上がる（Lv5:+15.3%、Lv10:+19.5%、Lv20:+31.8%、上限なし）。
    重複回数にも上限はなく、掘るほど「当たり」になる。
    例：重複3回でLv0:×1.40、5回で×1.76、10回で×3.11（Lv10なら10回で×5.96） */
-function setBonusPer(lv){ return 0.12 * Math.pow(1.05, lv); }
+function setBonusPer(lv){ return 0.12 * Math.pow(1.05, lv) + 0.03 * relicCount("duplicateSeal"); } /* 遺物「重複の印章」+3%/個 */
 function setBonusMult(count){ return Math.pow(1 + setBonusPer(save.up.setBonus), count || 0); }
 /* 深さ（層）システム：後半の伸び感の柱。
-   化石を10個完掘するごとに次の層へ進み、評価倍率が層ごとに×2の複利で伸び続ける（上限なし）。
-   第1層×1 → 第2層×2 → 第3層×4 → 第4層×8 → … 第11層（100個）で×1,024。
+   化石を10個完掘するごとに次の層へ進み、評価倍率が層ごとに×1.5の複利で伸び続ける（上限なし）。
+   第1層×1 → 第2層×1.5 → 第3層×2.25 → 第4層×3.38 → … 第11層（100個）で約×57.7。
+   （旧×2/層は倍率がかかりすぎたため×1.5/層に落とした）
    深さは掘った数（save.dug）から算出するので、既存セーブもそのまま引き継がれる。
    1個掘るごとに5m潜る（10個で1層=50m）。 */
 var FOSSILS_PER_LAYER = 10;
 var METERS_PER_FOSSIL = 5;
 function depthLayer(dug){ return Math.floor(Math.max(0, dug || 0) / FOSSILS_PER_LAYER) + 1; }
-function depthMult(dug){ return Math.pow(2, depthLayer(dug) - 1); }
+function depthMult(dug){ return Math.pow(1.5, depthLayer(dug) - 1); }
 function depthMeters(dug){ return Math.max(0, dug || 0) * METERS_PER_FOSSIL; }
 function depthToNextLayer(dug){ return FOSSILS_PER_LAYER - (Math.max(0, dug || 0) % FOSSILS_PER_LAYER); }
+
+/* ---------------- 遺物（レリック）：ローグライク要素 ----------------
+   層が上がるたび（化石10個ごと）にランダムな3つから1つ選ぶ。
+   同じ遺物を重ねて取ると効果が積み上がる。所持数は save.relics に保存。
+   既存セーブは所持0・未選択0から始まるので、次の層アップから選択が始まる。 */
+var RELICS = [
+  { id:"wideLens", icon:"◎", color:"#5cff96",
+    name:{ja:"広角レンズ", en:"Wide Lens"},
+    desc:{ja:"成功ゾーンが +1.5% 広がる（重ねるほど広がる）", en:"Success zone +1.5% wider (stacks)"} },
+  { id:"greatPrism", icon:"★", color:"#ffd94d",
+    name:{ja:"グレイトプリズム", en:"Great Prism"},
+    desc:{ja:"グレイトゾーンが +0.8% 広がる（重ねるほど広がる）", en:"Great zone +0.8% wider (stacks)"} },
+  { id:"goldAmmonite", icon:"◉", color:"#ffb52e",
+    name:{ja:"黄金のアンモナイト", en:"Golden Ammonite"},
+    desc:{ja:"評価値が ×1.15 になる（重ねるほど複利で増える）", en:"Value ×1.15 (compounds when stacked)"} },
+  { id:"duplicateSeal", icon:"▣", color:"#ff8fb8",
+    name:{ja:"重複の印章", en:"Duplicate Seal"},
+    desc:{ja:"重複ボーナスが1回あたり +3% 強くなる", en:"Set bonus +3% stronger per duplicate"} },
+  { id:"droneGear", icon:"⚙", color:"#aee9ff",
+    name:{ja:"ドローンギア", en:"Drone Gear"},
+    desc:{ja:"ドローンの間隔が ×0.85 に短くなる", en:"Drone interval ×0.85 shorter"} },
+  { id:"comboKeeper", icon:"∞", color:"#ff6b9d",
+    name:{ja:"コンボの守り", en:"Combo Keeper"},
+    desc:{ja:"失敗してもコンボの半分が残る（重ねるほど多く残る）", en:"Keep half your combo on a miss (more when stacked)"} },
+  { id:"frostShield", icon:"❄", color:"#54b9f5",
+    name:{ja:"霜の盾", en:"Frost Shield"},
+    desc:{ja:"失敗を無効にする確率 +8%（氷ごとに1回まで追加）", en:"+8% chance to negate a miss (one extra per ice)"} },
+  { id:"coinFossil", icon:"●", color:"#ffe98a",
+    name:{ja:"コイン化石", en:"Coin Fossil"},
+    desc:{ja:"完掘のたび、基礎値の半分×深さ倍率のコインが追加で入る", en:"Each dig adds bonus coins: half the base value × depth multiplier"} },
+  { id:"rareMagnet", icon:"🧲", color:"#b388eb",
+    name:{ja:"珍品マグネット", en:"Rarity Magnet"},
+    desc:{ja:"珍しい化石（★3以上）が出やすくなる", en:"Rarer fossils (★3+) appear more often"} },
+  { id:"critFang", icon:"⚡", color:"#ff9f43",
+    name:{ja:"クリティカルファング", en:"Critical Fang"},
+    desc:{ja:"クリティカル率 +5%", en:"Critical chance +5%"} },
+  { id:"lightningCore", icon:"ϟ", color:"#ffe94d",
+    name:{ja:"雷のコア", en:"Lightning Core"},
+    desc:{ja:"雷の連鎖率 +10%", en:"Lightning chain chance +10%"} },
+  { id:"luckyShell", icon:"☘", color:"#7bc96f",
+    name:{ja:"幸運の貝殻", en:"Lucky Shell"},
+    desc:{ja:"個体差の下限が +0.05 上がる（下振れしにくくなる）", en:"Individual variance floor +0.05 (fewer low rolls)"} },
+  { id:"comboFlame", icon:"♨", color:"#ff8fa3",
+    name:{ja:"コンボの炎", en:"Combo Flame"},
+    desc:{ja:"コンボ1あたりの評価倍率 +1%", en:"+1% value per combo stack"} },
+  { id:"greatCrown", icon:"♛", color:"#e3c8ff",
+    name:{ja:"グレイトの冠", en:"Great Crown"},
+    desc:{ja:"グレイトボーナスが1回ごとに +2% 強くなる", en:"Great bonus +2% stronger per great hit"} }
+];
+var RELIC_BY_ID = {};
+RELICS.forEach(function(r){ RELIC_BY_ID[r.id] = r; });
+function relicCount(id){ return (save.relics && save.relics[id]) || 0; }
+function relicTotal(){
+  var n = 0;
+  if (save.relics) Object.keys(save.relics).forEach(function(k){ n += save.relics[k] || 0; });
+  return n;
+}
 /* 広告バフ：リワード広告で5分間、評価×2＋成功ゾーン拡大。
    バフ中は広告ボタンを完全に非表示にし、切れたら再表示する（残り時間での延長表示はしない）。
    テスト版はボタンを押すとそのままバフが付く。 */
@@ -943,11 +1073,11 @@ function fmtBuffTime(ms){
 /* 掘削ドローン：失敗確率なし（常に成功）。強化効果は間隔短縮のみ。
    Lv1:12.0秒 → 1レベルごとに×0.82で複利短縮（Lv5:約5.4秒、Lv10:約2.0秒、Lv15:約0.74秒）。
    レベル上限はないが、間隔には実用下限0.3秒を置く（Lv20付近で到達）。 */
-function droneInterval(lv){ return Math.max(0.3, 12 * Math.pow(0.82, Math.max(0, lv - 1))); }
+function droneInterval(lv){ return Math.max(0.3, 12 * Math.pow(0.82, Math.max(0, lv - 1)) * Math.pow(0.85, relicCount("droneGear"))); } /* 遺物「ドローンギア」×0.85/個 */
 function fmtInterval(sec){ return sec >= 1 ? sec.toFixed(1) : sec.toFixed(2); }
-function lightningChance(lv){ return Math.min(0.95, 0.08 * lv); } /* Lv10:80%、実用上限95% */
-function antifreezeChance(lv){ return Math.min(0.90, 0.06 * lv); } /* Lv10:60%、実用上限90% */
-function antifreezeCap(lv){ return lv <= 0 ? 0 : 1 + Math.floor(lv / 5); } /* 氷ごとの上限 */
+function lightningChance(lv){ return Math.min(0.95, 0.08 * lv + 0.10 * relicCount("lightningCore")); } /* 遺物「雷のコア」+10%/個 */ /* Lv10:80%、実用上限95% */
+function antifreezeChance(lv){ return Math.min(0.90, 1 - (1 - Math.min(0.90, 0.06 * lv)) * Math.pow(0.92, relicCount("frostShield"))); } /* 遺物「霜の盾」+8%/個相当 */ /* Lv10:60%、実用上限90% */
+function antifreezeCap(lv){ return (lv <= 0 ? 0 : 1 + Math.floor(lv / 5)) + (relicCount("frostShield") > 0 ? 1 : 0); } /* 遺物「霜の盾」で氷ごとに+1回 */ /* 氷ごとの上限 */
 /* 数値表示：1万以上はK/M/B/T/Qa/Qi…表記で、大きな桁でも読める形にする */
 var FMT_SUFFIXES = ["", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc"];
 function fmt(n){
@@ -988,6 +1118,7 @@ function zoneRatio(){ /* 成功ゾーンの割合（円周比） */
     + toolZoneBonus(save.up.tool)
     + focusZoneBonus(save.up.focus)
     + (adBuffActive() ? AD_BUFF_ZONE_BONUS : 0) /* 広告バフ中は成功ゾーン拡大 */
+    + 0.015 * relicCount("wideLens") /* 遺物「広角レンズ」+1.5%pt/個 */
     - game.hits * 0.004;      /* 成功するたび少し狭くなる */
   return Math.min(0.40, Math.max(0.025, r)); /* 成功ゾーンの実用上限40%（レベル自体は上がり続ける） */
 }
@@ -995,7 +1126,8 @@ function greatRatio(){ /* グレイトゾーンの割合（円周比） */
   var r = GREAT_BASE_BY_RARITY[currentRarity() - 1]
     + toolGreatBonus(save.up.tool)
     + focusGreatBonus(save.up.focus)
-    + greatZoneBonus(save.up.greatZone); /* グレイト拡大強化 */
+    + greatZoneBonus(save.up.greatZone) /* グレイト拡大強化 */
+    + 0.008 * relicCount("greatPrism"); /* 遺物「グレイトプリズム」+0.8%pt/個 */
   return Math.min(0.15, zoneRatio() * 0.75, Math.max(0.008, r)); /* グレイトは成功ゾーン内・実用上限15% */
 }
 function needleSpeed(){ return NEEDLE_SPEED; }
@@ -1018,11 +1150,18 @@ function upgradeCost(kind){
    強化で出現率が変わることはない。 */
 var SPAWN_RATE_BY_RARITY = [0.40, 0.30, 0.18, 0.09, 0.03]; /* 珍しさ★1〜5の出現率 */
 function pickFossil(){
-  var roll = Math.random();
+  /* 遺物「珍品マグネット」：★3以上の重みが1個ごとに×1.25（★4・5はさらに少し） */
+  var magnet = relicCount("rareMagnet");
+  var weights = SPAWN_RATE_BY_RARITY.map(function(w, i){
+    if (magnet <= 0 || i < 2) return w;
+    return w * Math.pow(1.25, magnet) * (i >= 3 ? Math.pow(1.1, magnet) : 1);
+  });
+  var totalW = weights.reduce(function(a, b){ return a + b; }, 0);
+  var roll = Math.random() * totalW;
   var rare = 5;
   var acc = 0;
   for (var r = 1; r <= 5; r++) {
-    acc += SPAWN_RATE_BY_RARITY[r - 1];
+    acc += weights[r - 1];
     if (roll < acc) { rare = r; break; }
   }
   var pool = FOSSILS.filter(function(f){ return f.rare === rare; });
@@ -1771,7 +1910,9 @@ function strike(){
       return;
     }
     game.misses++;
-    game.combo = 0;
+    /* 遺物「コンボの守り」：失敗してもコンボの一部が残る（1個で半分、重ねるほど多く） */
+    var keeper = relicCount("comboKeeper");
+    game.combo = keeper > 0 ? Math.floor(game.combo * (1 - Math.pow(0.5, keeper))) : 0;
     showJudgement(t("judgeFail"), "#ff8fa3");
     SFX.fail();
     var finalMiss = game.misses >= missLimit();
@@ -1863,14 +2004,18 @@ function startReveal(){
   var layer = depthLayer(dugBefore);
   var depthM = depthMult(dugBefore);
   var buffM = adBuffActive() ? AD_BUFF_VALUE_MULT : 1;
-  var totalMult = condMult * quality * appraisal * gMult * indiv * comboM * setM * depthM * buffM;
+  var relicM = Math.pow(1.15, relicCount("goldAmmonite")); /* 遺物「黄金のアンモナイト」×1.15/個・複利 */
+  var totalMult = condMult * quality * appraisal * gMult * indiv * comboM * setM * depthM * buffM * relicM;
   var value = Math.max(1, Math.round(base * totalMult));
-  var reward = value;
+  /* 遺物「コイン化石」：基礎値の半分×深さ倍率×所持数の追加コイン */
+  var bonusCoins = Math.round(base * 0.5 * depthM * relicCount("coinFossil"));
+  var reward = value + bonusCoins;
   game.lastValue = { base: base, condMult: condMult, quality: quality,
                      greatMult: gMult, greats: game.greats, appraisal: appraisal, indiv: indiv,
                      comboMult: comboM, combo: game.combo, setMult: setM, setCount: ownedBefore,
                      depthMult: depthM, depthLayer: layer, depthMeters: depthMeters(dugBefore),
-                     buffMult: buffM,
+                     buffMult: buffM, relicMult: relicM, relicCount: relicCount("goldAmmonite"),
+                     bonusCoins: bonusCoins,
                      totalMult: totalMult, value: value };
   game.lastCond = cond;
   game.lastReward = reward;
@@ -1880,6 +2025,8 @@ function startReveal(){
   /* 層アップ判定：完掘で次の層に入ったら演出フラグを立てる */
   game.layerUp = depthLayer(save.dug) > layer ? depthLayer(save.dug) : 0;
   if (game.layerUp) {
+    /* 層アップで遺物選択が1回分たまる（リザルトの後、選ぶまで次の氷へ進めない） */
+    save.pendingRelics = (save.pendingRelics || 0) + 1;
     setTimeout(function(){ SFX.layerUp(); }, 550);
     setFlash(.78, "150,220,255");
     spawnRing(view.cx, view.cy, "84,185,245", view.ringR * 1.42, .85, 9, .18);
@@ -2623,6 +2770,7 @@ function applyLang(){
   $("fail-note").textContent = t("failNote");
   $("upgrade-title").textContent = t("upgradeTitle");
   $("rates-title").textContent = t("ratesTitle");
+  $("relics-owned-title").textContent = t("relicsOwnedTitle", { n: relicTotal() });
   $("reset-btn").textContent = resetArmed ? t("resetConfirm") : t("reset");
   renderHUD();
   if (game.phase === "playing" && game.hits === 0 && game.misses === 0) setMessage(t("msgStart"));
@@ -2824,6 +2972,12 @@ function showResult(){
       ((v.buffMult || 1) > 1
         ? '<div class="row buff-row"><span class="lab">' + t("buffK") + '</span><span>×' + fmtMult(v.buffMult) + "</span></div>"
         : "") +
+      ((v.relicMult || 1) > 1
+        ? '<div class="row relic-row"><span class="lab">' + t("relicK", { n: v.relicCount || 0 }) + '</span><span>×' + fmtMult(v.relicMult) + "</span></div>"
+        : "") +
+      ((v.bonusCoins || 0) > 0
+        ? '<div class="row relic-row"><span class="lab">' + t("relicBonusK") + '</span><span>+' + fmt(v.bonusCoins) + "</span></div>"
+        : "") +
       '<div class="row"><span class="lab">' + t("totalMultK") + '</span><span>×' + fmtMult(v.totalMult || (v.value / v.base)) + "</span></div>" +
       '<div class="row total"><span>' + t("valueK") + "</span><span>" + fmt(v.value) + "</span></div>";
   } else {
@@ -2845,8 +2999,74 @@ $("btn-double").addEventListener("click", function(){
 $("btn-next").addEventListener("click", function(){
   SFX.click();
   closeOverlay("overlay-result");
-  newIce();
+  /* 層アップしていたら、次の氷の前に遺物選択を割り込ませる */
+  if ((save.pendingRelics || 0) > 0) showRelicChoice();
+  else newIce();
 });
+
+/* ---------------- 遺物選択（ローグライク） ---------------- */
+function showRelicChoice(){
+  game.phase = "relic";
+  $("relic-title").textContent = t("relicTitle");
+  $("relic-note").textContent = t("relicNote", { layer: depthLayer(save.dug) });
+  /* ランダムに3つ（重複なしで抽選。所持済みも候補に入る＝重ね取り） */
+  var pool = RELICS.slice();
+  var picks = [];
+  while (picks.length < 3 && pool.length > 0) {
+    picks.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+  }
+  var wrap = $("relic-choices");
+  wrap.innerHTML = "";
+  picks.forEach(function(relic){
+    var owned = relicCount(relic.id);
+    var btn = document.createElement("button");
+    btn.className = "relic-card";
+    btn.innerHTML =
+      '<span class="relic-icon" style="background:' + relic.color + '">' + relic.icon + "</span>" +
+      '<span class="relic-body">' +
+        '<span class="relic-name">' + relic.name[save.lang] +
+          (owned > 0 ? '<span class="owned">' + t("relicOwnedN", { n: owned }) + "</span>" : "") +
+        "</span>" +
+        '<span class="relic-desc" style="display:block">' + relic.desc[save.lang] + "</span>" +
+      "</span>";
+    btn.addEventListener("click", function(){
+      save.relics[relic.id] = relicCount(relic.id) + 1;
+      save.pendingRelics = Math.max(0, (save.pendingRelics || 0) - 1);
+      persist();
+      SFX.buff();
+      closeOverlay("overlay-relic");
+      renderHUD();
+      if ((save.pendingRelics || 0) > 0) {
+        showRelicChoice(); /* 選択が複数回分たまっていたら続けて選ぶ */
+      } else {
+        newIce();
+        setMessage(t("msgRelic", { name: relic.name[save.lang] }));
+      }
+    });
+    wrap.appendChild(btn);
+  });
+  openOverlay("overlay-relic");
+}
+function renderRelicsOwned(){
+  $("relics-owned-title").textContent = t("relicsOwnedTitle", { n: relicTotal() });
+  var body = $("relics-owned-body");
+  var owned = RELICS.filter(function(r){ return relicCount(r.id) > 0; });
+  if (owned.length === 0) {
+    body.innerHTML = '<div class="note" style="text-align:left">' + t("relicsNone") + "</div>";
+    return;
+  }
+  var html = '<div class="relic-owned-list">';
+  owned.forEach(function(r){
+    html += '<div class="relic-owned-row">' +
+      '<span class="relic-icon" style="background:' + r.color + '">' + r.icon + "</span>" +
+      '<span class="relic-body">' +
+        '<span class="relic-name">' + r.name[save.lang] +
+          '<span class="owned">×' + relicCount(r.id) + "</span></span>" +
+        '<span class="relic-desc" style="display:block">' + r.desc[save.lang] + "</span>" +
+      "</span></div>";
+  });
+  body.innerHTML = html + "</div>";
+}
 
 /* 失敗表示 */
 function showFail(){
@@ -3010,6 +3230,7 @@ function effectText(kind){
   return "";
 }
 function renderUpgrades(){
+  renderRelicsOwned();
   $("upgrade-coins").textContent = t("haveCoins", { coins: fmt(save.coins) });
   var list = $("upgrade-list");
   list.innerHTML = "";
@@ -3086,6 +3307,8 @@ $("reset-btn").addEventListener("click", function(){
   game.combo = 0;
   save.col = {};
   save.dug = 0;
+  save.relics = {};
+  save.pendingRelics = 0;
   save.adBuffUntil = 0;
   persist();
   resetArmed = false;
@@ -3126,6 +3349,8 @@ $("btn-sound").addEventListener("click", function(){
 resize();
 applyLang();
 newIce();
+/* 未選択の遺物選択が残っていたら（リロード等）、先に選ばせる */
+if ((save.pendingRelics || 0) > 0) showRelicChoice();
 requestAnimationFrame(function(now){ lastTime = now; frame(now); });
 </script>
 </body>
