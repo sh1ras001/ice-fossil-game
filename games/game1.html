@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>一本釣りタイミング</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+    background:linear-gradient(180deg,#7ed6ff 0%,#b8ecff 45%,#fff3c9 100%);
+    min-height:100vh;color:#173a4d;user-select:none;-webkit-user-select:none;
+  }
+  #app{max-width:540px;margin:0 auto;padding:10px 10px 28px}
+  header{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  h1{font-size:clamp(20px,5.6vw,28px);margin:0;flex:1;line-height:1.15;
+     text-shadow:2px 2px 0 #fff,-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff}
+  h1 .sub{display:block;font-size:12px;font-weight:700;color:#0b6b8a;text-shadow:none;margin-top:2px}
+  .coinBox{background:#fff;border:3px solid #173a4d;border-radius:999px;padding:5px 14px 5px 10px;
+    font-weight:900;font-size:18px;box-shadow:0 3px 0 #173a4d;white-space:nowrap}
+  .coinBox .c{display:inline-block;background:#ffd23f;border:2px solid #b8860b;color:#8a5a00;border-radius:50%;
+    width:22px;height:22px;line-height:19px;text-align:center;font-size:13px;margin-right:4px;vertical-align:-3px}
+  #langBtn{background:#fff;border:3px solid #173a4d;border-radius:999px;padding:6px 12px;font-weight:900;
+    font-size:14px;cursor:pointer;box-shadow:0 3px 0 #173a4d;color:#173a4d}
+  #langBtn:active{transform:translateY(2px);box-shadow:0 1px 0 #173a4d}
+  #topRow{display:flex;gap:8px;align-items:center;margin-bottom:8px;min-height:44px}
+  #adBtn{flex:1;background:linear-gradient(180deg,#ff9de2,#ff5fc8);border:3px solid #173a4d;border-radius:14px;
+    padding:9px 10px;font-weight:900;font-size:15px;color:#fff;cursor:pointer;box-shadow:0 4px 0 #173a4d;
+    text-shadow:1px 1px 0 rgba(0,0,0,.25);font-family:inherit}
+  #adBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #173a4d}
+  #buffChip{display:none;flex:1;background:#fff7d6;border:3px solid #b8860b;border-radius:14px;padding:9px 10px;
+    font-weight:900;font-size:15px;color:#8a5a00;text-align:center;box-shadow:0 4px 0 #b8860b}
+  #stageWrap{position:relative;border:4px solid #173a4d;border-radius:20px;overflow:hidden;
+    box-shadow:0 6px 0 rgba(23,58,77,.55);background:#aee7ff;touch-action:manipulation;cursor:pointer}
+  canvas{display:block;width:100%;height:auto}
+  #toast{position:absolute;left:50%;top:16%;transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none;
+    background:#fff;border:4px solid #173a4d;border-radius:18px;padding:10px 20px;text-align:center;
+    box-shadow:0 6px 0 rgba(23,58,77,.5);transition:opacity .15s,transform .18s;max-width:92%;z-index:5}
+  #toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  #toast .great{display:none;background:#ffd23f;border:3px solid #b8860b;color:#8a5a00;font-weight:900;
+    border-radius:999px;padding:1px 14px;font-size:16px;margin-bottom:4px}
+  #toast .fname{font-size:26px;font-weight:900;line-height:1.2}
+  #toast .stars{color:#ff9f1a;font-size:19px;letter-spacing:2px;line-height:1.2}
+  #toast .gain{font-size:19px;font-weight:900;color:#0b8a4d}
+  #toast.miss .fname{color:#7a8a94}
+  #status{display:flex;gap:8px;margin:10px 0}
+  .stat{flex:1;background:#fff;border:3px solid #173a4d;border-radius:14px;padding:6px 4px;text-align:center;
+    box-shadow:0 3px 0 #173a4d}
+  .stat .lab{font-size:11px;font-weight:800;color:#5b7a8a}
+  .stat .val{font-size:18px;font-weight:900;line-height:1.25}
+  .dot{display:inline-block;width:15px;height:15px;border-radius:50%;border:2.5px solid #173a4d;background:#e8f2f6;margin:0 1.5px;vertical-align:-2px}
+  .dot.on{background:#2ecc71}
+  .dot.bad{background:#ff5a5a}
+  #castBtn{width:100%;background:linear-gradient(180deg,#ffb03a,#ff7a1a);border:4px solid #173a4d;border-radius:18px;
+    padding:15px;font-size:26px;font-weight:900;color:#fff;cursor:pointer;box-shadow:0 6px 0 #173a4d;
+    text-shadow:2px 2px 0 rgba(0,0,0,.22);font-family:inherit;touch-action:manipulation}
+  #castBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #173a4d}
+  #castBtn:disabled{filter:grayscale(.55);opacity:.65}
+  #hint{text-align:center;font-size:13px;font-weight:700;color:#0b6b8a;margin:8px 0 2px}
+  h2{font-size:19px;margin:18px 2px 8px;text-shadow:1.5px 1.5px 0 #fff}
+  #upgrades{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .up{background:#fff;border:3px solid #173a4d;border-radius:16px;padding:10px;box-shadow:0 4px 0 #173a4d}
+  .up .icon{font-size:26px;line-height:1}
+  .up .name{font-weight:900;font-size:15px;margin-top:3px}
+  .up .lv{display:inline-block;background:#e3f4ff;border:2px solid #173a4d;border-radius:999px;
+    font-size:11px;font-weight:900;padding:0 8px;margin-left:4px;vertical-align:1px}
+  .up .eff{font-size:12px;color:#41657a;font-weight:700;min-height:30px;margin:3px 0 7px;line-height:1.35}
+  .up button{width:100%;background:linear-gradient(180deg,#5ee08a,#22b45e);border:3px solid #173a4d;border-radius:11px;
+    padding:8px 4px;font-weight:900;font-size:15px;color:#fff;cursor:pointer;box-shadow:0 3px 0 #173a4d;
+    font-family:inherit;text-shadow:1px 1px 0 rgba(0,0,0,.2)}
+  .up button:active{transform:translateY(2px);box-shadow:0 1px 0 #173a4d}
+  .up button:disabled{background:#c9d6dd;box-shadow:0 3px 0 #8aa3ae;cursor:default;text-shadow:none}
+  #foot{text-align:center;font-size:12px;color:#41657a;font-weight:700;margin-top:16px;line-height:1.7}
+  /* overlays */
+  .overlay{position:fixed;inset:0;background:rgba(10,40,60,.55);display:none;align-items:center;justify-content:center;
+    z-index:50;padding:16px}
+  .overlay.open{display:flex}
+  .panel{position:relative;background:#fff;border:4px solid #173a4d;border-radius:24px;max-width:440px;width:100%;
+    padding:26px 20px 20px;text-align:center;box-shadow:0 10px 0 rgba(0,0,0,.35);overflow:hidden;max-height:92vh;overflow-y:auto}
+  .rays{position:absolute;left:50%;top:-40%;width:640px;height:640px;margin-left:-320px;pointer-events:none;opacity:.5;
+    background:repeating-conic-gradient(from 0deg,#ffe97a 0deg 12deg,transparent 12deg 24deg);
+    border-radius:50%;animation:spin 14s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .panel .inner{position:relative;z-index:2}
+  #resultTitle{font-size:38px;font-weight:900;margin:0;color:#ff7a1a;
+    text-shadow:2.5px 2.5px 0 #ffe1b3;letter-spacing:2px}
+  #resultSub{font-weight:800;color:#41657a;margin:4px 0 10px}
+  #resultFish{text-align:left;margin:10px auto;max-width:330px}
+  .rfish{display:flex;align-items:center;gap:8px;background:#f2fbff;border:2.5px solid #173a4d;border-radius:12px;
+    padding:6px 12px;margin-bottom:6px;font-weight:800;font-size:15px;animation:pop .35s both}
+  .rfish .st{color:#ff9f1a;font-size:13px;letter-spacing:1px}
+  .rfish .amt{margin-left:auto;color:#0b8a4d;font-weight:900;white-space:nowrap}
+  .rfish .gTag{background:#ffd23f;border:2px solid #b8860b;color:#8a5a00;border-radius:999px;font-size:11px;padding:0 7px;font-weight:900}
+  @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+  #resultCoinsLab{font-size:13px;font-weight:800;color:#5b7a8a;margin-top:8px}
+  #resultCoins{font-size:44px;font-weight:900;color:#e8a100;line-height:1.15;text-shadow:2px 2px 0 #fff0c2}
+  .bigBtn{width:100%;background:linear-gradient(180deg,#ffb03a,#ff7a1a);border:4px solid #173a4d;border-radius:16px;
+    padding:14px;font-size:22px;font-weight:900;color:#fff;cursor:pointer;box-shadow:0 5px 0 #173a4d;
+    font-family:inherit;margin-top:14px;text-shadow:1.5px 1.5px 0 rgba(0,0,0,.2)}
+  .bigBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #173a4d}
+  .confetti{position:absolute;top:-14px;width:10px;height:16px;border-radius:3px;z-index:3;pointer-events:none;
+    animation:fall linear both}
+  @keyframes fall{to{transform:translateY(560px) rotate(720deg);opacity:.15}}
+  #adPanel .adBox{background:linear-gradient(135deg,#3a2b6b,#7a3a9b);border:3px solid #173a4d;border-radius:16px;
+    color:#fff;padding:34px 14px;font-weight:900;font-size:24px;margin:12px 0}
+  #adPanel .adBox small{display:block;font-size:13px;font-weight:700;opacity:.85;margin-top:6px}
+  #adBarWrap{background:#e8f2f6;border:3px solid #173a4d;border-radius:999px;height:18px;overflow:hidden}
+  #adBar{height:100%;width:0%;background:linear-gradient(90deg,#ff9de2,#ff5fc8)}
+  #adCount{font-size:30px;font-weight:900;margin-top:8px}
+  .ghostBtn{background:none;border:none;font-weight:800;color:#5b7a8a;cursor:pointer;font-family:inherit;
+    font-size:14px;margin-top:12px;text-decoration:underline}
+  @media (max-width:380px){ .up .eff{min-height:42px} #toast .fname{font-size:22px} }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1><span id="titleTxt">🎣 一本釣りタイミング</span><span class="sub" id="subTxt">緑ゾーンでタップして魚を釣ろう！金は大物！</span></h1>
+    <div class="coinBox"><span class="c">G</span><span id="coinVal">0</span></div>
+    <button id="langBtn">EN</button>
+  </header>
+
+  <div id="topRow">
+    <button id="adBtn"></button>
+    <div id="buffChip"></div>
+  </div>
+
+  <div id="stageWrap">
+    <canvas id="cv" width="800" height="940"></canvas>
+    <div id="toast">
+      <div class="great" id="toastGreat">★ GREAT! 大物だ！ ★</div>
+      <div class="fname" id="toastName"></div>
+      <div class="stars" id="toastStars"></div>
+      <div class="gain" id="toastGain"></div>
+    </div>
+  </div>
+
+  <div id="status">
+    <div class="stat"><div class="lab" id="labCatch">釣れた</div><div class="val" id="catchDots"></div></div>
+    <div class="stat"><div class="lab" id="labMiss">逃がした</div><div class="val" id="missDots"></div></div>
+    <div class="stat"><div class="lab" id="labRound">このラウンド</div><div class="val" id="roundCoins">0 G</div></div>
+  </div>
+
+  <button id="castBtn">🎯 落とす！</button>
+  <div id="hint"></div>
+
+  <h2 id="upTitle">🛠 強化</h2>
+  <div id="upgrades"></div>
+
+  <div id="foot"></div>
+</div>
+
+<div class="overlay" id="resultOverlay">
+  <div class="panel" id="resultPanel">
+    <div class="rays"></div>
+    <div class="inner">
+      <div id="resultTitle"></div>
+      <div id="resultSub"></div>
+      <div id="resultFish"></div>
+      <div id="resultCoinsLab"></div>
+      <div id="resultCoins">0 G</div>
+      <button class="bigBtn" id="nextBtn"></button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="adOverlay">
+  <div class="panel" id="adPanel">
+    <div class="inner">
+      <div style="font-size:20px;font-weight:900" id="adTitle"></div>
+      <div class="adBox">📺 AD<small id="adDemoTxt"></small></div>
+      <div id="adBarWrap"><div id="adBar"></div></div>
+      <div id="adCount">3</div>
+      <button class="ghostBtn" id="adCancel"></button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= データ ================= */
+var FISH = [
+  // rarity 1
+  {ja:"アジ",       en:"Horse Mackerel", r:1, col:"#7fb7c9", col2:"#4a7d94", pat:"stripe", v:8},
+  {ja:"イワシ",     en:"Sardine",        r:1, col:"#a8c8dc", col2:"#6b93ad", pat:"stripe", v:7},
+  {ja:"サバ",       en:"Mackerel",       r:1, col:"#5f9db8", col2:"#2f5f78", pat:"wave",   v:9},
+  {ja:"メバル",     en:"Rockfish",       r:1, col:"#c98a6b", col2:"#96573c", pat:"spot",   v:10},
+  {ja:"ハゼ",       en:"Goby",           r:1, col:"#b8a878", col2:"#85764a", pat:"spot",   v:6},
+  {ja:"フナ",       en:"Crucian Carp",   r:1, col:"#c9b458", col2:"#96853a", pat:"scale",  v:8},
+  // rarity 2
+  {ja:"サンマ",     en:"Pacific Saury",  r:2, col:"#8fd0e8", col2:"#4a90b8", pat:"stripe", v:17},
+  {ja:"カレイ",     en:"Flounder",       r:2, col:"#c9a878", col2:"#96784a", pat:"spot",   v:19, flat:true},
+  {ja:"アイナメ",   en:"Greenling",      r:2, col:"#7ab86b", col2:"#4a8540", pat:"spot",   v:18},
+  {ja:"ホッケ",     en:"Atka Mackerel",  r:2, col:"#9b8ac9", col2:"#6b5a9b", pat:"stripe", v:20},
+  {ja:"イサキ",     en:"Chicken Grunt",  r:2, col:"#e8d88a", col2:"#b8a04a", pat:"stripe", v:21},
+  {ja:"カマス",     en:"Barracuda",      r:2, col:"#a8d8c9", col2:"#5a9b85", pat:"stripe", v:22, long:true},
+  // rarity 3
+  {ja:"マダイ",     en:"Red Sea Bream",  r:3, col:"#ff8a7a", col2:"#d84a3a", pat:"scale",  v:46},
+  {ja:"ヒラメ",     en:"Olive Flounder", r:3, col:"#d8c9a8", col2:"#a89468", pat:"spot",   v:50, flat:true},
+  {ja:"スズキ",     en:"Sea Bass",       r:3, col:"#b8d8e8", col2:"#6b9bb8", pat:"stripe", v:48},
+  {ja:"ブリ",       en:"Yellowtail",     r:3, col:"#6bb8d8", col2:"#2f7a9b", pat:"stripe", v:55},
+  {ja:"サケ",       en:"Salmon",         r:3, col:"#ffa8a0", col2:"#d86b5a", pat:"spot",   v:52},
+  // rarity 4
+  {ja:"マグロ",     en:"Tuna",           r:4, col:"#4a7ac9", col2:"#2a4a85", pat:"stripe", v:115, long:true},
+  {ja:"フグ",       en:"Pufferfish",     r:4, col:"#ffe08a", col2:"#d8a83a", pat:"spot",   v:125, round:true},
+  {ja:"ウナギ",     en:"Eel",            r:4, col:"#5a6b4a", col2:"#35402a", pat:"wave",   v:118, long:true},
+  {ja:"キンメダイ", en:"Splendid Alfonsino", r:4, col:"#ff5a6b", col2:"#b82a3a", pat:"scale", v:135},
+  // rarity 5
+  {ja:"黄金マグロ", en:"Golden Tuna",    r:5, col:"#ffd23f", col2:"#e8a100", pat:"stripe", v:360, long:true, crown:true},
+  {ja:"虹色コイ",   en:"Rainbow Koi",    r:5, col:"#ff9de2", col2:"#7a5af8", pat:"scale",  v:400, crown:true},
+  {ja:"リュウグウノツカイ", en:"Oarfish", r:5, col:"#e8f4ff", col2:"#ff5a6b", pat:"wave",  v:450, long:true, crown:true}
+];
+var RARITY_W = [40, 28, 18, 11, 3]; // ★1:40% ★2:28% ★3:18% ★4:11% ★5:3%
+
+var UPGRADES = [
+  {id:"rod",   icon:"🎣", ja:"竿パワー",       en:"Rod Power",
+   jaEff:function(l){return "コイン ×"+coinMult(l).toFixed(2);},
+   enEff:function(l){return "Coins ×"+coinMult(l).toFixed(2);}, base:380},
+  {id:"line",  icon:"🧵", ja:"糸のしなやかさ", en:"Supple Line",
+   jaEff:function(l){return "緑ゾーンの広さ "+Math.round(successW(l,false)*100)+"%";},
+   enEff:function(l){return "Green zone width "+Math.round(successW(l,false)*100)+"%";}, base:420},
+  {id:"bait",  icon:"🦐", ja:"餌の香り",       en:"Tasty Bait",
+   jaEff:function(l){return "レア魚が出やすい (Lvで上昇)";},
+   enEff:function(l){return "Rare fish appear more often";}, base:460},
+  {id:"reel",  icon:"🌀", ja:"リールの滑らかさ", en:"Smooth Reel",
+   jaEff:function(l){return "針の速さ ×"+speedMult(l).toFixed(2);},
+   enEff:function(l){return "Hook speed ×"+speedMult(l).toFixed(2);}, base:400},
+  {id:"lucky", icon:"🍀", ja:"大物センサー",   en:"Big-Fish Sensor",
+   jaEff:function(l){return "金ゾーン "+Math.round(greatW(l,false)*100)+"% / 大物 ×"+greatMult(l).toFixed(1);},
+   enEff:function(l){return "Gold zone "+Math.round(greatW(l,false)*100)+"% / Great ×"+greatMult(l).toFixed(1);}, base:520}
+];
+
+var T = {
+  ja:{title:"🎣 一本釣りタイミング", sub:"緑ゾーンでタップして魚を釣ろう！金は大物！",
+      ad:"📺 広告を見て 5分間 コイン×2＆ゾーン拡大！",
+      buff:function(t){return "🔥 バフ中！コイン×2・ゾーン拡大　残り "+t;},
+      cast:"🎯 落とす！", hint:"画面タップ / スペースキーでも落とせるよ。5匹釣れば大漁、3回逃がすと終了！",
+      catchL:"釣れた", missL:"逃がした", roundL:"このラウンド", up:"🛠 強化（上限なし）",
+      great:"★ GREAT! 大物だ！ ★", missName:"逃げられた…", missGain:"もう少しで釣れた！",
+      bigTitle:"🎉 大漁！ 🎉", endTitle:"🌊 終了…", bigSub:"5匹釣り上げた！",
+      endSub:function(n){return n+"匹釣れた。次こそ大漁だ！";},
+      bonus:function(n){return "（大漁ボーナス +"+n+" G 込み）";},
+      roundGain:"このラウンドの獲得", next:"▶ 次のラウンドへ",
+      adTitle:"リワード広告", adDemo:"（デモ広告です。実際の広告は表示されません）", adCancel:"キャンセル",
+      buffStart:"🔥 バフ開始！5分間コイン×2＆ゾーン拡大！", buffEnd:"バフが終わったよ。また広告で付けられる！",
+      foot:function(a,b){return "累計 "+a+" 匹釣った / ベストラウンド "+b+" G<br>魚は全"+FISH.length+"種類。★5は出現率3%の超レア！";},
+      zoneHit:"HIT", zoneGreat:"大物", shadow:"魚影が見えてきた…", shadow2:"かなりはっきり見える！"},
+  en:{title:"🎣 One-Line Timing", sub:"Tap in the green zone to catch! Gold = big fish!",
+      ad:"📺 Watch ad: 5 min of Coins ×2 & wider zones!",
+      buff:function(t){return "🔥 Buff active! Coins ×2, wider zones — "+t+" left";},
+      cast:"🎯 Drop it!", hint:"Tap the screen or press Space. Catch 5 for a big haul; 3 escapes ends the round!",
+      catchL:"Caught", missL:"Escaped", roundL:"This round", up:"🛠 Upgrades (no cap)",
+      great:"★ GREAT! Big one! ★", missName:"It got away…", missGain:"So close!",
+      bigTitle:"🎉 BIG HAUL! 🎉", endTitle:"🌊 Round over…", bigSub:"You caught 5 fish!",
+      endSub:function(n){return "You caught "+n+". Next round is yours!";},
+      bonus:function(n){return "(incl. big-haul bonus +"+n+" G)";},
+      roundGain:"Coins earned this round", next:"▶ Next round",
+      adTitle:"Rewarded Ad", adDemo:"(Demo ad — no real ad is shown)", adCancel:"Cancel",
+      buffStart:"🔥 Buff on! 5 min of Coins ×2 & wider zones!", buffEnd:"Buff ended. Watch another ad to re-activate!",
+      foot:function(a,b){return "Total caught: "+a+" / Best round: "+b+" G<br>"+FISH.length+" fish species. ★5 fish appear only 3% of the time!";},
+      zoneHit:"HIT", zoneGreat:"GREAT", shadow:"A fish shadow is appearing…", shadow2:"You can see it clearly now!"}
+};
+
+/* ================= 状態 ================= */
+var S = {coins:0, up:{rod:0,line:0,bait:0,reel:0,lucky:0}, lang:"ja", buffUntil:0, totalCaught:0, bestRound:0};
+var SAVE_KEY = "ipponzuri-timing-v1";
+function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
+function load(){
+  try{
+    var raw = localStorage.getItem(SAVE_KEY);
+    if(raw){ var d = JSON.parse(raw);
+      if(typeof d.coins==="number") S.coins=d.coins;
+      if(d.up) for(var k in S.up) if(typeof d.up[k]==="number") S.up[k]=d.up[k];
+      if(d.lang==="en"||d.lang==="ja") S.lang=d.lang;
+      if(typeof d.buffUntil==="number") S.buffUntil=d.buffUntil;
+      if(typeof d.totalCaught==="number") S.totalCaught=d.totalCaught;
+      if(typeof d.bestRound==="number") S.bestRound=d.bestRound;
+    }
+  }catch(e){}
+}
+load();
+
+var round = null;      // {caught:[], misses:0, coins:0, bonus:0}
+var cast = null;       // 現在の一投
+var state = "aim";     // aim / drop / catchAnim / missAnim / result
+var stateT = 0;
+var marker = 0, markerDir = 1;
+var particles = [];
+var animFish = null;   // 釣り上げアニメ用
+var elapsed = 0;
+var buffWasActive = false;
+
+/* ================= 数値・効果 ================= */
+function fmt(n){
+  n = Math.floor(n);
+  if(n < 1000) return String(n);
+  var units = ["K","M","B","T","Qa","Qi","Sx","Sp"];
+  var u = -1;
+  while(n >= 1000 && u < units.length-1){ n /= 1000; u++; }
+  var s = n >= 100 ? n.toFixed(0) : (n >= 10 ? n.toFixed(1) : n.toFixed(2));
+  if(s.indexOf(".") >= 0) s = s.replace(/\.?0+$/,"");
+  return s + units[u];
+}
+function coinMult(lv){ return Math.pow(1.16, lv); }
+function successW(lv, buff){ return Math.min(0.44, 0.20 + 0.16*(1-Math.exp(-lv/12)) + (buff?0.08:0)); }
+function greatW(lv, buff){ return Math.min(0.20, 0.055 + 0.07*(1-Math.exp(-lv/12)) + (buff?0.03:0)); }
+function speedMult(lv){ return 1 - 0.38*(1-Math.exp(-lv/10)); }
+function greatMult(lv){ return 3 + Math.min(4, lv*0.15); }
+function upCost(u){
+  var lv = S.up[u.id];
+  // 序盤は緩やか、後半に跳ねるインフレ: exp(0.08lv + 0.012lv^2)
+  var c = u.base * Math.exp(0.08*lv + 0.012*lv*lv);
+  return Math.max(5, Math.round(c/5)*5);
+}
+function buffActive(){ return Date.now() < S.buffUntil; }
+
+/* ================= 魚抽選 ================= */
+function rollFish(great){
+  var baitLv = S.up.bait;
+  var w = [], total = 0, i;
+  for(i=0;i<5;i++){
+    var wi = RARITY_W[i] * Math.pow(1 + baitLv*0.045, i);
+    if(great) wi *= Math.pow(1.7, i);
+    w.push(wi); total += wi;
+  }
+  var x = Math.random()*total, rarity = 1;
+  for(i=0;i<5;i++){ x -= w[i]; if(x <= 0){ rarity = i+1; break; } }
+  var pool = FISH.filter(function(f){ return f.r === rarity; });
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+
+/* ================= 効果音 ================= */
+var AC = null;
+function audio(){
+  if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+  if(AC && AC.state === "suspended") AC.resume();
+  return AC;
+}
+function tone(freq, dur, type, vol, slideTo, delay){
+  var ac = audio(); if(!ac) return;
+  var t0 = ac.currentTime + (delay||0);
+  var o = ac.createOscillator(), g = ac.createGain();
+  o.type = type||"sine"; o.frequency.setValueAtTime(freq, t0);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0+dur);
+  g.gain.setValueAtTime(vol||0.15, t0);
+  g.gain.exponentialRampToValueAtTime(0.001, t0+dur);
+  o.connect(g); g.connect(ac.destination);
+  o.start(t0); o.stop(t0+dur+0.02);
+}
+function sfx(name){
+  if(name==="cast") tone(700,0.28,"sine",0.10,180);
+  else if(name==="splash"){ tone(320,0.18,"triangle",0.14,90); tone(520,0.12,"sine",0.08,140,0.03); }
+  else if(name==="catch"){ [523,659,784].forEach(function(f,i){ tone(f,0.16,"triangle",0.16,null,i*0.09); }); tone(1568,0.25,"sine",0.10,null,0.28); }
+  else if(name==="great"){ [523,659,784,1047,1319,1568].forEach(function(f,i){ tone(f,0.22,"triangle",0.17,null,i*0.09); }); tone(2093,0.4,"sine",0.12,null,0.55); }
+  else if(name==="miss") tone(300,0.35,"sawtooth",0.06,140);
+  else if(name==="coin"){ tone(1319,0.1,"square",0.07); tone(1760,0.18,"square",0.07,null,0.07); }
+  else if(name==="up"){ [659,880,1175].forEach(function(f,i){ tone(f,0.15,"triangle",0.15,null,i*0.07); }); }
+  else if(name==="fanfare"){ [523,659,784,1047,784,1047,1319].forEach(function(f,i){ tone(f,0.3,"triangle",0.17,null,i*0.14); }); }
+}
+
+/* ================= DOM ================= */
+var $ = function(id){ return document.getElementById(id); };
+var cv = $("cv"), ctx = cv.getContext("2d");
+var W = 800, H = 940;
+var SEA_Y = 430, SEA_BOT = 745;
+var GAUGE_X = 60, GAUGE_W = 680, GAUGE_Y = 795, GAUGE_H = 52;
+var HOOK_MIN = 110, HOOK_MAX = 720;
+
+function t(){ return T[S.lang]; }
+function stars(r){ var s=""; for(var i=0;i<5;i++) s += i<r ? "★" : "☆"; return s; }
+
+function renderStatic(){
+  var L = t();
+  document.documentElement.lang = S.lang;
+  $("titleTxt").textContent = L.title;
+  $("subTxt").textContent = L.sub;
+  $("langBtn").textContent = S.lang==="ja" ? "EN" : "日本語";
+  $("adBtn").textContent = L.ad;
+  $("castBtn").textContent = L.cast;
+  $("hint").textContent = L.hint;
+  $("labCatch").textContent = L.catchL;
+  $("labMiss").textContent = L.missL;
+  $("labRound").textContent = L.roundL;
+  $("upTitle").textContent = L.up;
+  $("adTitle").textContent = L.adTitle;
+  $("adDemoTxt").textContent = L.adDemo;
+  $("adCancel").textContent = L.adCancel;
+  $("nextBtn").textContent = L.next;
+  $("resultCoinsLab").textContent = L.roundGain;
+  renderHUD(); renderUpgrades();
+}
+function renderHUD(){
+  $("coinVal").textContent = fmt(S.coins);
+  var cd = "", md = "", i;
+  for(i=0;i<5;i++) cd += '<span class="dot'+(round && i<round.caught.length?" on":"")+'"></span>';
+  for(i=0;i<3;i++) md += '<span class="dot'+(round && i<round.misses?" bad":"")+'"></span>';
+  $("catchDots").innerHTML = cd;
+  $("missDots").innerHTML = md;
+  $("roundCoins").textContent = fmt(round?round.coins:0)+" G";
+  $("foot").innerHTML = t().foot(fmt(S.totalCaught), fmt(S.bestRound));
+}
+function renderUpgrades(){
+  var box = $("upgrades"); box.innerHTML = "";
+  UPGRADES.forEach(function(u){
+    var lv = S.up[u.id], cost = upCost(u);
+    var div = document.createElement("div"); div.className = "up";
+    var eff = S.lang==="ja" ? u.jaEff(lv) : u.enEff(lv);
+    div.innerHTML = '<span class="icon">'+u.icon+'</span>'+
+      '<div class="name">'+(S.lang==="ja"?u.ja:u.en)+'<span class="lv">Lv.'+lv+'</span></div>'+
+      '<div class="eff">'+eff+'</div>';
+    var btn = document.createElement("button");
+    btn.textContent = "🪙 "+fmt(cost)+" G";
+    btn.disabled = S.coins < cost;
+    btn.addEventListener("click", function(){
+      var c = upCost(u);
+      if(S.coins < c) return;
+      S.coins -= c; S.up[u.id]++;
+      sfx("up"); save(); renderHUD(); renderUpgrades();
+      burst(W/2, 300, 14, ["#ffd23f","#5ee08a","#7ed6ff"]);
+    });
+    div.appendChild(btn);
+    box.appendChild(div);
+  });
+}
+var toastTimer = null;
+function showToast(html){
+  var el = $("toast");
+  $("toastGreat").style.display = html.great ? "inline-block" : "none";
+  $("toastGreat").textContent = t().great;
+  $("toastName").textContent = html.name;
+  $("toastStars").textContent = html.stars||"";
+  $("toastGain").textContent = html.gain||"";
+  el.className = "show" + (html.miss ? " miss" : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.className = ""; }, 1500);
+}
+
+/* ================= ゲーム進行 ================= */
+function newRound(){
+  round = {caught:[], misses:0, coins:0, bonus:0};
+  newCast();
+  renderHUD();
+}
+function newCast(){
+  var sw = successW(S.up.line, buffActive());
+  var gw = Math.min(greatW(S.up.lucky, buffActive()), sw*0.8);
+  var center = 0.26 + Math.random()*0.48;
+  center = Math.max(sw/2+0.02, Math.min(1-sw/2-0.02, center));
+  cast = {center:center, sw:sw, gw:gw, fish:rollFish(false), aimT:0, hookY:0, result:null};
+  marker = Math.random() < 0.5 ? 0.02 : 0.98;
+  markerDir = marker < 0.5 ? 1 : -1;
+  state = "aim"; stateT = 0; animFish = null;
+  $("castBtn").disabled = false;
+}
+function refreshZones(){
+  if(!cast || state!=="aim") return;
+  cast.sw = successW(S.up.line, buffActive());
+  cast.gw = Math.min(greatW(S.up.lucky, buffActive()), cast.sw*0.8);
+  cast.center = Math.max(cast.sw/2+0.02, Math.min(1-cast.sw/2-0.02, cast.center));
+}
+function doCast(){
+  if(state !== "aim") return;
+  if($("resultOverlay").classList.contains("open")) return;
+  if($("adOverlay").classList.contains("open")) return;
+  audio(); sfx("cast");
+  var d = Math.abs(marker - cast.center);
+  cast.result = d <= cast.gw/2 ? "great" : (d <= cast.sw/2 ? "hit" : "miss");
+  cast.dropX = marker;
+  state = "drop"; stateT = 0;
+  $("castBtn").disabled = true;
+}
+function resolveCast(){
+  var hookX = HOOK_MIN + cast.dropX*(HOOK_MAX-HOOK_MIN);
+  splash(hookX, SEA_Y+70, cast.result==="miss" ? 16 : 26);
+  sfx("splash");
+  if(cast.result === "miss"){
+    round.misses++;
+    sfx("miss");
+    showToast({miss:true, name:t().missName, gain:t().missGain});
+    animFish = {fish:cast.fish, x:zoneCenterX(), y:SEA_Y+150, vx:(cast.dropX<cast.center?1:-1)*420, vy:0, rot:0, mode:"flee"};
+    state = "missAnim"; stateT = 0;
+  }else{
+    var great = cast.result === "great";
+    var fish = cast.fish;
+    if(great){
+      var reroll = rollFish(true);
+      if(reroll.r >= fish.r) fish = reroll;
+    }
+    var gain = fish.v * coinMult(S.up.rod) * (great ? greatMult(S.up.lucky) : 1) * (buffActive()?2:1);
+    gain = Math.max(1, Math.round(gain));
+    S.coins += gain; round.coins += gain; S.totalCaught++;
+    round.caught.push({fish:fish, great:great, gain:gain});
+    sfx(great ? "great" : "catch");
+    setTimeout(function(){ sfx("coin"); }, 320);
+    showToast({great:great, name:(S.lang==="ja"?fish.ja:fish.en),
+               stars:stars(fish.r), gain:"+"+fmt(gain)+" G"});
+    animFish = {fish:fish, x:hookX, y:SEA_Y+120, vx:0, vy:0, rot:0, mode:"caught", great:great, sx:hookX, sy:SEA_Y+120};
+    burst(hookX, SEA_Y+90, great?42:24, great?["#ffd23f","#fff3b0","#ff9de2","#7ed6ff"]:["#7ed6ff","#ffffff","#5ee08a"]);
+    state = "catchAnim"; stateT = 0;
+    save();
+  }
+  renderHUD(); renderUpgrades();
+}
+function afterAnim(){
+  if(round.caught.length >= 5 || round.misses >= 3){ showResult(); }
+  else newCast();
+}
+function showResult(){
+  state = "result";
+  var big = round.caught.length >= 5;
+  if(big){
+    round.bonus = Math.round(90 * coinMult(S.up.rod) * (buffActive()?2:1));
+    S.coins += round.bonus; round.coins += round.bonus;
+  }
+  if(round.coins > S.bestRound) S.bestRound = round.coins;
+  save(); renderHUD(); renderUpgrades();
+  var L = t();
+  $("resultTitle").textContent = big ? L.bigTitle : L.endTitle;
+  $("resultSub").textContent = (big ? L.bigSub : L.endSub(round.caught.length)) +
+    (big ? " " + L.bonus(fmt(round.bonus)) : "");
+  var box = $("resultFish"); box.innerHTML = "";
+  round.caught.forEach(function(c, i){
+    var d = document.createElement("div"); d.className = "rfish";
+    d.style.animationDelay = (i*0.12)+"s";
+    d.innerHTML = '<span style="display:inline-block;width:16px;height:16px;border-radius:50%;border:2.5px solid #173a4d;background:'+c.fish.col+'"></span>'+
+      '<span>'+(S.lang==="ja"?c.fish.ja:c.fish.en)+'</span>'+
+      (c.great?'<span class="gTag">GREAT</span>':"")+
+      '<span class="st">'+stars(c.fish.r)+'</span>'+
+      '<span class="amt">+'+fmt(c.gain)+' G</span>';
+    box.appendChild(d);
+  });
+  // コンフェッティ
+  var panel = $("resultPanel");
+  panel.querySelectorAll(".confetti").forEach(function(e){ e.remove(); });
+  var cols = ["#ff5a5a","#ffd23f","#2ecc71","#4a9be8","#ff9de2","#ff9f1a"];
+  for(var i=0;i<(big?70:30);i++){
+    var c = document.createElement("div"); c.className = "confetti";
+    c.style.left = Math.random()*100+"%";
+    c.style.background = cols[i%cols.length];
+    c.style.animationDuration = (1.6+Math.random()*1.8)+"s";
+    c.style.animationDelay = (Math.random()*0.7)+"s";
+    if(Math.random()<0.5) c.style.borderRadius = "50%";
+    panel.appendChild(c);
+  }
+  $("resultOverlay").classList.add("open");
+  sfx(big ? "fanfare" : "catch");
+  // カウントアップ
+  var target = round.coins, t0 = performance.now();
+  (function count(now){
+    var p = Math.min(1, (now-t0)/1100);
+    var eased = 1-Math.pow(1-p,3);
+    $("resultCoins").textContent = fmt(target*eased)+" G";
+    if(p<1 && $("resultOverlay").classList.contains("open")) requestAnimationFrame(count);
+  })(t0);
+}
+function zoneCenterX(){ return HOOK_MIN + cast.center*(HOOK_MAX-HOOK_MIN); }
+
+/* ================= パーティクル ================= */
+function burst(x,y,n,cols){
+  for(var i=0;i<n;i++){
+    var a = Math.random()*Math.PI*2, sp = 90+Math.random()*300;
+    particles.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-140,life:0,max:0.7+Math.random()*0.7,
+      col:cols[i%cols.length],r:4+Math.random()*6,star:Math.random()<0.35});
+  }
+}
+function splash(x,y,n){
+  for(var i=0;i<n;i++){
+    particles.push({x:x+(Math.random()-0.5)*30,y:y,vx:(Math.random()-0.5)*260,vy:-(120+Math.random()*260),
+      life:0,max:0.55+Math.random()*0.4,col:Math.random()<0.5?"#ffffff":"#b8ecff",r:3+Math.random()*5,star:false});
+  }
+}
+function updateParticles(dt){
+  particles = particles.filter(function(p){
+    p.life += dt; p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 620*dt;
+    return p.life < p.max;
+  });
+}
+function drawParticles(){
+  particles.forEach(function(p){
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 1-p.life/p.max);
+    ctx.fillStyle = p.col;
+    if(p.star){
+      ctx.translate(p.x,p.y); ctx.rotate(p.life*6);
+      ctx.beginPath();
+      for(var i=0;i<8;i++){
+        var r = i%2? p.r*0.45 : p.r, a = i*Math.PI/4;
+        if(i===0) ctx.moveTo(Math.cos(a)*r,Math.sin(a)*r); else ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);
+      }
+      ctx.closePath(); ctx.fill();
+    }else{
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill();
+    }
+    ctx.restore();
+  });
+}
+
+/* ================= 描画 ================= */
+function rr(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+function drawFishShape(x,y,size,fish,alpha,silhouette,flip,rot){
+  ctx.save();
+  ctx.translate(x,y); ctx.rotate(rot||0); if(flip) ctx.scale(-1,1);
+  ctx.globalAlpha = alpha;
+  var bw = size*(fish.long?1.5:1), bh = size*(fish.flat?0.42:(fish.round?0.95:0.62));
+  var body = silhouette ? "#123c57" : fish.col;
+  var dark = silhouette ? "#123c57" : fish.col2;
+  ctx.lineWidth = Math.max(3,size*0.07); ctx.strokeStyle = silhouette ? "#123c57" : "#173a4d"; ctx.lineJoin="round";
+  // 尾
+  ctx.fillStyle = dark;
+  ctx.beginPath();
+  ctx.moveTo(-bw*0.85,0); ctx.lineTo(-bw*1.35,-bh*0.75); ctx.lineTo(-bw*1.25,0); ctx.lineTo(-bw*1.35,bh*0.75);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  // 体
+  ctx.fillStyle = body;
+  ctx.beginPath(); ctx.ellipse(0,0,bw,bh,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  if(!silhouette){
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(0,0,bw,bh,0,0,Math.PI*2); ctx.clip();
+    ctx.fillStyle = "rgba(255,255,255,0.55)";
+    ctx.beginPath(); ctx.ellipse(bw*0.1,bh*0.55,bw*0.85,bh*0.6,0,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle = dark; ctx.fillStyle = dark; ctx.lineWidth = Math.max(2.5,size*0.06);
+    if(fish.pat==="stripe"){
+      for(var i=-1;i<=1;i++){ ctx.beginPath(); ctx.moveTo(bw*0.35*i-bw*0.1,-bh); ctx.quadraticCurveTo(bw*0.35*i+bw*0.15,0,bw*0.35*i-bw*0.1,bh); ctx.stroke(); }
+    }else if(fish.pat==="spot"){
+      [[-0.4,-0.3],[0,-0.45],[0.35,-0.2],[-0.15,0.05],[0.15,0.3],[-0.55,0.25]].forEach(function(p){
+        ctx.beginPath(); ctx.arc(p[0]*bw,p[1]*bh,size*0.11,0,Math.PI*2); ctx.fill();
+      });
+    }else if(fish.pat==="wave"){
+      for(var j=0;j<3;j++){ ctx.beginPath();
+        for(var xx=-bw;xx<=bw;xx+=8){ var yy=-bh*0.4+j*bh*0.4+Math.sin(xx*0.06+j)*bh*0.14;
+          if(xx===-bw) ctx.moveTo(xx,yy); else ctx.lineTo(xx,yy); }
+        ctx.stroke(); }
+    }else{ // scale
+      ctx.globalAlpha = alpha*0.5;
+      for(var sx=-2;sx<=2;sx++) for(var sy=-1;sy<=1;sy++){
+        ctx.beginPath(); ctx.arc(sx*bw*0.34+(sy%2)*bw*0.17, sy*bh*0.42, bw*0.2, 0.15*Math.PI, 0.85*Math.PI); ctx.stroke();
+      }
+      ctx.globalAlpha = alpha;
+    }
+    ctx.restore();
+    // ヒレ
+    ctx.fillStyle = dark; ctx.strokeStyle = "#173a4d"; ctx.lineWidth = Math.max(2.5,size*0.06);
+    ctx.beginPath(); ctx.moveTo(-bw*0.1,-bh*0.85); ctx.quadraticCurveTo(bw*0.25,-bh*1.45,bw*0.5,-bh*0.7);
+    ctx.quadraticCurveTo(bw*0.15,-bh*0.55,-bw*0.1,-bh*0.85); ctx.fill(); ctx.stroke();
+    // 目・口
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(bw*0.58,-bh*0.22,size*0.17,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle = "#173a4d"; ctx.lineWidth = Math.max(2,size*0.045); ctx.stroke();
+    ctx.fillStyle = "#173a4d"; ctx.beginPath(); ctx.arc(bw*0.63,-bh*0.22,size*0.085,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(bw*0.86,bh*0.18,size*0.13,0.2*Math.PI,0.95*Math.PI); ctx.stroke();
+    if(fish.crown){
+      ctx.fillStyle = "#ffd23f"; ctx.strokeStyle = "#b8860b"; ctx.lineWidth = 3;
+      var cx = bw*0.45, cy = -bh*1.05, cw = size*0.55;
+      ctx.beginPath();
+      ctx.moveTo(cx-cw/2,cy); ctx.lineTo(cx-cw/2,cy-cw*0.45); ctx.lineTo(cx-cw*0.18,cy-cw*0.18);
+      ctx.lineTo(cx,cy-cw*0.6); ctx.lineTo(cx+cw*0.18,cy-cw*0.18); ctx.lineTo(cx+cw/2,cy-cw*0.45);
+      ctx.lineTo(cx+cw/2,cy); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+function drawScene(){
+  // 空
+  var sky = ctx.createLinearGradient(0,0,0,SEA_Y);
+  sky.addColorStop(0,"#5ec8f8"); sky.addColorStop(1,"#c9f2ff");
+  ctx.fillStyle = sky; ctx.fillRect(0,0,W,SEA_Y+4);
+  // 太陽
+  ctx.fillStyle = "#ffd23f"; ctx.strokeStyle = "#173a4d"; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(690,95,52,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#173a4d";
+  ctx.beginPath(); ctx.arc(672,88,5,0,Math.PI*2); ctx.arc(708,88,5,0,Math.PI*2); ctx.fill();
+  ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(690,100,18,0.15*Math.PI,0.85*Math.PI); ctx.stroke();
+  // 雲
+  ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#173a4d"; ctx.lineWidth = 4;
+  [[150,80,1],[420,55,0.75],[560,150,0.6]].forEach(function(c,i){
+    var cx = ((c[0] + elapsed*(6+i*3)) % (W+220)) - 110, cy = c[1], s = c[2];
+    ctx.beginPath();
+    ctx.ellipse(cx,cy,62*s,30*s,0,0,Math.PI*2);
+    ctx.ellipse(cx-42*s,cy+10*s,40*s,22*s,0,0,Math.PI*2);
+    ctx.ellipse(cx+44*s,cy+10*s,42*s,23*s,0,0,Math.PI*2);
+    ctx.fill(); ctx.stroke();
+  });
+  // 遠くの島
+  ctx.fillStyle = "#5ec98a"; ctx.strokeStyle = "#173a4d"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.ellipse(660,SEA_Y+6,150,52,0,Math.PI,Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#2f9e5f";
+  ctx.beginPath(); ctx.ellipse(620,SEA_Y-38,34,26,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  // 海
+  var sea = ctx.createLinearGradient(0,SEA_Y,0,SEA_BOT);
+  sea.addColorStop(0,"#2fb3e8"); sea.addColorStop(1,"#0b6b9b");
+  ctx.fillStyle = sea; ctx.fillRect(0,SEA_Y,W,SEA_BOT-SEA_Y);
+  // 判定ゾーン（静かな単色・発光や脈動なし）
+  if(cast && state!=="result"){
+    var zx = HOOK_MIN + (cast.center-cast.sw/2)*(HOOK_MAX-HOOK_MIN);
+    var zw = cast.sw*(HOOK_MAX-HOOK_MIN);
+    var gx = HOOK_MIN + (cast.center-cast.gw/2)*(HOOK_MAX-HOOK_MIN);
+    var gw2 = cast.gw*(HOOK_MAX-HOOK_MIN);
+    ctx.fillStyle = "rgba(46,204,113,0.45)"; ctx.fillRect(zx,SEA_Y,zw,SEA_BOT-SEA_Y);
+    ctx.fillStyle = "rgba(255,210,63,0.75)"; ctx.fillRect(gx,SEA_Y,gw2,SEA_BOT-SEA_Y);
+    ctx.strokeStyle = "rgba(23,58,77,0.65)"; ctx.lineWidth = 3; ctx.setLineDash([8,7]);
+    ctx.beginPath(); ctx.moveTo(zx,SEA_Y); ctx.lineTo(zx,SEA_BOT);
+    ctx.moveTo(zx+zw,SEA_Y); ctx.lineTo(zx+zw,SEA_BOT); ctx.stroke(); ctx.setLineDash([]);
+  }
+  // 波
+  ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = 4; ctx.lineCap = "round";
+  for(var row=0;row<3;row++){
+    var wy = SEA_Y+34+row*88;
+    for(var i=0;i<7;i++){
+      var wx = ((i*140 + row*60 + elapsed*(22+row*9)) % (W+120)) - 60;
+      ctx.beginPath(); ctx.arc(wx,wy,20,Math.PI*1.08,Math.PI*1.92); ctx.stroke();
+    }
+  }
+  // 魚影（少しずつ見える）
+  if(cast && (state==="aim" || state==="drop")){
+    var fx = zoneCenterX() + Math.sin(elapsed*1.6)*14;
+    var fy = SEA_Y+150 + Math.sin(elapsed*2.2)*12;
+    var reveal = state==="aim" ? Math.min(1, cast.aimT/4.2) : 1;
+    var size = 46 + cast.fish.r*7;
+    drawFishShape(fx,fy,size,cast.fish,0.16+reveal*0.62,true,Math.sin(elapsed*1.6)>0.85,Math.sin(elapsed*2.2)*0.06);
+    if(reveal > 0.45)
+      drawFishShape(fx,fy,size,cast.fish,(reveal-0.45)/0.55*0.85,false,false,Math.sin(elapsed*2.2)*0.06);
+    // 泡
+    ctx.fillStyle = "rgba(255,255,255,0.8)";
+    for(var b=0;b<3;b++){
+      var bx = fx+size*0.9, by = fy-((elapsed*36+b*30)%80);
+      ctx.beginPath(); ctx.arc(bx+Math.sin(elapsed*4+b)*4,by,4+b*1.6,0,Math.PI*2); ctx.fill();
+    }
+    if(state==="aim" && reveal>0.25){
+      ctx.font = "800 25px 'Hiragino Maru Gothic ProN','Hiragino Sans',sans-serif";
+      ctx.textAlign = "center";
+      var msg = reveal>0.8 ? t().shadow2 : t().shadow;
+      ctx.lineWidth = 6; ctx.strokeStyle = "rgba(11,70,110,0.85)";
+      ctx.strokeText(msg, W/2, SEA_Y+272);
+      ctx.fillStyle = "#ffffff"; ctx.fillText(msg, W/2, SEA_Y+272);
+    }
+  }
+  // 桟橋と釣り人
+  ctx.fillStyle = "#b87a45"; ctx.strokeStyle = "#173a4d"; ctx.lineWidth = 4;
+  rr(-10,SEA_Y+38,190,26,8); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#96573c";
+  [28,120].forEach(function(px){ rr(px,SEA_Y+60,20,80,6); ctx.fill(); ctx.stroke(); });
+  var px0 = 92, py0 = SEA_Y+38;
+  // 脚・体
+  ctx.strokeStyle = "#173a4d"; ctx.lineWidth = 13; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(px0,py0-52); ctx.lineTo(px0-16,py0-2);
+  ctx.moveTo(px0,py0-52); ctx.lineTo(px0+20,py0-2); ctx.stroke();
+  ctx.fillStyle = "#ff7a1a"; ctx.lineWidth = 4.5;
+  rr(px0-27,py0-118,56,72,16); ctx.fill(); ctx.stroke();
+  // 顔・帽子
+  ctx.fillStyle = "#ffd9b3";
+  ctx.beginPath(); ctx.arc(px0+2,py0-140,27,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#2ecc71";
+  ctx.beginPath(); ctx.arc(px0+2,py0-148,28,Math.PI,Math.PI*2); ctx.fill(); ctx.stroke();
+  rr(px0+8,py0-154,44,11,5); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#173a4d";
+  ctx.beginPath(); ctx.arc(px0+14,py0-138,3.6,0,Math.PI*2); ctx.fill();
+  ctx.lineWidth = 3.4; ctx.beginPath(); ctx.arc(px0+16,py0-128,8,0.1*Math.PI,0.8*Math.PI); ctx.stroke();
+  ctx.fillStyle = "rgba(255,120,140,0.65)";
+  ctx.beginPath(); ctx.arc(px0+24,py0-130,6,0,Math.PI*2); ctx.fill();
+
+  // 竿と糸と針
+  var hookPos = currentHook();
+  var handX = px0+34, handY = py0-92;
+  var tipX = handX + (hookPos.x-handX)*0.55, tipY = 150 + Math.sin(elapsed*2.4)*7;
+  ctx.strokeStyle = "#173a4d"; ctx.lineWidth = 12; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(px0+12,py0-104); ctx.lineTo(handX,handY); ctx.stroke();
+  ctx.strokeStyle = "#7a4a21"; ctx.lineWidth = 9;
+  ctx.beginPath(); ctx.moveTo(handX-26,handY+34);
+  ctx.quadraticCurveTo(handX+70,handY-120,tipX,tipY); ctx.stroke();
+  ctx.strokeStyle = "#a86a35"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(handX-26,handY+34);
+  ctx.quadraticCurveTo(handX+70,handY-120,tipX,tipY); ctx.stroke();
+  // 糸
+  ctx.strokeStyle = "rgba(23,58,77,0.85)"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(tipX,tipY);
+  ctx.quadraticCurveTo((tipX+hookPos.x)/2, (tipY+hookPos.y)/2+16, hookPos.x, hookPos.y); ctx.stroke();
+  // ウキと針
+  ctx.fillStyle = "#ff5a5a"; ctx.strokeStyle = "#173a4d"; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.arc(hookPos.x,hookPos.y-16,11,Math.PI,Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath(); ctx.arc(hookPos.x,hookPos.y-16,11,0,Math.PI); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = "#173a4d"; ctx.lineWidth = 4.5;
+  ctx.beginPath(); ctx.moveTo(hookPos.x,hookPos.y-5); ctx.lineTo(hookPos.x,hookPos.y+16);
+  ctx.arc(hookPos.x-8,hookPos.y+16,8,0,Math.PI*0.95); ctx.stroke();
+  // 餌
+  ctx.fillStyle = "#ff9de2"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.ellipse(hookPos.x-13,hookPos.y+12,8,6,0.5,0,Math.PI*2); ctx.fill(); ctx.stroke();
+
+  // アニメ中の魚
+  if(animFish){
+    var af = animFish;
+    var sz = (46 + af.fish.r*7) * (af.great ? 1.4 : 1);
+    drawFishShape(af.x,af.y,sz,af.fish,1,false,af.mode==="flee"&&af.vx<0,af.rot);
+    if(af.mode==="caught" && stateT>0.25 && Math.random()<0.5)
+      particles.push({x:af.x+(Math.random()-0.5)*70,y:af.y+(Math.random()-0.5)*40,vx:0,vy:-40,
+        life:0,max:0.5,col:"#ffd23f",r:5+Math.random()*5,star:true});
+  }
+  drawParticles();
+  drawGauge();
+}
+function currentHook(){
+  if(state==="aim"){
+    return {x:HOOK_MIN+marker*(HOOK_MAX-HOOK_MIN), y:SEA_Y-58+Math.sin(elapsed*3)*7};
+  }
+  if(state==="drop"){
+    var p = Math.min(1, stateT/0.32), e = p*p;
+    return {x:HOOK_MIN+cast.dropX*(HOOK_MAX-HOOK_MIN), y:(SEA_Y-58)+(150)*e};
+  }
+  if(state==="catchAnim" && animFish) return {x:animFish.x, y:animFish.y-40};
+  var m = cast ? cast.dropX : marker;
+  return {x:HOOK_MIN+m*(HOOK_MAX-HOOK_MIN), y:SEA_Y+60};
+}
+function drawGauge(){
+  // パネル
+  ctx.fillStyle = "#fff8e6"; ctx.strokeStyle = "#173a4d"; ctx.lineWidth = 4;
+  rr(28,SEA_BOT+16,W-56,H-SEA_BOT-36,20); ctx.fill(); ctx.stroke();
+  if(!cast) return;
+  // バー土台
+  ctx.fillStyle = "#d7e6ee"; ctx.lineWidth = 4;
+  rr(GAUGE_X,GAUGE_Y,GAUGE_W,GAUGE_H,14); ctx.fill(); ctx.stroke();
+  // ゾーン（静かな単色）
+  ctx.save();
+  rr(GAUGE_X,GAUGE_Y,GAUGE_W,GAUGE_H,14); ctx.clip();
+  ctx.fillStyle = "#2ecc71";
+  ctx.fillRect(GAUGE_X+(cast.center-cast.sw/2)*GAUGE_W, GAUGE_Y, cast.sw*GAUGE_W, GAUGE_H);
+  ctx.fillStyle = "#ffd23f";
+  ctx.fillRect(GAUGE_X+(cast.center-cast.gw/2)*GAUGE_W, GAUGE_Y, cast.gw*GAUGE_W, GAUGE_H);
+  ctx.restore();
+  ctx.strokeStyle = "#173a4d"; ctx.lineWidth = 4;
+  rr(GAUGE_X,GAUGE_Y,GAUGE_W,GAUGE_H,14); ctx.stroke();
+  // ラベル
+  ctx.textAlign = "center"; ctx.fillStyle = "#173a4d";
+  ctx.font = "900 21px 'Hiragino Maru Gothic ProN','Hiragino Sans',sans-serif";
+  var cx = GAUGE_X+cast.center*GAUGE_W;
+  if(cast.gw*GAUGE_W > 44) ctx.fillText(t().zoneGreat, cx, GAUGE_Y+34);
+  ctx.font = "900 17px 'Hiragino Maru Gothic ProN','Hiragino Sans',sans-serif";
+  ctx.fillStyle = "#0b6b3a";
+  var hitL = GAUGE_X+(cast.center-cast.sw/2+cast.gw/4)*GAUGE_W;
+  var hitR = GAUGE_X+(cast.center+cast.sw/2-cast.gw/4)*GAUGE_W;
+  if(cast.sw*GAUGE_W > 120){ ctx.fillText(t().zoneHit, hitL, GAUGE_Y+33); ctx.fillText(t().zoneHit, hitR, GAUGE_Y+33); }
+  // マーカー（針の位置）
+  var mp = state==="aim" ? marker : cast.dropX;
+  var mx = GAUGE_X + mp*GAUGE_W;
+  ctx.fillStyle = "#ff5a5a"; ctx.strokeStyle = "#173a4d"; ctx.lineWidth = 4; ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(mx,GAUGE_Y-6); ctx.lineTo(mx-15,GAUGE_Y-32); ctx.lineTo(mx+15,GAUGE_Y-32);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillRect(mx-3.5,GAUGE_Y,7,GAUGE_H);
+  ctx.strokeRect(mx-3.5,GAUGE_Y,7,GAUGE_H);
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath(); ctx.arc(mx,GAUGE_Y+GAUGE_H/2,8,0,Math.PI*2); ctx.fill(); ctx.stroke();
+}
+
+/* ================= メインループ ================= */
+var lastTs = 0;
+function loop(ts){
+  requestAnimationFrame(loop);
+  if(!lastTs) lastTs = ts;
+  var dt = Math.min(0.05,(ts-lastTs)/1000); lastTs = ts;
+  elapsed += dt; stateT += dt;
+
+  if(state==="aim" && cast){
+    cast.aimT += dt;
+    var sp = (0.72 + round.caught.length*0.07) * speedMult(S.up.reel);
+    marker += markerDir * sp * dt;
+    if(marker >= 1){ marker = 1; markerDir = -1; }
+    if(marker <= 0){ marker = 0; markerDir = 1; }
+  }else if(state==="drop"){
+    if(stateT >= 0.32) resolveCast();
+  }else if(state==="catchAnim" && animFish){
+    var p = Math.min(1, stateT/0.95);
+    var e = 1-Math.pow(1-p,2);
+    animFish.x = animFish.sx + (150-animFish.sx)*e;
+    animFish.y = animFish.sy - Math.sin(p*Math.PI)*300 - p*60;
+    animFish.rot = Math.sin(p*Math.PI*3)*0.35*(1-p);
+    if(p>=1){ animFish = null; afterAnim(); }
+  }else if(state==="missAnim" && animFish){
+    animFish.x += animFish.vx*dt;
+    animFish.y += Math.sin(elapsed*10)*1.6;
+    if(stateT >= 0.75){ animFish = null; afterAnim(); }
+  }
+  updateParticles(dt);
+  drawScene();
+  updateBuffUI();
+}
+
+/* ================= バフ・広告 ================= */
+function fmtTime(ms){
+  var s = Math.max(0, Math.ceil(ms/1000));
+  return Math.floor(s/60)+":"+("0"+(s%60)).slice(-2);
+}
+function updateBuffUI(){
+  var active = buffActive();
+  if(active){
+    $("adBtn").style.display = "none";
+    var chip = $("buffChip");
+    chip.style.display = "block";
+    chip.textContent = t().buff(fmtTime(S.buffUntil-Date.now()));
+  }else{
+    $("adBtn").style.display = "";
+    $("buffChip").style.display = "none";
+    if(buffWasActive){
+      refreshZones();
+      showToast({name:t().buffEnd, gain:""});
+    }
+  }
+  buffWasActive = active;
+}
+var adTimer = null;
+$("adBtn").addEventListener("click", function(){
+  audio();
+  $("adOverlay").classList.add("open");
+  var remain = 3;
+  $("adCount").textContent = remain;
+  $("adBar").style.width = "0%";
+  var t0 = Date.now();
+  clearInterval(adTimer);
+  adTimer = setInterval(function(){
+    var p = (Date.now()-t0)/3000;
+    $("adBar").style.width = Math.min(100,p*100)+"%";
+    $("adCount").textContent = Math.max(0, Math.ceil(3-p*3));
+    if(p >= 1){
+      clearInterval(adTimer);
+      $("adOverlay").classList.remove("open");
+      S.buffUntil = Date.now() + 5*60*1000;
+      save(); refreshZones(); updateBuffUI();
+      sfx("great");
+      showToast({great:true, name:t().buffStart, gain:""});
+      burst(W/2, 260, 36, ["#ffd23f","#ff9de2","#7ed6ff","#5ee08a"]);
+    }
+  }, 60);
+});
+$("adCancel").addEventListener("click", function(){
+  clearInterval(adTimer);
+  $("adOverlay").classList.remove("open");
+});
+
+/* ================= 入力 ================= */
+$("castBtn").addEventListener("click", doCast);
+$("stageWrap").addEventListener("pointerdown", function(e){ e.preventDefault(); doCast(); });
+document.addEventListener("keydown", function(e){
+  if(e.code === "Space" || e.code === "Enter"){
+    e.preventDefault();
+    if($("resultOverlay").classList.contains("open")){ nextRound(); return; }
+    doCast();
+  }
+});
+function nextRound(){
+  $("resultOverlay").classList.remove("open");
+  newRound();
+}
+$("nextBtn").addEventListener("click", nextRound);
+$("langBtn").addEventListener("click", function(){
+  S.lang = S.lang==="ja" ? "en" : "ja";
+  save(); renderStatic(); updateBuffUI();
+});
+
+/* ================= 開始 ================= */
+renderStatic();
+newRound();
+updateBuffUI();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

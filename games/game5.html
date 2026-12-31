@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>祭り太鼓リズム | Festival Taiko Rhythm</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+    background:linear-gradient(180deg,#2b1055 0%,#7597de 45%,#ff9a8b 100%);
+    color:#33241a;min-height:100dvh;display:flex;justify-content:center;
+    user-select:none;-webkit-user-select:none;touch-action:manipulation;overflow-x:hidden;
+  }
+  #app{width:100%;max-width:480px;padding:8px 10px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+  header{display:flex;align-items:center;gap:8px}
+  .chip{
+    display:inline-flex;align-items:center;gap:5px;background:rgba(255,251,240,.95);
+    border:3px solid #ffb347;border-radius:999px;padding:4px 12px;font-weight:900;
+    font-size:17px;box-shadow:0 3px 0 rgba(120,60,0,.35);white-space:nowrap;
+  }
+  .chip small{font-size:11px;color:#a06a2c;font-weight:800}
+  #buffChip{display:none;background:#ffe45e;border-color:#ff8c42;color:#7a3b00;font-size:14px}
+  .spacer{flex:1}
+  .iconBtn{
+    border:3px solid rgba(255,255,255,.85);background:rgba(255,255,255,.9);color:#5b2a86;
+    border-radius:999px;padding:5px 13px;font-weight:900;font-size:14px;cursor:pointer;
+    box-shadow:0 3px 0 rgba(60,20,90,.35);font-family:inherit;
+  }
+  .iconBtn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(60,20,90,.35)}
+  #stageWrap{position:relative;width:100%;aspect-ratio:420/640;max-height:66dvh;margin:0 auto}
+  @media (max-height:760px){#stageWrap{max-height:58dvh}}
+  canvas#game{
+    position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:22px;
+    border:4px solid rgba(255,255,255,.9);box-shadow:0 10px 28px rgba(40,10,70,.45);
+    touch-action:none;cursor:pointer;background:#87ceeb;
+  }
+  #progressWrap{
+    position:absolute;top:10px;left:14px;right:14px;height:12px;border-radius:999px;
+    background:rgba(40,16,60,.45);border:2px solid rgba(255,255,255,.85);overflow:hidden;display:none;z-index:3;
+  }
+  #progressBar{height:100%;width:0%;background:linear-gradient(90deg,#ffd93d,#ff6b6b);border-radius:999px}
+  #pauseBtn{
+    position:absolute;top:28px;right:12px;z-index:4;display:none;width:42px;height:42px;
+    border-radius:50%;border:3px solid rgba(255,255,255,.9);background:rgba(60,25,95,.75);
+    color:#fff;font-size:17px;font-weight:900;cursor:pointer;
+  }
+  .overlay{
+    position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:10px;text-align:center;padding:18px;border-radius:22px;
+  }
+  #homeOverlay{justify-content:flex-end;padding-bottom:26px;background:linear-gradient(180deg,rgba(43,16,85,0) 42%,rgba(43,16,85,.55) 100%)}
+  #resultOverlay{display:none;background:rgba(43,16,85,.42)}
+  #pauseOverlay{display:none;background:rgba(43,16,85,.55);color:#fff}
+  .title{
+    font-size:clamp(34px,9.5vw,46px);font-weight:900;color:#fff;line-height:1.12;letter-spacing:.02em;
+    text-shadow:0 3px 0 #d63c2f,0 6px 0 rgba(120,20,10,.55),0 10px 22px rgba(0,0,0,.4);
+  }
+  .subtitle{color:#fff;font-weight:800;font-size:15px;text-shadow:0 2px 6px rgba(0,0,0,.55);line-height:1.55}
+  .bigBtn{
+    border:none;cursor:pointer;font-family:inherit;font-weight:900;color:#fff;
+    background:linear-gradient(180deg,#ff7b54,#e83e2b);border-radius:999px;
+    padding:15px 46px;font-size:24px;letter-spacing:.06em;
+    box-shadow:0 6px 0 #9c2415,0 12px 24px rgba(0,0,0,.35);transition:transform .06s;
+  }
+  .bigBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #9c2415}
+  .subBtn{
+    border:3px solid rgba(255,255,255,.9);cursor:pointer;font-family:inherit;font-weight:900;
+    background:rgba(255,251,240,.95);color:#8a3b12;border-radius:999px;padding:10px 26px;font-size:16px;
+    box-shadow:0 4px 0 rgba(90,40,0,.4);
+  }
+  .subBtn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(90,40,0,.4)}
+  .bestLine{color:#ffe9a8;font-weight:900;font-size:14px;text-shadow:0 2px 5px rgba(0,0,0,.6)}
+  /* result */
+  .resultCard{
+    background:linear-gradient(180deg,#fffaf0,#ffe9c9);border:4px solid #ffb347;border-radius:24px;
+    padding:16px 18px 14px;width:min(92%,360px);box-shadow:0 14px 34px rgba(0,0,0,.45);
+    animation:popIn .45s cubic-bezier(.2,1.6,.4,1);
+  }
+  @keyframes popIn{from{transform:scale(.6) translateY(30px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
+  .resultTitle{font-size:26px;font-weight:900;color:#c93a22;letter-spacing:.08em}
+  .rank{
+    font-size:74px;font-weight:900;line-height:1.05;
+    background:linear-gradient(180deg,#ffe45e,#ff8c42);-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 3px 0 rgba(160,70,0,.45));
+    animation:rankIn .6s .15s cubic-bezier(.2,1.8,.4,1) both;
+  }
+  @keyframes rankIn{from{transform:scale(2.6) rotate(-10deg);opacity:0}to{transform:scale(1) rotate(-3deg);opacity:1}}
+  .scoreNum{font-size:34px;font-weight:900;color:#5b2a86}
+  .statGrid{display:grid;grid-template-columns:1fr 1fr;gap:5px 14px;margin:10px 2px;text-align:left;font-weight:800;font-size:15px}
+  .statGrid b{text-align:right;font-variant-numeric:tabular-nums}
+  .jPerfect{color:#e8a100}.jGreat{color:#2e9e5b}.jGood{color:#2f7fd0}.jMiss{color:#9a8f85}
+  .earnLine{font-size:21px;font-weight:900;color:#b96a00;margin:4px 0 10px}
+  .btnRow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  /* reward / upgrades */
+  #rewardBtn{
+    width:100%;border:none;cursor:pointer;font-family:inherit;font-weight:900;font-size:17px;color:#5b2a00;
+    background:linear-gradient(180deg,#ffe45e,#ffb703);border-radius:16px;padding:13px 10px;
+    box-shadow:0 5px 0 #c47f02,0 8px 18px rgba(0,0,0,.25);
+  }
+  #rewardBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #c47f02}
+  #rewardBtn small{display:block;font-size:12px;font-weight:800;color:#8a5a00;margin-top:2px}
+  .panel{background:rgba(255,251,240,.96);border:3px solid rgba(255,255,255,.9);border-radius:20px;padding:12px;box-shadow:0 8px 20px rgba(40,10,70,.3)}
+  .panel h2{font-size:17px;color:#8a3b12;margin-bottom:8px;display:flex;justify-content:space-between;align-items:baseline}
+  .panel h2 span{font-size:12px;color:#a06a2c;font-weight:800}
+  .upGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  @media (max-width:380px){.upGrid{grid-template-columns:1fr}}
+  .upCard{background:#fff;border:2px solid #ffd9a0;border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:3px}
+  .upHead{display:flex;align-items:center;gap:7px;font-weight:900;font-size:15px;color:#5b2a86}
+  .upIcon{font-size:24px;line-height:1}
+  .upLv{margin-left:auto;background:#f3e8ff;color:#7b3fb3;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:900}
+  .upDesc{font-size:12px;color:#7a6a58;font-weight:700;line-height:1.45;min-height:2.6em}
+  .upNow{font-size:12.5px;font-weight:900;color:#2e9e5b}
+  .upBtn{
+    margin-top:4px;border:none;cursor:pointer;font-family:inherit;font-weight:900;font-size:15px;color:#fff;
+    background:linear-gradient(180deg,#ff9f43,#f3731d);border-radius:12px;padding:9px 6px;box-shadow:0 4px 0 #b34e0d;
+  }
+  .upBtn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #b34e0d}
+  .upBtn:disabled{background:#d8cfc4;color:#8d8172;box-shadow:0 4px 0 #b3a693;cursor:default}
+  .howto{font-size:13px;line-height:1.7;font-weight:700;color:#6b5540}
+  /* ad modal + toast */
+  #adModal{
+    position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;
+    background:rgba(20,8,40,.78);padding:20px;
+  }
+  .adCard{background:#1d1430;color:#fff;border-radius:22px;padding:26px 22px;width:min(92vw,360px);text-align:center;border:3px solid #ffb347}
+  .adCard .adTag{display:inline-block;background:#ffb703;color:#4a2c00;font-weight:900;font-size:12px;border-radius:6px;padding:2px 10px;margin-bottom:12px}
+  .adCard h3{font-size:24px;margin-bottom:8px}
+  .adCard p{font-size:14px;color:#d9cfee;line-height:1.6;margin-bottom:16px}
+  #adBarWrap{height:14px;background:rgba(255,255,255,.18);border-radius:999px;overflow:hidden}
+  #adBar{height:100%;width:0%;background:linear-gradient(90deg,#ffd93d,#ff6b6b)}
+  #adCount{font-size:30px;font-weight:900;margin-top:10px}
+  #toast{
+    position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,80px);
+    background:#33241a;color:#ffe9a8;font-weight:900;font-size:15px;border-radius:999px;padding:11px 22px;
+    z-index:60;transition:transform .3s cubic-bezier(.2,1.4,.4,1);box-shadow:0 8px 22px rgba(0,0,0,.4);
+    pointer-events:none;max-width:92vw;text-align:center;
+  }
+  #toast.show{transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="chip">🪙 <span id="coinNum">0</span></div>
+    <div class="chip" id="buffChip">⚡×2 <span id="buffTime">5:00</span></div>
+    <div class="spacer"></div>
+    <button class="iconBtn" id="langBtn">EN</button>
+  </header>
+
+  <div id="stageWrap">
+    <canvas id="game" width="420" height="640"></canvas>
+    <div id="progressWrap"><div id="progressBar"></div></div>
+    <button id="pauseBtn" aria-label="pause">⏸</button>
+
+    <div class="overlay" id="homeOverlay">
+      <div class="title" id="gameTitle">祭り太鼓<br>リズム</div>
+      <div class="subtitle" id="gameSub">落ちてくる音符が線に重なった瞬間にタップ！<br>60秒の祭り囃子を叩ききろう 🥁</div>
+      <button class="bigBtn" id="startBtn">▶ 演奏スタート</button>
+      <div class="bestLine" id="bestLine"></div>
+    </div>
+
+    <div class="overlay" id="pauseOverlay">
+      <div class="title" id="pauseTitle" style="font-size:36px">一時停止</div>
+      <button class="bigBtn" id="resumeBtn">▶ つづける</button>
+      <button class="subBtn" id="quitBtn">やめる</button>
+    </div>
+
+    <div class="overlay" id="resultOverlay">
+      <div class="resultCard">
+        <div class="resultTitle" id="resultTitle">🎆 演奏終了！ 🎆</div>
+        <div class="rank" id="rankText">S</div>
+        <div class="scoreNum" id="finalScore">0</div>
+        <div class="statGrid" id="statGrid"></div>
+        <div class="earnLine" id="earnLine">🪙 +0</div>
+        <div class="btnRow">
+          <button class="bigBtn" id="retryBtn" style="font-size:19px;padding:12px 30px">↻ もう一曲</button>
+          <button class="subBtn" id="homeBtn">ホーム</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button id="rewardBtn">📺 <span id="rewardText">広告を見て 5分間コイン×2</span><small id="rewardSub">リワード広告（ダミー置き場）</small></button>
+
+  <section class="panel" id="upgradePanel">
+    <h2><span id="upTitle" style="font-size:17px;color:#8a3b12">🔨 強化</span><span id="upNote">上限なし・どんどん強くなる</span></h2>
+    <div class="upGrid" id="upGrid"></div>
+  </section>
+
+  <section class="panel">
+    <h2><span id="howTitle" style="font-size:17px;color:#8a3b12">🎵 あそびかた</span></h2>
+    <div class="howto" id="howText"></div>
+  </section>
+</div>
+
+<div id="adModal">
+  <div class="adCard">
+    <span class="adTag" id="adTag">広告（ダミー）</span>
+    <h3 id="adHead">🏮 夏祭りセール開催中！</h3>
+    <p id="adBody">ここにリワード広告が入ります。<br>見終わると5分間コイン×2！</p>
+    <div id="adBarWrap"><div id="adBar"></div></div>
+    <div id="adCount">3</div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ================= 祭り太鼓リズム =================
+   落ちてくる音符が判定ラインに重なった瞬間にタップする
+   60秒のリズムゲーム。曲は Web Audio API で生成。      */
+
+// ---------- 定数 ----------
+var W = 420, H = 640;
+var LANES = 3;
+var LANE_X = [105, 210, 315];
+var LANE_COLORS = ["#ff5a4e", "#ffb703", "#3fa7d6"];
+var LINE_Y = 528;              // 判定ライン（静かな単色・固定表示）
+var SPAWN_Y = 56;
+var FALL_TIME = 1.75;          // 音符が落ちてくる秒数
+var SONG_LEN = 60;             // 1曲60秒
+var BPM = 126;
+var BEAT = 60 / BPM;
+var SAVE_KEY = "festival-taiko-rhythm-v1";
+
+// ---------- i18n ----------
+var I18N = {
+  ja: {
+    title: "祭り太鼓<br>リズム",
+    sub: "落ちてくる音符が線に重なった瞬間にタップ！<br>60秒の祭り囃子を叩ききろう 🥁",
+    start: "▶ 演奏スタート",
+    best: function(s){ return "🏆 ベストスコア " + s; },
+    pause: "一時停止", resume: "▶ つづける", quit: "やめる",
+    result: "🎆 演奏終了！ 🎆", retry: "↻ もう一曲", home: "ホーム",
+    maxCombo: "最大コンボ", accuracy: "正確さ", earned: "獲得コイン",
+    reward: "広告を見て 5分間コイン×2", rewardSub: "リワード広告（ダミー置き場）",
+    buffOn: "⚡ コイン×2 バフ開始！5分間有効",
+    buffEnd: "バフが終わりました。また広告で復活できます",
+    upTitle: "🔨 強化", upNote: "上限なし・どんどん強くなる",
+    howTitle: "🎵 あそびかた",
+    how: "① 音符が下の白い線に重なった瞬間に、そのレーンをタップ（クリック／スペースキーでもOK）。<br>" +
+         "② ぴったりで <b>Perfect</b>！ コンボが続くほどコイン倍率アップ。<br>" +
+         "③ 60秒叩ききってコインを稼ぎ、強化で譜面も報酬も豪華にしよう。",
+    adTag: "広告（ダミー）", adHead: "🏮 夏祭りセール開催中！",
+    adBody: "ここにリワード広告が入ります。<br>見終わると5分間コイン×2！",
+    lv: "Lv", now: "いま", next: "次",
+    combo: "コンボ",
+    ups: [
+      { name:"太鼓の響き", desc:"叩くたびのコインが増える", fmt:function(v){return "コイン ×"+v.toFixed(2);} },
+      { name:"判定の目", desc:"判定がゆるくなって Perfect が狙いやすい", fmt:function(v){return "Perfect幅 ±"+Math.round(v)+"ms";} },
+      { name:"譜面の密度", desc:"音符が増えて稼ぎどき。腕の見せどころ", fmt:function(v){return "音符量 ×"+v.toFixed(2);} },
+      { name:"コンボの熱", desc:"コンボ倍率の上がり方が大きくなる", fmt:function(v){return "倍率の伸び ×"+v.toFixed(2);} },
+      { name:"笛の加護", desc:"スコアと Perfect ボーナスが伸びる", fmt:function(v){return "スコア ×"+v.toFixed(2);} }
+    ]
+  },
+  en: {
+    title: "Festival Taiko<br>Rhythm",
+    sub: "Tap the moment a note crosses the line!<br>Drum through a 60-second festival tune 🥁",
+    start: "▶ Start Playing",
+    best: function(s){ return "🏆 Best score " + s; },
+    pause: "Paused", resume: "▶ Resume", quit: "Quit",
+    result: "🎆 Song Finished! 🎆", retry: "↻ Play Again", home: "Home",
+    maxCombo: "Max Combo", accuracy: "Accuracy", earned: "Coins earned",
+    reward: "Watch ad: Coins ×2 for 5 min", rewardSub: "Rewarded ad (placeholder)",
+    buffOn: "⚡ Coins ×2 buff started! Lasts 5 minutes",
+    buffEnd: "Buff ended. Watch another ad to reactivate",
+    upTitle: "🔨 Upgrades", upNote: "No level cap — keep growing",
+    howTitle: "🎵 How to Play",
+    how: "① Tap a lane the moment its note crosses the white line (click / Space also works).<br>" +
+         "② Nail the timing for <b>Perfect</b>! Longer combos raise your coin multiplier.<br>" +
+         "③ Play the full 60 seconds, earn coins, and upgrade for denser charts and bigger rewards.",
+    adTag: "Ad (placeholder)", adHead: "🏮 Summer Festival Sale!",
+    adBody: "A rewarded ad goes here.<br>Finish it for Coins ×2 for 5 minutes!",
+    lv: "Lv", now: "Now", next: "Next",
+    combo: "COMBO",
+    ups: [
+      { name:"Taiko Resonance", desc:"More coins from every hit", fmt:function(v){return "Coins ×"+v.toFixed(2);} },
+      { name:"Sharp Eyes", desc:"Wider timing windows, easier Perfects", fmt:function(v){return "Perfect ±"+Math.round(v)+"ms";} },
+      { name:"Chart Density", desc:"More notes, more coins. Show your skill", fmt:function(v){return "Notes ×"+v.toFixed(2);} },
+      { name:"Combo Fever", desc:"Combo multiplier grows faster", fmt:function(v){return "Growth ×"+v.toFixed(2);} },
+      { name:"Flute Blessing", desc:"Higher score and Perfect bonus", fmt:function(v){return "Score ×"+v.toFixed(2);} }
+    ]
+  }
+};
+
+// ---------- 状態 ----------
+var state = {
+  coins: 0,
+  ups: [0, 0, 0, 0, 0],       // 強化レベル（上限なし）
+  lang: "ja",
+  buffUntil: 0,
+  best: 0,
+  plays: 0
+};
+function save(){
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch(e){}
+}
+function load(){
+  try {
+    var raw = localStorage.getItem(SAVE_KEY);
+    if (raw){
+      var d = JSON.parse(raw);
+      if (typeof d.coins === "number") state.coins = d.coins;
+      if (Array.isArray(d.ups)) for (var i=0;i<5;i++) state.ups[i] = d.ups[i]|0;
+      if (d.lang === "en" || d.lang === "ja") state.lang = d.lang;
+      if (typeof d.buffUntil === "number") state.buffUntil = d.buffUntil;
+      if (typeof d.best === "number") state.best = d.best;
+      if (typeof d.plays === "number") state.plays = d.plays;
+    }
+  } catch(e){}
+}
+load();
+function t(){ return I18N[state.lang]; }
+
+// ---------- 数字表記 K/M/B/T ----------
+function fmt(n){
+  n = Math.floor(n);
+  if (n < 1000) return "" + n;
+  var units = ["K","M","B","T","Qa","Qi"];
+  var u = -1, v = n;
+  while (v >= 1000 && u < units.length - 1){ v /= 1000; u++; }
+  var s = v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2);
+  if (s.indexOf(".") >= 0) s = s.replace(/0+$/,"").replace(/\.$/,"");
+  return s + units[u];
+}
+
+// ---------- 強化 ----------
+var UP_ICONS = ["🥁","👁️","🎼","🔥","🪈"];
+var UP_BASE = [420, 480, 540, 620, 700]; // 1曲の獲得目安150〜350枚 → 2〜3回遊んで1回強化
+function upCost(i){
+  var lv = state.ups[i];
+  // 序盤は緩やか、後半は跳ねるインフレ
+  return Math.floor(UP_BASE[i] * Math.pow(1.22, lv) * Math.exp(Math.pow(lv, 1.7) / 90));
+}
+function coinMult(){ return Math.pow(1.20, state.ups[0]); }
+function perfectWindow(){ return 45 + 38 * (1 - Math.exp(-state.ups[1] / 7)); } // ms, 上限へ漸近
+function greatWindow(){ return perfectWindow() * 2.1; }
+function goodWindow(){ return perfectWindow() * 3.2; }
+function densityMult(){ return 1 + state.ups[2] * 0.09; }
+function comboGrowth(){ return 1 + state.ups[3] * 0.25; }
+function scoreMult(){ return Math.pow(1.15, state.ups[4]); }
+function upValue(i, lv){
+  // lv を仮定したときの効果値（表示用）
+  var keep = state.ups[i]; state.ups[i] = lv;
+  var v = [coinMult, perfectWindow, densityMult, comboGrowth, scoreMult][i]();
+  state.ups[i] = keep;
+  return v;
+}
+function buffActive(){ return Date.now() < state.buffUntil; }
+
+// ---------- DOM ----------
+var $ = function(id){ return document.getElementById(id); };
+var canvas = $("game"), ctx = canvas.getContext("2d");
+(function fitCanvas(){
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+})();
+
+var toastTimer = 0;
+function toast(msg){
+  var el = $("toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 2600);
+}
+
+function refreshHeader(){
+  $("coinNum").textContent = fmt(state.coins);
+}
+function refreshBuffUI(){
+  var on = buffActive();
+  $("buffChip").style.display = on ? "inline-flex" : "none";
+  $("rewardBtn").style.display = on ? "none" : "block";
+  if (on){
+    var sec = Math.ceil((state.buffUntil - Date.now()) / 1000);
+    $("buffTime").textContent = Math.floor(sec/60) + ":" + ("0" + (sec%60)).slice(-2);
+  }
+}
+var wasBuff = buffActive();
+setInterval(function(){
+  var on = buffActive();
+  if (wasBuff && !on) toast(t().buffEnd);
+  wasBuff = on;
+  refreshBuffUI();
+}, 500);
+
+function renderUpgrades(){
+  var grid = $("upGrid"); grid.innerHTML = "";
+  t().ups.forEach(function(u, i){
+    var lv = state.ups[i], cost = upCost(i);
+    var card = document.createElement("div"); card.className = "upCard";
+    card.innerHTML =
+      '<div class="upHead"><span class="upIcon">' + UP_ICONS[i] + '</span>' + u.name +
+      '<span class="upLv">' + t().lv + " " + lv + '</span></div>' +
+      '<div class="upDesc">' + u.desc + '</div>' +
+      '<div class="upNow">' + t().now + ": " + u.fmt(upValue(i, lv)) +
+      "<br>" + t().next + ": " + u.fmt(upValue(i, lv + 1)) + '</div>';
+    var btn = document.createElement("button");
+    btn.className = "upBtn";
+    btn.textContent = "🪙 " + fmt(cost);
+    btn.disabled = state.coins < cost;
+    btn.addEventListener("click", function(){
+      var c = upCost(i);
+      if (state.coins < c) return;
+      state.coins -= c; state.ups[i]++;
+      save(); refreshHeader(); renderUpgrades();
+      sfxUpgrade(); burst(W/2, H*0.42, 26, ["#ffd93d","#ff9f43","#ff6b6b","#6bcb77"]);
+      toast(UP_ICONS[i] + " " + t().ups[i].name + " " + t().lv + state.ups[i] + "!");
+    });
+    card.appendChild(btn);
+    grid.appendChild(card);
+  });
+}
+
+function applyLang(){
+  var L = t();
+  document.documentElement.lang = state.lang;
+  $("gameTitle").innerHTML = L.title;
+  $("gameSub").innerHTML = L.sub;
+  $("startBtn").textContent = L.start;
+  $("pauseTitle").textContent = L.pause;
+  $("resumeBtn").textContent = L.resume;
+  $("quitBtn").textContent = L.quit;
+  $("resultTitle").textContent = L.result;
+  $("retryBtn").textContent = L.retry;
+  $("homeBtn").textContent = L.home;
+  $("rewardText").textContent = L.reward;
+  $("rewardSub").textContent = L.rewardSub;
+  $("upTitle").textContent = L.upTitle;
+  $("upNote").textContent = L.upNote;
+  $("howTitle").textContent = L.howTitle;
+  $("howText").innerHTML = L.how;
+  $("adTag").textContent = L.adTag;
+  $("adHead").textContent = L.adHead;
+  $("adBody").innerHTML = L.adBody;
+  $("langBtn").textContent = state.lang === "ja" ? "EN" : "日本語";
+  $("bestLine").textContent = state.best > 0 ? L.best(fmt(state.best)) : "";
+  renderUpgrades();
+}
+$("langBtn").addEventListener("click", function(){
+  state.lang = state.lang === "ja" ? "en" : "ja";
+  save(); applyLang(); sfxClick();
+});
+
+// ---------- Web Audio ----------
+var AC = null, master = null;
+function audio(){
+  if (!AC){
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    AC = new Ctx();
+    master = AC.createGain(); master.gain.value = 0.9;
+    master.connect(AC.destination);
+  }
+  if (AC.state === "suspended") AC.resume();
+  return AC;
+}
+function noiseBuffer(){
+  if (noiseBuffer.buf) return noiseBuffer.buf;
+  var len = AC.sampleRate * 0.5, buf = AC.createBuffer(1, len, AC.sampleRate);
+  var d = buf.getChannelData(0);
+  for (var i=0;i<len;i++) d[i] = Math.random()*2 - 1;
+  noiseBuffer.buf = buf; return buf;
+}
+// 太鼓「ドン」: 低い膜の振動
+function taikoDon(at, vol){
+  var o = AC.createOscillator(), g = AC.createGain();
+  o.type = "sine";
+  o.frequency.setValueAtTime(190, at);
+  o.frequency.exponentialRampToValueAtTime(58, at + 0.22);
+  g.gain.setValueAtTime(vol, at);
+  g.gain.exponentialRampToValueAtTime(0.001, at + 0.3);
+  o.connect(g); g.connect(master); o.start(at); o.stop(at + 0.32);
+  var n = AC.createBufferSource(); n.buffer = noiseBuffer();
+  var nf = AC.createBiquadFilter(); nf.type = "lowpass"; nf.frequency.value = 900;
+  var ng = AC.createGain();
+  ng.gain.setValueAtTime(vol * 0.35, at);
+  ng.gain.exponentialRampToValueAtTime(0.001, at + 0.07);
+  n.connect(nf); nf.connect(ng); ng.connect(master); n.start(at); n.stop(at + 0.09);
+}
+// 太鼓の縁「カッ」
+function taikoKa(at, vol){
+  var n = AC.createBufferSource(); n.buffer = noiseBuffer();
+  var f = AC.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 2600; f.Q.value = 1.1;
+  var g = AC.createGain();
+  g.gain.setValueAtTime(vol, at);
+  g.gain.exponentialRampToValueAtTime(0.001, at + 0.06);
+  n.connect(f); f.connect(g); g.connect(master); n.start(at); n.stop(at + 0.08);
+}
+// 篠笛風: ビブラート付きサイン＋倍音
+function flute(at, freq, dur, vol){
+  var o = AC.createOscillator(), g = AC.createGain();
+  o.type = "sine"; o.frequency.value = freq;
+  var vib = AC.createOscillator(), vg = AC.createGain();
+  vib.frequency.value = 5.4; vg.gain.value = freq * 0.006;
+  vib.connect(vg); vg.connect(o.frequency);
+  var o2 = AC.createOscillator(), g2 = AC.createGain();
+  o2.type = "triangle"; o2.frequency.value = freq * 2; g2.gain.value = 0.18;
+  g.gain.setValueAtTime(0, at);
+  g.gain.linearRampToValueAtTime(vol, at + 0.04);
+  g.gain.setValueAtTime(vol, at + Math.max(0.04, dur - 0.06));
+  g.gain.linearRampToValueAtTime(0, at + dur);
+  o.connect(g); o2.connect(g2); g2.connect(g); g.connect(master);
+  o.start(at); o2.start(at); vib.start(at);
+  o.stop(at + dur + 0.02); o2.stop(at + dur + 0.02); vib.stop(at + dur + 0.02);
+}
+// 効果音
+function sfxClick(){ if (!audio()) return; taikoKa(AC.currentTime, 0.25); }
+function sfxHit(judge){
+  if (!AC) return;
+  var now = AC.currentTime;
+  if (judge === "perfect"){ taikoDon(now, 0.55); flute(now, 1318.5, 0.14, 0.10); }
+  else if (judge === "great") taikoDon(now, 0.42);
+  else if (judge === "good") taikoKa(now, 0.3);
+  else { // miss: しょんぼり
+    var o = AC.createOscillator(), g = AC.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(150, now);
+    o.frequency.exponentialRampToValueAtTime(80, now + 0.18);
+    g.gain.setValueAtTime(0.16, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+    o.connect(g); g.connect(master); o.start(now); o.stop(now + 0.22);
+  }
+}
+function sfxUpgrade(){
+  if (!audio()) return;
+  var now = AC.currentTime;
+  [880, 1108.7, 1318.5, 1760].forEach(function(f, i){ flute(now + i*0.07, f, 0.22, 0.14); });
+  taikoDon(now, 0.4);
+}
+function sfxFanfare(){
+  if (!audio()) return;
+  var now = AC.currentTime;
+  [659.3, 880, 1108.7, 1318.5, 1760].forEach(function(f, i){ flute(now + i*0.11, f, 0.4, 0.16); });
+  for (var i=0;i<4;i++) taikoDon(now + i*0.22, 0.5);
+  taikoDon(now + 0.95, 0.7); taikoKa(now + 0.95, 0.3);
+}
+
+// ---------- 曲（祭り囃子ループ生成） ----------
+// ヨナ抜き音階の笛メロディ（32拍で1周、周回ごとに少し変化）
+var MELODY = [
+  880,0,1108.7,880, 1318.5,0,1108.7,880,
+  987.8,0,880,659.3, 880,0,0,0,
+  880,0,1108.7,1318.5, 1760,0,1318.5,1108.7,
+  1318.5,1108.7,880,987.8, 880,0,0,0
+];
+var songStartAt = 0;     // AudioContext 時刻での曲開始
+var nextBeatToSchedule = 0;
+function scheduleMusic(now){
+  if (!AC || mode !== "playing") return;
+  var ahead = now + 0.18;
+  while (true){
+    var beatIdx = nextBeatToSchedule;
+    var beatTime = songStartAt + beatIdx * BEAT;
+    if (beatTime > ahead) break;
+    if (beatTime >= songStartAt && beatIdx * BEAT < SONG_LEN){
+      var bar = Math.floor(beatIdx / 4), inBar = beatIdx % 4;
+      var climax = beatIdx * BEAT > 40;
+      // 太鼓パターン: ドン ドン カッ ドン（終盤は裏拍も）
+      if (inBar === 0) taikoDon(beatTime, 0.62);
+      else if (inBar === 1) taikoDon(beatTime, 0.4);
+      else if (inBar === 2) taikoKa(beatTime, 0.34);
+      else taikoDon(beatTime, 0.48);
+      if (climax && inBar % 2 === 1) taikoKa(beatTime + BEAT/2, 0.22);
+      if (bar % 8 === 7 && inBar === 3){ // 決めフレーズ
+        taikoKa(beatTime + BEAT*0.25, 0.26);
+        taikoKa(beatTime + BEAT*0.5, 0.26);
+        taikoDon(beatTime + BEAT*0.75, 0.55);
+      }
+      // 笛メロディ（2拍目から）
+      var m = MELODY[beatIdx % 32];
+      if (m > 0 && beatIdx >= 4){
+        var lift = (Math.floor(beatIdx / 32) % 2 === 1) ? 1.0 : 1.0;
+        flute(beatTime, m * lift, BEAT * 0.92, 0.13);
+      }
+      // 鉦（かね）風の金属音を拍頭に
+      if (inBar === 0){
+        var o = AC.createOscillator(), g = AC.createGain();
+        o.type = "square"; o.frequency.value = 2637;
+        g.gain.setValueAtTime(0.028, beatTime);
+        g.gain.exponentialRampToValueAtTime(0.001, beatTime + 0.16);
+        o.connect(g); g.connect(master); o.start(beatTime); o.stop(beatTime + 0.18);
+      }
+    }
+    nextBeatToSchedule++;
+    if (beatIdx * BEAT > SONG_LEN + 2) break;
+  }
+}
+
+// ---------- 譜面生成 ----------
+function makeChart(){
+  var notes = [];
+  var dens = densityMult();
+  var lastLane = -1, sameRun = 0;
+  function pickLane(){
+    var lane;
+    do { lane = Math.floor(Math.random() * LANES); }
+    while (lane === lastLane && sameRun >= 2);
+    if (lane === lastLane) sameRun++; else { lastLane = lane; sameRun = 1; }
+    return lane;
+  }
+  var totalBeats = Math.floor(SONG_LEN / BEAT);
+  for (var b = 4; b < totalBeats - 2; b++){
+    var sec = b * BEAT;
+    var section = sec < 14 ? 0.72 : sec < 40 ? 0.92 : 1.05;  // 序盤→中盤→終盤
+    var pBeat = Math.min(0.98, 0.78 * section * Math.min(dens, 1.6));
+    if (Math.random() < pBeat){
+      notes.push({ time: sec, lane: pickLane(), hit: false, missed: false, judge: null });
+      // 高密度では同時押しが混ざる
+      if (state.ups[2] >= 3 && Math.random() < 0.05 + state.ups[2] * 0.008){
+        var l2 = (notes[notes.length-1].lane + 1 + Math.floor(Math.random()*2)) % LANES;
+        notes.push({ time: sec, lane: l2, hit: false, missed: false, judge: null });
+      }
+    }
+    // 裏拍（8分）
+    var pHalf = Math.min(0.85, (0.16 + (dens - 1) * 0.55) * section);
+    if (Math.random() < pHalf){
+      notes.push({ time: sec + BEAT/2, lane: pickLane(), hit: false, missed: false, judge: null });
+    }
+    // さらに高密度では16分の飾り
+    if (state.ups[2] >= 6 && sec >= 40 && Math.random() < 0.10 + state.ups[2] * 0.01){
+      notes.push({ time: sec + BEAT*0.75, lane: pickLane(), hit: false, missed: false, judge: null });
+    }
+  }
+  notes.sort(function(a, b){ return a.time - b.time; });
+  return notes;
+}
+
+// ---------- ゲーム進行 ----------
+var mode = "home";   // home | playing | paused | result
+var chart = [];
+var combo = 0, maxCombo = 0, score = 0, earned = 0;
+var counts = { perfect:0, great:0, good:0, miss:0 };
+var particles = [], popups = [], laneFlash = [0,0,0], rings = [];
+var judgePop = null;   // {text,color,at}
+var shake = 0;
+var confettiUntil = 0;
+
+function comboMult(){
+  return 1 + Math.floor(combo / 10) * 0.12 * comboGrowth();
+}
+function startGame(){
+  if (!audio()){ toast("Audio not supported"); return; }
+  chart = makeChart();
+  combo = 0; maxCombo = 0; score = 0; earned = 0;
+  counts = { perfect:0, great:0, good:0, miss:0 };
+  particles = []; popups = []; rings = []; judgePop = null;
+  songStartAt = AC.currentTime + 0.35;
+  nextBeatToSchedule = 0;
+  mode = "playing";
+  $("homeOverlay").style.display = "none";
+  $("resultOverlay").style.display = "none";
+  $("pauseOverlay").style.display = "none";
+  $("progressWrap").style.display = "block";
+  $("pauseBtn").style.display = "block";
+  $("upgradePanel").style.opacity = "0.45";
+  $("upgradePanel").style.pointerEvents = "none";
+  $("rewardBtn").style.opacity = "0.45";
+  $("rewardBtn").style.pointerEvents = "none";
+}
+function songNow(){ return AC ? AC.currentTime - songStartAt : 0; }
+
+function finishGame(){
+  mode = "result";
+  state.plays++;
+  var total = counts.perfect + counts.great + counts.good + counts.miss;
+  var acc = total ? (counts.perfect + counts.great*0.7 + counts.good*0.4) / total : 0;
+  var rank = acc >= 0.93 ? "S" : acc >= 0.82 ? "A" : acc >= 0.68 ? "B" : acc >= 0.5 ? "C" : "D";
+  if (score > state.best) state.best = Math.floor(score);
+  save(); refreshHeader(); renderUpgrades(); applyLangBest();
+  $("rankText").textContent = rank;
+  $("finalScore").textContent = fmt(score);
+  var L = t();
+  $("statGrid").innerHTML =
+    '<span class="jPerfect">Perfect</span><b>' + counts.perfect + '</b>' +
+    '<span class="jGreat">Great</span><b>' + counts.great + '</b>' +
+    '<span class="jGood">Good</span><b>' + counts.good + '</b>' +
+    '<span class="jMiss">Miss</span><b>' + counts.miss + '</b>' +
+    '<span>' + L.maxCombo + '</span><b>' + maxCombo + '</b>' +
+    '<span>' + L.accuracy + '</span><b>' + Math.round(acc*100) + '%</b>';
+  $("earnLine").textContent = "🪙 " + L.earned + " +" + fmt(earned);
+  $("progressWrap").style.display = "none";
+  $("pauseBtn").style.display = "none";
+  $("resultOverlay").style.display = "flex";
+  $("upgradePanel").style.opacity = "1";
+  $("upgradePanel").style.pointerEvents = "auto";
+  $("rewardBtn").style.opacity = "1";
+  $("rewardBtn").style.pointerEvents = "auto";
+  confettiUntil = performance.now() + 2600;
+  sfxFanfare();
+}
+function applyLangBest(){
+  $("bestLine").textContent = state.best > 0 ? t().best(fmt(state.best)) : "";
+}
+function goHome(){
+  mode = "home";
+  $("homeOverlay").style.display = "flex";
+  $("resultOverlay").style.display = "none";
+  $("pauseOverlay").style.display = "none";
+  $("progressWrap").style.display = "none";
+  $("pauseBtn").style.display = "none";
+  $("upgradePanel").style.opacity = "1";
+  $("upgradePanel").style.pointerEvents = "auto";
+  $("rewardBtn").style.opacity = "1";
+  $("rewardBtn").style.pointerEvents = "auto";
+  applyLangBest();
+}
+
+// ---------- 判定 ----------
+function judgeHit(lane){
+  if (mode !== "playing") return;
+  var now = songNow();
+  laneFlash[lane] = 1;
+  var gw = goodWindow() / 1000;
+  var best = null, bestDiff = 1e9;
+  for (var i=0;i<chart.length;i++){
+    var n = chart[i];
+    if (n.hit || n.missed || n.lane !== lane) continue;
+    var d = Math.abs(n.time - now);
+    if (d < bestDiff){ bestDiff = d; best = n; }
+    if (n.time - now > gw) break;
+  }
+  if (!best || bestDiff > gw){
+    taikoKa(AC.currentTime, 0.16);   // 空打ちは小さく
+    return;
+  }
+  best.hit = true;
+  var ms = bestDiff * 1000;
+  var judge, baseScore, baseCoin, color;
+  if (ms <= perfectWindow()){ judge = "perfect"; baseScore = 1000; baseCoin = 3; color = "#ffb703"; }
+  else if (ms <= greatWindow()){ judge = "great"; baseScore = 600; baseCoin = 2; color = "#2e9e5b"; }
+  else { judge = "good"; baseScore = 300; baseCoin = 1; color = "#2f7fd0"; }
+  best.judge = judge;
+  counts[judge]++;
+  combo++; if (combo > maxCombo) maxCombo = combo;
+  var cm = comboMult();
+  var perfectBonus = judge === "perfect" ? 1 + (scoreMult() - 1) * 0.5 : 1;
+  score += baseScore * cm * scoreMult();
+  var gain = baseCoin * cm * coinMult() * perfectBonus * (buffActive() ? 2 : 1);
+  earned += gain;
+  state.coins += gain;
+  judgePop = { text: judge.toUpperCase(), color: color, at: performance.now(), combo: combo };
+  rings.push({ x: LANE_X[lane], y: LINE_Y, r: 30, alpha: 0.85, color: color });
+  burst(LANE_X[lane], LINE_Y, judge === "perfect" ? 22 : 12,
+        [color, "#ffffff", LANE_COLORS[lane], "#ffd93d"]);
+  if (combo > 0 && combo % 25 === 0){
+    popups.push({ x: W/2, y: 300, text: combo + " " + t().combo + "!", color: "#ff6b6b", at: performance.now(), big: true });
+    shake = Math.max(shake, 4);
+  }
+  sfxHit(judge);
+  refreshHeader();
+}
+function judgeSpace(){
+  if (mode !== "playing") return;
+  var now = songNow(), gw = goodWindow() / 1000;
+  var best = null, bestDiff = 1e9;
+  for (var i=0;i<chart.length;i++){
+    var n = chart[i];
+    if (n.hit || n.missed) continue;
+    var d = Math.abs(n.time - now);
+    if (d < bestDiff){ bestDiff = d; best = n; }
+    if (n.time - now > gw) break;
+  }
+  judgeHit(best && bestDiff <= gw ? best.lane : 1);
+}
+
+// ---------- エフェクト ----------
+function burst(x, y, count, colors){
+  for (var i=0;i<count;i++){
+    var a = Math.random() * Math.PI * 2, sp = 1.2 + Math.random() * 3.6;
+    particles.push({
+      x:x, y:y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp - 1.6,
+      r:2.5 + Math.random()*4, life:1, decay:0.016 + Math.random()*0.02,
+      color:colors[Math.floor(Math.random()*colors.length)],
+      shape: Math.random() < 0.4 ? "rect" : "circle",
+      rot: Math.random()*Math.PI
+    });
+  }
+  if (particles.length > 420) particles.splice(0, particles.length - 420);
+}
+function confetti(){
+  var colors = ["#ff6b6b","#ffd93d","#6bcb77","#4d96ff","#ff9f43","#f473b9"];
+  for (var i=0;i<6;i++){
+    particles.push({
+      x: Math.random()*W, y: -12, vx:(Math.random()-0.5)*1.4, vy:1.6 + Math.random()*2.2,
+      r:3.5 + Math.random()*4, life:1, decay:0.004,
+      color:colors[Math.floor(Math.random()*colors.length)],
+      shape:"rect", rot:Math.random()*Math.PI, confetti:true
+    });
+  }
+}
+
+// ---------- 描画 ----------
+function roundRect(x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.arcTo(x+w, y, x+w, y+h, r); ctx.arcTo(x+w, y+h, x, y+h, r);
+  ctx.arcTo(x, y+h, x, y, r); ctx.arcTo(x, y, x+w, y, r);
+  ctx.closePath();
+}
+function drawBackground(nowMs){
+  // 夕焼け空
+  var sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, "#3a2a7a"); sky.addColorStop(0.42, "#7b5ea7");
+  sky.addColorStop(0.72, "#ff9a8b"); sky.addColorStop(1, "#ffd9a0");
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  // 星
+  ctx.fillStyle = "rgba(255,255,255,.8)";
+  for (var i=0;i<26;i++){
+    var sx = (i * 67) % W, sy = (i * 41) % 190;
+    ctx.globalAlpha = 0.35 + 0.4 * Math.abs(Math.sin(nowMs/900 + i));
+    ctx.fillRect(sx, sy, 2.4, 2.4);
+  }
+  ctx.globalAlpha = 1;
+  // 夕日
+  ctx.fillStyle = "#ffdf8e";
+  ctx.beginPath(); ctx.arc(W/2, 300, 62, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = "rgba(255,180,90,.5)";
+  ctx.beginPath(); ctx.arc(W/2, 300, 80, 0, Math.PI*2); ctx.fill();
+  // 山のシルエット
+  ctx.fillStyle = "#4a3577";
+  ctx.beginPath();
+  ctx.moveTo(0, 420); ctx.lineTo(80, 330); ctx.lineTo(150, 400);
+  ctx.lineTo(240, 320); ctx.lineTo(330, 405); ctx.lineTo(420, 345);
+  ctx.lineTo(420, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+  // 地面
+  ctx.fillStyle = "#5b3a6e"; ctx.fillRect(0, 566, W, H - 566);
+  ctx.fillStyle = "#6d4782"; ctx.fillRect(0, 566, W, 8);
+  // 屋台（左右）
+  drawStall(2, 452, "#e83e2b"); drawStall(W - 74, 452, "#2f7fd0");
+  // 提灯の列
+  drawLanterns(nowMs, 34, 0);
+  drawLanterns(nowMs, 78, 2.1);
+}
+function drawStall(x, y, color){
+  ctx.fillStyle = "#7a4a2b"; ctx.fillRect(x+6, y+34, 60, 80);
+  ctx.fillStyle = "#fff3d6"; ctx.fillRect(x+12, y+52, 48, 34);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x-2, y+38); ctx.lineTo(x+36, y+6); ctx.lineTo(x+74, y+38); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,.85)";
+  for (var i=0;i<4;i++) ctx.fillRect(x+4+i*18, y+30, 9, 8);
+  ctx.fillStyle = "#ffd93d";
+  ctx.beginPath(); ctx.arc(x+36, y+46, 7, 0, Math.PI*2); ctx.fill();
+}
+function drawLanterns(nowMs, baseY, phase){
+  var colors = ["#ff6b6b","#ffd93d","#ff9f43","#f473b9","#6bcb77"];
+  ctx.strokeStyle = "rgba(40,20,60,.65)"; ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (var x=0;x<=W;x+=14){
+    var y = baseY + Math.sin(x/W*Math.PI) * 22;
+    if (x===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+  for (var i=0;i<7;i++){
+    var lx = 32 + i * 60;
+    var ly = baseY + Math.sin(lx/W*Math.PI) * 22 + 16 + Math.sin(nowMs/700 + i + phase) * 2.5;
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.beginPath(); ctx.ellipse(lx, ly, 13, 16, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.55)";
+    ctx.beginPath(); ctx.ellipse(lx-4, ly-5, 4, 7, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#5b3a1a"; ctx.fillRect(lx-5, ly-19, 10, 4); ctx.fillRect(lx-5, ly+15, 10, 4);
+  }
+}
+function drawLanes(){
+  for (var i=0;i<LANES;i++){
+    var x = LANE_X[i] - 46;
+    ctx.fillStyle = laneFlash[i] > 0
+      ? "rgba(255,255,255," + (0.16 + laneFlash[i]*0.30) + ")"
+      : "rgba(43,16,85,.30)";
+    roundRect(x, 96, 92, 500, 18); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 2;
+    roundRect(x, 96, 92, 500, 18); ctx.stroke();
+  }
+  // 判定ライン：静かな単色・固定（発光／脈動なし）
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(48, LINE_Y - 2, W - 96, 4);
+  // 的（太鼓の面）
+  for (var j=0;j<LANES;j++){
+    ctx.fillStyle = "#fff8ec";
+    ctx.beginPath(); ctx.arc(LANE_X[j], LINE_Y, 33, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = LANE_COLORS[j]; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.arc(LANE_X[j], LINE_Y, 33, 0, Math.PI*2); ctx.stroke();
+    ctx.fillStyle = LANE_COLORS[j];
+    ctx.beginPath(); ctx.arc(LANE_X[j], LINE_Y, 9, 0, Math.PI*2); ctx.fill();
+  }
+}
+function drawNote(n, y){
+  var x = LANE_X[n.lane], color = LANE_COLORS[n.lane];
+  // 影
+  ctx.fillStyle = "rgba(40,16,60,.28)";
+  ctx.beginPath(); ctx.arc(x+3, y+5, 31, 0, Math.PI*2); ctx.fill();
+  // 太鼓の胴
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.arc(x, y, 32, 0, Math.PI*2); ctx.fill();
+  // 面
+  ctx.fillStyle = "#fff8ec";
+  ctx.beginPath(); ctx.arc(x, y, 24, 0, Math.PI*2); ctx.fill();
+  // 鋲
+  ctx.fillStyle = "#8a5a2b";
+  for (var i=0;i<8;i++){
+    var a = i / 8 * Math.PI * 2;
+    ctx.beginPath(); ctx.arc(x + Math.cos(a)*28, y + Math.sin(a)*28, 2.6, 0, Math.PI*2); ctx.fill();
+  }
+  // 中央マーク
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,.75)";
+  ctx.beginPath(); ctx.arc(x-8, y-10, 6, 0, Math.PI*2); ctx.fill();
+}
+function drawHomeDeco(nowMs){
+  // ふわふわ浮かぶ音符たち
+  var notes = ["♪","♫","♩","♪","♬"];
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  for (var i=0;i<5;i++){
+    var x = 56 + i * 78;
+    var y = 210 + Math.sin(nowMs/650 + i*1.4) * 16;
+    ctx.font = "900 " + (34 + (i%3)*8) + "px sans-serif";
+    ctx.fillStyle = LANE_COLORS[i % 3];
+    ctx.globalAlpha = 0.92;
+    ctx.fillText(notes[i], x, y);
+  }
+  ctx.globalAlpha = 1;
+  // 大太鼓
+  var cx = W/2, cy = 392, r = 74;
+  ctx.fillStyle = "#a8321f";
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = "#fff8ec";
+  ctx.beginPath(); ctx.arc(cx, cy, r-13, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = "#7a2413"; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(cx, cy, r-13, 0, Math.PI*2); ctx.stroke();
+  ctx.fillStyle = "#33241a";
+  for (var k=0;k<12;k++){
+    var a = k/12*Math.PI*2;
+    ctx.beginPath(); ctx.arc(cx+Math.cos(a)*(r-6), cy+Math.sin(a)*(r-6), 3.4, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.fillStyle = "#e83e2b";
+  ctx.font = "900 44px sans-serif";
+  ctx.fillText("祭", cx, cy+2);
+  // バチ
+  var sway = Math.sin(nowMs/380) * 0.16;
+  drawStick(cx-58, cy-66, -0.7 + sway);
+  drawStick(cx+58, cy-66, 0.7 - sway);
+}
+function drawStick(x, y, ang){
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+  ctx.fillStyle = "#e8c188";
+  roundRect(-5, -58, 10, 66, 5); ctx.fill();
+  ctx.fillStyle = "#c99a5b";
+  ctx.beginPath(); ctx.arc(0, -58, 8, 0, Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+
+function draw(nowMs){
+  ctx.save();
+  if (shake > 0.2){
+    ctx.translate((Math.random()-0.5)*shake, (Math.random()-0.5)*shake);
+    shake *= 0.82;
+  } else shake = 0;
+  drawBackground(nowMs);
+
+  if (mode === "home"){
+    drawHomeDeco(nowMs);
+  } else {
+    drawLanes();
+    var now = songNow();
+    // 音符
+    for (var i=0;i<chart.length;i++){
+      var n = chart[i];
+      if (n.hit) continue;
+      var dt = n.time - now;
+      if (dt > FALL_TIME) break;
+      var y = LINE_Y - (dt / FALL_TIME) * (LINE_Y - SPAWN_Y);
+      if (y > H + 40) continue;
+      if (n.missed) ctx.globalAlpha = Math.max(0, 0.45 - (now - n.time));
+      drawNote(n, y);
+      ctx.globalAlpha = 1;
+    }
+    // ヒットリング
+    rings = rings.filter(function(r){ return r.alpha > 0.02; });
+    rings.forEach(function(r){
+      r.r += 2.6; r.alpha *= 0.86;
+      ctx.strokeStyle = r.color; ctx.globalAlpha = r.alpha; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI*2); ctx.stroke();
+      ctx.globalAlpha = 1;
+    });
+    // スコア・コンボ表示
+    if (mode === "playing" || mode === "paused"){
+      ctx.textAlign = "left"; ctx.textBaseline = "top";
+      ctx.font = "900 25px sans-serif";
+      ctx.fillStyle = "#ffffff";
+      ctx.shadowColor = "rgba(40,16,60,.7)"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 2;
+      ctx.fillText(fmt(score), 16, 30);
+      ctx.font = "800 14px sans-serif"; ctx.fillStyle = "#ffe9a8";
+      ctx.fillText("🪙 +" + fmt(earned) + (buffActive() ? "  ⚡×2" : ""), 16, 60);
+      ctx.shadowOffsetY = 0;
+      if (combo >= 2){
+        ctx.textAlign = "center";
+        ctx.font = "900 40px sans-serif"; ctx.fillStyle = "#ffffff";
+        ctx.shadowColor = "rgba(160,40,10,.8)"; ctx.shadowOffsetY = 3;
+        ctx.fillText(combo, W/2, 128);
+        ctx.font = "900 15px sans-serif"; ctx.fillStyle = "#ffd93d";
+        ctx.fillText(t().combo + "  ×" + comboMult().toFixed(2), W/2, 172);
+        ctx.shadowOffsetY = 0;
+      }
+      // 判定ポップ
+      if (judgePop){
+        var age = (nowMs - judgePop.at) / 1000;
+        if (age < 0.55){
+          var scale = age < 0.1 ? 0.6 + age/0.1*0.55 : 1.15 - Math.min(0.15, (age-0.1)*0.4);
+          ctx.save();
+          ctx.translate(W/2, 248); ctx.scale(scale, scale);
+          ctx.globalAlpha = age > 0.38 ? 1 - (age-0.38)/0.17 : 1;
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.font = "900 37px sans-serif";
+          ctx.lineWidth = 7; ctx.strokeStyle = "rgba(255,255,255,.92)";
+          ctx.strokeText(judgePop.text, 0, 0);
+          ctx.fillStyle = judgePop.color;
+          ctx.fillText(judgePop.text, 0, 0);
+          ctx.restore(); ctx.globalAlpha = 1;
+        }
+      }
+      // カウントイン
+      if (now < 0.1 && mode === "playing"){
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.font = "900 30px sans-serif"; ctx.fillStyle = "#ffffff";
+        ctx.fillText(state.lang === "ja" ? "よーい…" : "Ready…", W/2, 330);
+      }
+    }
+  }
+
+  // ポップアップ文字
+  popups = popups.filter(function(p){ return nowMs - p.at < 1100; });
+  popups.forEach(function(p){
+    var age = (nowMs - p.at) / 1000;
+    ctx.globalAlpha = age > 0.7 ? 1 - (age-0.7)/0.4 : 1;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "900 " + (p.big ? 34 : 22) + "px sans-serif";
+    ctx.lineWidth = 6; ctx.strokeStyle = "rgba(255,255,255,.9)";
+    var y = p.y - age * 46;
+    ctx.strokeText(p.text, p.x, y);
+    ctx.fillStyle = p.color; ctx.fillText(p.text, p.x, y);
+    ctx.globalAlpha = 1;
+  });
+
+  // パーティクル
+  particles = particles.filter(function(p){ return p.life > 0 && p.y < H + 30; });
+  particles.forEach(function(p){
+    p.x += p.vx; p.y += p.vy;
+    p.vy += p.confetti ? 0.012 : 0.11;
+    if (p.confetti){ p.x += Math.sin(nowMs/160 + p.rot*7) * 0.9; p.rot += 0.09; }
+    p.life -= p.decay;
+    ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+    ctx.fillStyle = p.color;
+    if (p.shape === "rect"){
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.fillRect(-p.r, -p.r*0.6, p.r*2, p.r*1.2);
+      ctx.restore();
+    } else {
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  });
+  ctx.restore();
+}
+
+// ---------- メインループ ----------
+function frame(nowMs){
+  requestAnimationFrame(frame);
+  for (var i=0;i<LANES;i++) if (laneFlash[i] > 0) laneFlash[i] = Math.max(0, laneFlash[i] - 0.07);
+  if (mode === "playing" && AC){
+    scheduleMusic(AC.currentTime);
+    var now = songNow();
+    // Miss 判定
+    var gw = goodWindow() / 1000;
+    for (var j=0;j<chart.length;j++){
+      var n = chart[j];
+      if (n.time - now > 0) break;
+      if (!n.hit && !n.missed && now - n.time > gw){
+        n.missed = true; counts.miss++;
+        if (combo >= 10) popups.push({ x: W/2, y: 300, text: "MISS…", color: "#9a8f85", at: nowMs });
+        combo = 0;
+        judgePop = { text: "MISS", color: "#9a8f85", at: nowMs, combo: 0 };
+        sfxHit("miss");
+      }
+    }
+    $("progressBar").style.width = Math.min(100, Math.max(0, now / SONG_LEN * 100)) + "%";
+    if (now >= SONG_LEN + 0.6){
+      save();
+      finishGame();
+    }
+  }
+  if (mode === "result" && nowMs < confettiUntil) confetti();
+  draw(nowMs);
+}
+requestAnimationFrame(frame);
+
+// ---------- 入力 ----------
+function laneFromEvent(e){
+  var rect = canvas.getBoundingClientRect();
+  var x = (e.clientX - rect.left) / rect.width * W;
+  var lane = Math.floor((x - 48) / ((W - 96) / LANES));
+  return Math.max(0, Math.min(LANES - 1, lane));
+}
+canvas.addEventListener("pointerdown", function(e){
+  e.preventDefault();
+  if (mode === "playing") judgeHit(laneFromEvent(e));
+});
+document.addEventListener("keydown", function(e){
+  if (e.repeat) return;
+  if (e.code === "Space"){
+    e.preventDefault();
+    if (mode === "playing") judgeSpace();
+    else if (mode === "home") startGame();
+    else if (mode === "result") startGame();
+  } else if (mode === "playing"){
+    var map = { KeyA:0, KeyS:1, KeyD:2, ArrowLeft:0, ArrowDown:1, ArrowRight:2 };
+    if (e.code in map){ e.preventDefault(); judgeHit(map[e.code]); }
+  }
+});
+
+// ---------- ボタン ----------
+$("startBtn").addEventListener("click", startGame);
+$("retryBtn").addEventListener("click", startGame);
+$("homeBtn").addEventListener("click", function(){ sfxClick(); goHome(); });
+$("pauseBtn").addEventListener("click", function(){
+  if (mode !== "playing") return;
+  mode = "paused";
+  if (AC) AC.suspend();
+  $("pauseOverlay").style.display = "flex";
+});
+$("resumeBtn").addEventListener("click", function(){
+  $("pauseOverlay").style.display = "none";
+  mode = "playing";
+  if (AC) AC.resume();
+});
+$("quitBtn").addEventListener("click", function(){
+  if (AC) AC.resume();
+  save();
+  goHome();
+});
+document.addEventListener("visibilitychange", function(){
+  if (document.hidden && mode === "playing") $("pauseBtn").click();
+});
+
+// ---------- リワード広告（ダミー） ----------
+var adTimer = null;
+$("rewardBtn").addEventListener("click", function(){
+  if (buffActive()) return;
+  audio(); sfxClick();
+  var modal = $("adModal");
+  modal.style.display = "flex";
+  var started = Date.now(), dur = 3000;
+  clearInterval(adTimer);
+  adTimer = setInterval(function(){
+    var p = Math.min(1, (Date.now() - started) / dur);
+    $("adBar").style.width = (p * 100) + "%";
+    $("adCount").textContent = Math.ceil((1 - p) * 3) || "✓";
+    if (p >= 1){
+      clearInterval(adTimer);
+      modal.style.display = "none";
+      state.buffUntil = Date.now() + 5 * 60 * 1000;
+      wasBuff = true;
+      save(); refreshBuffUI();
+      toast(t().buffOn);
+      sfxUpgrade();
+      burst(W/2, 180, 34, ["#ffd93d","#ffb703","#ff6b6b","#ffffff"]);
+    }
+  }, 50);
+});
+
+// ---------- 初期化 ----------
+refreshHeader();
+refreshBuffUI();
+applyLang();
+</script>
+</body>
+</html>

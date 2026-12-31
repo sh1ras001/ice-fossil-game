@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>惑星採掘 Planet Mining</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{font-family:"Hiragino Maru Gothic ProN","Yu Gothic UI",system-ui,sans-serif;background:linear-gradient(180deg,#1b2a6b 0%,#3a4fb8 34%,#7ec8f7 72%,#cdeffd 100%);color:#26315e;min-height:100dvh;overflow-x:hidden}
+#app{max-width:520px;margin:0 auto;padding:10px 12px 28px}
+header{display:flex;align-items:center;gap:8px}
+h1{font-size:26px;margin:4px 0;color:#fff;text-shadow:0 3px 0 #2b3a8f,0 5px 12px rgba(0,0,0,.25);letter-spacing:.04em;flex:1}
+h1 small{display:block;font-size:11px;letter-spacing:.28em;color:#ffe98a;text-shadow:none}
+.pill{border:3px solid #26315e;background:#fff;border-radius:999px;padding:6px 12px;font-weight:900;cursor:pointer;box-shadow:0 3px 0 #26315e;font-size:14px;color:#26315e}
+.pill:active{transform:translateY(2px);box-shadow:0 1px 0 #26315e}
+#buffChip{display:none;margin-top:8px;background:linear-gradient(90deg,#ffcf3f,#ff9d3f);border:3px solid #26315e;border-radius:999px;padding:6px 14px;font-weight:900;text-align:center;box-shadow:0 3px 0 #26315e;animation:pulse 1s infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.02)}}
+#stats{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:8px;margin:10px 0}
+.stat{background:rgba(255,255,255,.94);border:3px solid #26315e;border-radius:16px;padding:7px 10px;box-shadow:0 4px 0 #26315e;text-align:center}
+.stat .lab{font-size:11px;font-weight:900;color:#6a74a8}
+.stat .val{font-size:21px;font-weight:900;line-height:1.15;white-space:nowrap}
+#coinVal{color:#e08a00}
+#stageWrap{position:relative;border:4px solid #26315e;border-radius:24px;overflow:hidden;box-shadow:0 6px 0 #26315e;background:#16225c}
+canvas{display:block;width:100%;height:auto;touch-action:manipulation;cursor:pointer}
+#banner{position:absolute;left:50%;top:12px;transform:translateX(-50%) scale(.7);background:linear-gradient(180deg,#fff7c9,#ffd93f);border:3px solid #26315e;border-radius:999px;padding:7px 18px;font-weight:900;font-size:16px;opacity:0;pointer-events:none;white-space:nowrap;box-shadow:0 4px 0 #26315e;z-index:5;max-width:94%}
+#banner.show{animation:bannerPop 2.2s ease forwards}
+@keyframes bannerPop{0%{opacity:0;transform:translateX(-50%) scale(.6)}12%{opacity:1;transform:translateX(-50%) scale(1.08)}20%{transform:translateX(-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-14px) scale(1)}}
+.floatTxt{position:absolute;font-weight:900;pointer-events:none;z-index:6;text-shadow:0 2px 0 #26315e;color:#ffe14d;animation:floatUp 1s ease-out forwards;white-space:nowrap}
+@keyframes floatUp{to{transform:translateY(-74px) scale(1.15);opacity:0}}
+#hint{text-align:center;color:#fff;font-weight:900;text-shadow:0 2px 4px rgba(0,0,0,.35);margin:9px 0 4px;font-size:15px}
+#perSec{text-align:center;color:#eaf6ff;font-size:13px;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+#adBtn{display:block;width:100%;margin:12px 0 4px;padding:14px;border:3px solid #26315e;border-radius:18px;background:linear-gradient(180deg,#ff8fb2,#ff5f8f);color:#fff;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 5px 0 #26315e;text-shadow:0 2px 0 rgba(0,0,0,.2)}
+#adBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #26315e}
+h2{color:#fff;text-shadow:0 2px 0 #2b3a8f;font-size:19px;margin:18px 2px 8px}
+.upg{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:3px solid #26315e;border-radius:18px;padding:10px 12px;margin-bottom:9px;cursor:pointer;box-shadow:0 4px 0 #26315e;color:#26315e;font-family:inherit}
+.upg:active{transform:translateY(2px);box-shadow:0 2px 0 #26315e}
+.upg:disabled{opacity:.55;cursor:default}
+.upg .ico{font-size:30px;width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;background:#e8f4ff;border:3px solid #26315e;border-radius:14px}
+.upg .mid{flex:1;min-width:0}
+.upg .name{font-weight:900;font-size:16px}
+.upg .desc{font-size:12px;color:#6a74a8;font-weight:700}
+.upg .cost{font-weight:900;color:#e08a00;white-space:nowrap;font-size:15px}
+.upg .lv{background:#26315e;color:#ffe14d;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:900;white-space:nowrap}
+#oreGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ore{background:rgba(255,255,255,.95);border:3px solid #26315e;border-radius:16px;padding:9px 4px;text-align:center;box-shadow:0 3px 0 #26315e;position:relative;overflow:hidden}
+.ore.locked{opacity:.45;filter:grayscale(1)}
+.ore .gem{font-size:30px;line-height:1.1;filter:drop-shadow(0 3px 0 rgba(38,49,94,.35))}
+.ore .oname{font-weight:900;font-size:13px}
+.ore .stars{color:#f5a623;font-size:12px;letter-spacing:1px}
+.ore .ocnt{font-size:11px;font-weight:800;color:#6a74a8}
+.ore .olv{position:absolute;top:5px;right:5px;background:#ff5f8f;color:#fff;border:2px solid #26315e;border-radius:999px;font-size:10px;font-weight:900;padding:1px 6px}
+.ore.r5{background:linear-gradient(160deg,#fff3c9,#ffd1ec)}
+.ore.r4{background:linear-gradient(160deg,#e6f7ff,#d9e8ff)}
+#reportBtn{display:block;width:100%;margin-top:16px;padding:13px;border:3px solid #26315e;border-radius:18px;background:linear-gradient(180deg,#7ee08a,#3fbf5a);color:#fff;font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 5px 0 #26315e}
+.modal{position:fixed;inset:0;background:rgba(18,24,64,.72);display:none;place-items:center;z-index:50;padding:18px}
+.modal.open{display:grid}
+.card{background:linear-gradient(180deg,#fffdf2,#ffeec9);border:4px solid #26315e;border-radius:26px;box-shadow:0 8px 0 #26315e;max-width:420px;width:100%;padding:22px 20px;text-align:center;animation:cardIn .35s cubic-bezier(.2,1.6,.4,1);position:relative;overflow:hidden}
+@keyframes cardIn{from{transform:scale(.7) translateY(30px);opacity:0}}
+.card h3{margin:2px 0 8px;font-size:25px}
+.card .big{font-size:52px;line-height:1.1}
+.card p{font-weight:700;color:#4a5488;line-height:1.6}
+.card .rows{text-align:left;background:#fff;border:3px solid #26315e;border-radius:16px;padding:10px 14px;font-weight:800;line-height:1.9;margin:12px 0}
+.card .rows b{float:right;color:#e08a00}
+.card button{width:100%;padding:14px;border:3px solid #26315e;border-radius:16px;background:linear-gradient(180deg,#ffd93f,#ffb03f);font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 5px 0 #26315e;color:#26315e}
+.card button:disabled{opacity:.55}
+.confetti{position:absolute;top:-12px;width:10px;height:16px;border-radius:3px;animation:fall linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(560px) rotate(720deg);opacity:.2}}
+#adBarWrap{height:16px;border:3px solid #26315e;border-radius:999px;overflow:hidden;background:#fff;margin:14px 0}
+#adBar{height:100%;width:0;background:linear-gradient(90deg,#ff8fb2,#ffd93f)}
+footer{text-align:center;color:#dbeaff;font-size:12px;font-weight:700;margin-top:18px;text-shadow:0 1px 3px rgba(0,0,0,.35)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>🪐 <span id="titleTxt">惑星採掘</span><small>PLANET MINING</small></h1>
+    <button class="pill" id="soundBtn">🔊</button>
+    <button class="pill" id="langBtn">EN</button>
+  </header>
+  <div id="buffChip"></div>
+  <div id="stats">
+    <div class="stat"><div class="lab" id="labCoin">🪙 コイン</div><div class="val" id="coinVal">0</div></div>
+    <div class="stat"><div class="lab" id="labDepth">⛏️ 深さ</div><div class="val" id="depthVal">0m</div></div>
+    <div class="stat"><div class="lab" id="labOre">💎 鉱石</div><div class="val" id="oreVal">0</div></div>
+  </div>
+  <div id="stageWrap">
+    <canvas id="cv" width="640" height="560"></canvas>
+    <div id="banner"></div>
+  </div>
+  <div id="hint">👆 惑星をタップして掘ろう！深いほどレア鉱石！</div>
+  <div id="perSec"></div>
+  <button id="adBtn">📺 広告を見て 5分間コイン×2！</button>
+
+  <h2 id="upgTitle">🔧 強化</h2>
+  <div id="upgList"></div>
+
+  <h2 id="oreTitle">💎 鉱石コレクション</h2>
+  <div id="oreGrid"></div>
+
+  <button id="reportBtn">🏆 掘削レポートを見る</button>
+  <footer id="footTxt">スペースキーでも掘れるよ ・ データは自動セーブ</footer>
+</div>
+
+<div class="modal" id="adModal">
+  <div class="card">
+    <div class="big">📺🚀</div>
+    <h3 id="adTitle">広告再生中…</h3>
+    <p id="adDesc">銀河ドローン、好評発売中！<br>終わると5分間コイン×2！</p>
+    <div id="adBarWrap"><div id="adBar"></div></div>
+    <button id="adClaim" disabled>…</button>
+  </div>
+</div>
+
+<div class="modal" id="resultModal">
+  <div class="card" id="resultCard">
+    <div class="big" id="resEmoji">🏆</div>
+    <h3 id="resTitle">掘削レポート</h3>
+    <p id="resMsg"></p>
+    <div class="rows" id="resRows"></div>
+    <button id="resClose">つづける ⛏️</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============ i18n ============ */
+var T = {
+  ja:{title:"惑星採掘",coin:"🪙 コイン",depth:"⛏️ 深さ",ore:"💎 鉱石",
+    hint:"👆 惑星をタップして掘ろう！深いほどレア鉱石！",
+    perSec:function(a,b){return "タップ +"+a+" 🪙 ・ ドローン +"+b+" 🪙/秒";},
+    ad:"📺 広告を見て 5分間コイン×2！",
+    buff:function(s){return "🔥 コイン×2 バフ中！ 残り "+s;},
+    upg:"🔧 強化",ores:"💎 鉱石コレクション",report:"🏆 掘削レポートを見る",
+    foot:"スペースキーでも掘れるよ ・ データは自動セーブ",
+    found:function(n,st){return st+" "+n+" を発見！";},
+    lvup:function(n,lv){return "⬆️ "+n+" Lv"+lv+"！価値アップ！";},
+    crit:"💥 クリティカル！",
+    locked:"？？？",count:function(c){return "所持 "+c;},
+    adTitle:"広告再生中…",adDesc:"銀河ドローン、好評発売中！<br>終わると5分間コイン×2！",
+    adWait:function(s){return "あと "+s+" 秒…";},adClaim:"🎁 バフを受け取る！",
+    resTitle:"掘削レポート",resClose:"つづける ⛏️",
+    milestone:function(m){return "🎉 深さ "+m+"m 到達！";},
+    resMsg:"すごい掘削だ！この調子で惑星の芯を目指そう！",
+    rDepth:"⛏️ 到達深度",rCoins:"🪙 総獲得コイン",rTaps:"👆 総タップ",
+    rOres:"💎 鉱石の種類",rBest:"🌟 最高レア",rNone:"まだなし",
+    zone:function(z){return "地層："+z;},
+    zones:["表土層","岩盤層","結晶層","マグマ層","星核層","虚空層"]},
+  en:{title:"Planet Mining",coin:"🪙 Coins",depth:"⛏️ Depth",ore:"💎 Ores",
+    hint:"👆 Tap the planet to dig! Deeper = rarer ores!",
+    perSec:function(a,b){return "Tap +"+a+" 🪙 · Drones +"+b+" 🪙/sec";},
+    ad:"📺 Watch ad: Coins ×2 for 5 min!",
+    buff:function(s){return "🔥 Coins ×2 active! "+s+" left";},
+    upg:"🔧 Upgrades",ores:"💎 Ore Collection",report:"🏆 View Mining Report",
+    foot:"Space bar digs too · Auto-saved",
+    found:function(n,st){return st+" Found "+n+"!";},
+    lvup:function(n,lv){return "⬆️ "+n+" Lv"+lv+"! Value up!";},
+    crit:"💥 CRITICAL!",
+    locked:"???",count:function(c){return "Owned "+c;},
+    adTitle:"Ad playing…",adDesc:"Galaxy Drones on sale now!<br>Coins ×2 for 5 minutes after!",
+    adWait:function(s){return s+" sec left…";},adClaim:"🎁 Claim the buff!",
+    resTitle:"Mining Report",resClose:"Keep digging ⛏️",
+    milestone:function(m){return "🎉 Reached "+m+"m deep!";},
+    resMsg:"Amazing digging! Aim for the planet's core!",
+    rDepth:"⛏️ Depth reached",rCoins:"🪙 Total coins earned",rTaps:"👆 Total taps",
+    rOres:"💎 Ore types",rBest:"🌟 Rarest ore",rNone:"None yet",
+    zone:function(z){return "Layer: "+z;},
+    zones:["Topsoil","Bedrock","Crystal","Magma","Star Core","Void"]}
+};
+
+/* ============ data ============ */
+var ORES = [
+  {ja:"鉄鉱石",en:"Iron",r:1,c:"#9aa7b8",icon:"🪨",v:1},
+  {ja:"銅鉱石",en:"Copper",r:1,c:"#e08a4c",icon:"🟠",v:1.6},
+  {ja:"石炭",en:"Coal",r:1,c:"#3a3f52",icon:"⚫",v:2.2},
+  {ja:"石英",en:"Quartz",r:1,c:"#e8f2ff",icon:"🤍",v:3},
+  {ja:"銀鉱石",en:"Silver",r:2,c:"#cfd8e6",icon:"🥈",v:5},
+  {ja:"紫水晶",en:"Amethyst",r:2,c:"#a06be8",icon:"🔮",v:8},
+  {ja:"トパーズ",en:"Topaz",r:2,c:"#ffb03f",icon:"🟡",v:12},
+  {ja:"翡翠",en:"Jade",r:2,c:"#3fbf7a",icon:"🟢",v:17},
+  {ja:"金鉱石",en:"Gold",r:3,c:"#ffd93f",icon:"🥇",v:26},
+  {ja:"ルビー",en:"Ruby",r:3,c:"#ff4d6d",icon:"♦️",v:40},
+  {ja:"サファイア",en:"Sapphire",r:3,c:"#3f7aff",icon:"🔷",v:60},
+  {ja:"エメラルド",en:"Emerald",r:3,c:"#18c98a",icon:"💚",v:90},
+  {ja:"ダイヤモンド",en:"Diamond",r:4,c:"#aee9ff",icon:"💎",v:150},
+  {ja:"オパール",en:"Opal",r:4,c:"#ffc9ec",icon:"🌈",v:240},
+  {ja:"ミスリル",en:"Mithril",r:4,c:"#8fd8ff",icon:"✨",v:400},
+  {ja:"オリハルコン",en:"Orichalcum",r:5,c:"#ff9d3f",icon:"🔶",v:700},
+  {ja:"星核",en:"Star Core",r:5,c:"#ffe14d",icon:"🌟",v:1200},
+  {ja:"虚空結晶",en:"Void Crystal",r:5,c:"#7a4de8",icon:"🌌",v:2200}
+];
+var UPGS = [
+  {id:"pick",icon:"⛏️",base:10,grow:1.38,ja:"つるはし強化",en:"Pickaxe",dja:"タップのコイン +1（複利で伸びる）",den:"Tap coins +1 (compounding)"},
+  {id:"drone",icon:"🛸",base:40,grow:1.42,ja:"掘削ドローン",en:"Mining Drone",dja:"自動で掘ってコイン/秒アップ",den:"Auto-digs for coins/sec"},
+  {id:"drill",icon:"🌀",base:60,grow:1.45,ja:"深層ドリル",en:"Deep Drill",dja:"1タップで深く掘れる＋レア率UP",den:"Dig deeper per tap + rare chance"},
+  {id:"luck",icon:"🍀",base:80,grow:1.5,ja:"幸運センサー",en:"Luck Sensor",dja:"レア鉱石の出現率アップ",den:"Higher rare-ore chance"},
+  {id:"refine",icon:"🏭",base:150,grow:1.55,ja:"精錬プラント",en:"Refinery",dja:"全コイン +15%（重ねがけ複利）",den:"All coins +15% (compounding)"},
+  {id:"crit",icon:"💥",base:120,grow:1.5,ja:"爆裂チャージ",en:"Blast Charge",dja:"クリティカル率+3%（コイン×8）",den:"+3% crit chance (coins ×8)"}
+];
+
+/* ============ state ============ */
+var S = {lang:"ja",coins:0,depth:0,taps:0,totalCoins:0,oreTotal:0,
+  oreCount:{},upg:{},buffUntil:0,milestone:0,sound:true};
+UPGS.forEach(function(u){S.upg[u.id]=0;});
+var KEY="planet-mining-v1";
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function load(){try{var d=localStorage.getItem(KEY);if(d){var o=JSON.parse(d);
+  for(var k in o)S[k]=o[k];}}catch(e){}}
+load();
+function t(){return T[S.lang];}
+function fmt(n){
+  if(n<1000)return String(Math.floor(n));
+  var u=["K","M","B","T","Qa","Qi"],i=-1;
+  while(n>=1000&&i<u.length-1){n/=1000;i++;}
+  return (n>=100?n.toFixed(0):n>=10?n.toFixed(1):n.toFixed(2))+u[i];
+}
+function buffOn(){return Date.now()<S.buffUntil;}
+function buffMult(){return buffOn()?2:1;}
+function refineMult(){return Math.pow(1.15,S.upg.refine);}
+function tapPower(){return (1+S.upg.pick)*Math.pow(1.06,S.upg.pick)*refineMult()*buffMult();}
+function droneRate(){return S.upg.drone*(1+S.upg.drone*0.35)*refineMult()*buffMult();}
+function depthPerTap(){return 1+S.upg.drill*0.8;}
+function critChance(){return Math.min(0.6,S.upg.crit*0.03);}
+function oreLevel(i){return S.oreCount[i]||0;} /* count = level, duplicate levels up */
+function oreValueMult(i){var lv=oreLevel(i);return lv>0?Math.pow(1.3,lv-1):1;}
+function upgCost(u){return Math.ceil(u.base*Math.pow(u.grow,S.upg[u.id]));}
+function zoneIdx(){return Math.min(5,Math.floor(S.depth/250));}
+
+/* ============ audio ============ */
+var AC=null;
+function beep(freq,dur,type,vol,slide){
+  if(!S.sound)return;
+  try{
+    if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==="suspended")AC.resume();
+    var o=AC.createOscillator(),g=AC.createGain(),now=AC.currentTime;
+    o.type=type||"sine";o.frequency.setValueAtTime(freq,now);
+    if(slide)o.frequency.exponentialRampToValueAtTime(slide,now+dur);
+    g.gain.setValueAtTime(vol||0.12,now);
+    g.gain.exponentialRampToValueAtTime(0.001,now+dur);
+    o.connect(g);g.connect(AC.destination);o.start(now);o.stop(now+dur);
+  }catch(e){}
+}
+function sndDig(){beep(180+Math.random()*80,0.09,"triangle",0.14,90);}
+function sndOre(r){var base=440*Math.pow(1.25,r);
+  beep(base,0.14,"sine",0.14);setTimeout(function(){beep(base*1.5,0.18,"sine",0.12);},70);
+  if(r>=4)setTimeout(function(){beep(base*2,0.3,"sine",0.13);},150);}
+function sndBuy(){beep(660,0.1,"square",0.07);setTimeout(function(){beep(990,0.16,"square",0.07);},80);}
+function sndFanfare(){[523,659,784,1047].forEach(function(f,i){
+  setTimeout(function(){beep(f,0.28,"triangle",0.14);},i*110);});}
+
+/* ============ canvas scene ============ */
+var cv=document.getElementById("cv"),ctx=cv.getContext("2d");
+var W=640,H=560,CX=320,CY=285,PR=185;
+var stars=[],particles=[],floaters=[],shake=0,planetPulse=0,angle=0;
+for(var i=0;i<90;i++)stars.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*2+0.6,p:Math.random()*6.28});
+var LAYER_COLORS=[["#8fe3a0","#5cc46e","#3f9e57"],["#c9b18c","#a8875e","#7d6242"],
+  ["#b9a7f2","#8a6fe0","#6348b8"],["#ffb03f","#f07a2e","#c24a1e"],
+  ["#ffe98a","#ffd93f","#e8a81e"],["#9a7aff","#6a4de8","#43299e"]];
+function drawPlanet(){
+  var z=zoneIdx(),cols=LAYER_COLORS[z];
+  var pulse=1+planetPulse*0.03;
+  ctx.save();ctx.translate(CX+(Math.random()-0.5)*shake,CY+(Math.random()-0.5)*shake);
+  ctx.scale(pulse,pulse);
+  /* glow */
+  var glow=ctx.createRadialGradient(0,0,PR*0.8,0,0,PR*1.45);
+  glow.addColorStop(0,"rgba(140,200,255,0.45)");glow.addColorStop(1,"rgba(140,200,255,0)");
+  ctx.fillStyle=glow;ctx.beginPath();ctx.arc(0,0,PR*1.45,0,6.29);ctx.fill();
+  /* body layers (deeper zone = hotter core showing) */
+  var rings=[[PR,cols[0]],[PR*0.8,cols[1]],[PR*0.58,cols[2]],[PR*0.36,z>=3?"#ffcf3f":"#8a6a4a"],[PR*0.18,"#fff3c9"]];
+  rings.forEach(function(rg){
+    var g=ctx.createRadialGradient(-rg[0]*0.35,-rg[0]*0.35,rg[0]*0.1,0,0,rg[0]);
+    g.addColorStop(0,"#ffffff");g.addColorStop(0.25,rg[1]);g.addColorStop(1,rg[1]);
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,rg[0],0,6.29);ctx.fill();
+  });
+  /* surface patches + craters */
+  ctx.save();ctx.beginPath();ctx.arc(0,0,PR,0,6.29);ctx.clip();
+  ctx.fillStyle="rgba(255,255,255,0.35)";
+  [[-90,-70,52],[70,-95,40],[105,40,58],[-115,55,44],[0,120,66]].forEach(function(p){
+    ctx.beginPath();ctx.ellipse(p[0],p[1],p[2],p[2]*0.55,0.4,0,6.29);ctx.fill();});
+  ctx.fillStyle="rgba(38,49,94,0.18)";
+  [[-55,15,20],[45,80,15],[90,-30,13],[-20,-115,16]].forEach(function(p){
+    ctx.beginPath();ctx.arc(p[0],p[1],p[2],0,6.29);ctx.fill();
+    ctx.fillStyle="rgba(255,255,255,0.35)";
+    ctx.beginPath();ctx.arc(p[0]-p[2]*0.3,p[1]-p[2]*0.3,p[2]*0.55,0,6.29);ctx.fill();
+    ctx.fillStyle="rgba(38,49,94,0.18)";});
+  /* embedded gems sparkle */
+  ORES.forEach(function(o,idx){
+    if(!S.oreCount[idx])return;
+    var a=idx*2.4+angle*0.15,rr=PR*(0.45+ (idx%5)*0.11);
+    var x=Math.cos(a)*rr,y=Math.sin(a)*rr*0.92;
+    ctx.fillStyle=o.c;ctx.strokeStyle="#26315e";ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(x,y-11);ctx.lineTo(x+8,y);ctx.lineTo(x,y+11);ctx.lineTo(x-8,y);
+    ctx.closePath();ctx.fill();ctx.stroke();
+  });
+  /* dig hole */
+  var holeR=34+Math.min(46,S.depth/40);
+  var hg=ctx.createRadialGradient(0,10,4,0,10,holeR);
+  hg.addColorStop(0,"#2a1c10");hg.addColorStop(0.7,"#5a3d22");hg.addColorStop(1,"rgba(90,61,34,0)");
+  ctx.fillStyle=hg;ctx.beginPath();ctx.ellipse(0,14,holeR,holeR*0.72,0,0,6.29);ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle="#26315e";ctx.lineWidth=5;
+  ctx.beginPath();ctx.arc(0,0,PR,0,6.29);ctx.stroke();
+  /* ring */
+  ctx.save();ctx.rotate(-0.32);ctx.strokeStyle="rgba(255,233,138,0.9)";ctx.lineWidth=13;
+  ctx.beginPath();ctx.ellipse(0,0,PR*1.32,PR*0.34,0,0.15*Math.PI,0.85*Math.PI);ctx.stroke();
+  ctx.strokeStyle="rgba(255,180,220,0.75)";ctx.lineWidth=7;
+  ctx.beginPath();ctx.ellipse(0,0,PR*1.42,PR*0.38,0,0.2*Math.PI,0.8*Math.PI);ctx.stroke();
+  ctx.restore();
+  ctx.restore();
+}
+function drawDrones(){
+  var n=Math.min(8,S.upg.drone);
+  for(var i=0;i<n;i++){
+    var a=angle*0.9+i*(6.28/Math.max(1,n));
+    var x=CX+Math.cos(a)*(PR+52),y=CY+Math.sin(a)*(PR*0.62+34)+Math.sin(angle*3+i)*5;
+    ctx.save();ctx.translate(x,y);
+    ctx.fillStyle="#ff8fb2";ctx.strokeStyle="#26315e";ctx.lineWidth=3;
+    ctx.beginPath();ctx.ellipse(0,0,19,13,0,0,6.29);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#aee9ff";ctx.beginPath();ctx.arc(0,-5,9,Math.PI,0);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#ffe14d";[-12,0,12].forEach(function(dx){
+      ctx.beginPath();ctx.arc(dx,7,3.4,0,6.29);ctx.fill();});
+    /* laser to planet */
+    ctx.strokeStyle="rgba(255,225,77,0.55)";ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(0,12);ctx.lineTo((CX-x)*0.55,(CY+14-y)*0.55);ctx.stroke();
+    ctx.restore();
+  }
+}
+function draw(){
+  angle+=0.008;
+  var bg=ctx.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,"#141f5c");bg.addColorStop(0.6,"#2b3a8f");bg.addColorStop(1,"#4a6fd8");
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  stars.forEach(function(s){
+    ctx.globalAlpha=0.45+0.55*Math.abs(Math.sin(angle*2+s.p));
+    ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,6.29);ctx.fill();});
+  ctx.globalAlpha=1;
+  /* moon + rocket deco */
+  ctx.fillStyle="#fff3c9";ctx.strokeStyle="#26315e";ctx.lineWidth=3;
+  ctx.beginPath();ctx.arc(566,66,30,0,6.29);ctx.fill();ctx.stroke();
+  ctx.fillStyle="#f2d98c";ctx.beginPath();ctx.arc(556,58,7,0,6.29);ctx.fill();
+  ctx.beginPath();ctx.arc(578,76,5,0,6.29);ctx.fill();
+  ctx.font="34px serif";ctx.fillText("🚀",34+Math.sin(angle*1.4)*8,64+Math.cos(angle*1.1)*6);
+  drawPlanet();drawDrones();
+  /* particles */
+  particles=particles.filter(function(p){return p.life>0;});
+  particles.forEach(function(p){
+    p.x+=p.vx;p.y+=p.vy;p.vy+=0.22;p.life-=0.022;p.rot+=p.vr;
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);
+    ctx.globalAlpha=Math.max(0,Math.min(1,p.life));
+    ctx.fillStyle=p.c;ctx.strokeStyle="#26315e";ctx.lineWidth=1.6;
+    if(p.gem){ctx.beginPath();ctx.moveTo(0,-p.s);ctx.lineTo(p.s*0.7,0);ctx.lineTo(0,p.s);
+      ctx.lineTo(-p.s*0.7,0);ctx.closePath();ctx.fill();ctx.stroke();}
+    else{ctx.beginPath();ctx.arc(0,0,p.s*0.6,0,6.29);ctx.fill();}
+    ctx.restore();});
+  ctx.globalAlpha=1;
+  if(shake>0)shake*=0.82; if(planetPulse>0)planetPulse*=0.86;
+  /* zone label */
+  ctx.font="900 21px sans-serif";ctx.textAlign="center";
+  ctx.fillStyle="rgba(255,255,255,0.95)";
+  ctx.strokeStyle="#26315e";ctx.lineWidth=5;
+  var zl=t().zone(t().zones[zoneIdx()])+"  "+fmt(S.depth)+"m";
+  ctx.strokeText(zl,CX,H-20);ctx.fillText(zl,CX,H-20);ctx.textAlign="left";
+  requestAnimationFrame(draw);
+}
+function burst(x,y,color,n,gem){
+  for(var i=0;i<n;i++){var a=Math.random()*6.28,sp=1.5+Math.random()*4.5;
+    particles.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-2.4,
+      s:6+Math.random()*9,c:color,life:0.9+Math.random()*0.5,
+      rot:Math.random()*6.28,vr:(Math.random()-0.5)*0.3,gem:!!gem});}
+  if(particles.length>260)particles.splice(0,particles.length-260);
+}
+
+/* ============ UI ============ */
+var $=function(id){return document.getElementById(id);};
+function starsStr(r){var s="";for(var i=0;i<r;i++)s+="★";return s;}
+function showBanner(msg){
+  var b=$("banner");b.textContent=msg;b.classList.remove("show");
+  void b.offsetWidth;b.classList.add("show");
+}
+function floatText(txt,xPct,yPct,color,size){
+  var d=document.createElement("div");d.className="floatTxt";d.textContent=txt;
+  d.style.left=xPct+"%";d.style.top=yPct+"%";d.style.color=color||"#ffe14d";
+  d.style.fontSize=(size||21)+"px";d.style.transform="translateX(-50%)";
+  $("stageWrap").appendChild(d);
+  setTimeout(function(){d.remove();},1020);
+}
+function renderUpgs(){
+  var html="";
+  UPGS.forEach(function(u,i){
+    var cost=upgCost(u),afford=S.coins>=cost;
+    html+='<button class="upg" data-i="'+i+'" '+(afford?"":"disabled")+'>'
+      +'<span class="ico">'+u.icon+'</span><span class="mid">'
+      +'<span class="name">'+(S.lang==="ja"?u.ja:u.en)+'</span> '
+      +'<span class="lv">Lv'+S.upg[u.id]+'</span><br>'
+      +'<span class="desc">'+(S.lang==="ja"?u.dja:u.den)+'</span></span>'
+      +'<span class="cost">🪙'+fmt(cost)+'</span></button>';
+  });
+  $("upgList").innerHTML=html;
+  Array.prototype.forEach.call($("upgList").children,function(btn){
+    btn.addEventListener("click",function(){buy(+btn.getAttribute("data-i"));});
+  });
+}
+function renderOres(){
+  var html="";
+  ORES.forEach(function(o,i){
+    var c=S.oreCount[i]||0;
+    html+='<div class="ore r'+o.r+(c?"":" locked")+'">'
+      +(c?'<span class="olv">Lv'+c+'</span>':"")
+      +'<div class="gem">'+(c?o.icon:"❔")+'</div>'
+      +'<div class="oname">'+(c?(S.lang==="ja"?o.ja:o.en):t().locked)+'</div>'
+      +'<div class="stars">'+starsStr(o.r)+'</div>'
+      +'<div class="ocnt">'+(c?t().count(fmt(c))+" · ×"+fmt(oreValueMult(i)):"—")+'</div></div>';
+  });
+  $("oreGrid").innerHTML=html;
+}
+function render(){
+  $("titleTxt").textContent=t().title;
+  $("labCoin").textContent=t().coin;$("labDepth").textContent=t().depth;
+  $("labOre").textContent=t().ore;$("hint").textContent=t().hint;
+  $("upgTitle").textContent=t().upg;$("oreTitle").textContent=t().ores;
+  $("reportBtn").textContent=t().report;$("footTxt").textContent=t().foot;
+  $("adBtn").textContent=t().ad;$("langBtn").textContent=S.lang==="ja"?"EN":"日本語";
+  $("soundBtn").textContent=S.sound?"🔊":"🔇";
+  $("coinVal").textContent=fmt(S.coins);
+  $("depthVal").textContent=fmt(S.depth)+"m";
+  $("oreVal").textContent=fmt(S.oreTotal);
+  $("perSec").textContent=t().perSec(fmt(tapPower()),fmt(droneRate()));
+  var on=buffOn();
+  $("adBtn").style.display=on?"none":"block";
+  $("buffChip").style.display=on?"block":"none";
+  if(on){var sec=Math.ceil((S.buffUntil-Date.now())/1000);
+    $("buffChip").textContent=t().buff(Math.floor(sec/60)+":"+("0"+(sec%60)).slice(-2));}
+  renderUpgs();renderOres();
+}
+
+/* ============ gameplay ============ */
+function pickOre(){
+  /* deeper + luck/drill shift weight toward rare */
+  var depthBoost=Math.min(3,S.depth/350)+S.upg.drill*0.06+S.upg.luck*0.09;
+  var weights=ORES.map(function(o){
+    var base=[0,100,42,15,4.5,1.1][o.r];
+    return base*Math.pow(1+depthBoost,o.r-1);
+  });
+  var sum=weights.reduce(function(a,b){return a+b;},0),roll=Math.random()*sum;
+  for(var i=0;i<weights.length;i++){roll-=weights[i];if(roll<=0)return i;}
+  return 0;
+}
+function gain(n){S.coins+=n;S.totalCoins+=n;}
+function dig(xPct,yPct){
+  S.taps++;
+  S.depth+=depthPerTap();
+  shake=7;planetPulse=1;sndDig();
+  var cx=CX+(xPct-50)/100*W*0.5,cy=CY+(yPct-50)/100*H*0.5;
+  burst(cx,cy,"#c9a06a",9,false);
+  var crit=Math.random()<critChance();
+  var amount=tapPower()*(crit?8:1);
+  gain(amount);
+  floatText("+"+fmt(amount)+" 🪙",xPct,yPct,crit?"#ff8fb2":"#ffe14d",crit?28:21);
+  if(crit){showBanner(t().crit);burst(cx,cy,"#ff8fb2",22,true);beep(220,0.25,"sawtooth",0.1,880);}
+  /* ore drop: 45% base */
+  if(Math.random()<0.45){
+    var idx=pickOre(),o=ORES[idx];
+    var isNew=!S.oreCount[idx];
+    S.oreCount[idx]=(S.oreCount[idx]||0)+1;S.oreTotal++;
+    var bonus=tapPower()*o.v*0.6*oreValueMult(idx);
+    gain(bonus);
+    burst(cx,cy-30,o.c,o.r>=4?34:16,true);
+    floatText(o.icon+" +"+fmt(bonus),xPct,Math.max(8,yPct-13),"#ffffff",o.r>=4?27:20);
+    sndOre(o.r);
+    if(isNew||o.r>=4)showBanner(t().found(S.lang==="ja"?o.ja:o.en,starsStr(o.r)));
+    else if(S.oreCount[idx]%5===0)showBanner(t().lvup(S.lang==="ja"?o.ja:o.en,S.oreCount[idx]));
+    if(o.r===5){sndFanfare();burst(CX,CY-80,"#ffe14d",40,true);burst(CX,CY-80,"#ff8fb2",30,true);}
+  }
+  /* depth milestone every 250m -> result celebration */
+  var ms=Math.floor(S.depth/250);
+  if(ms>S.milestone){S.milestone=ms;setTimeout(function(){showResult(true);},450);}
+  render();save();
+}
+function buy(i){
+  var u=UPGS[i],cost=upgCost(u);
+  if(S.coins<cost)return;
+  S.coins-=cost;S.upg[u.id]++;sndBuy();
+  burst(CX,CY-120,"#7ee08a",18,true);
+  showBanner(u.icon+" "+(S.lang==="ja"?u.ja:u.en)+" Lv"+S.upg[u.id]+"！");
+  render();save();
+}
+function showResult(isMilestone){
+  var types=Object.keys(S.oreCount).filter(function(k){return S.oreCount[k]>0;}).length;
+  var best=null;
+  ORES.forEach(function(o,i){if(S.oreCount[i]&&(!best||o.r>best.r))best=o;});
+  $("resEmoji").textContent=isMilestone?"🎉🏆🎉":"🏆";
+  $("resTitle").textContent=isMilestone?t().milestone(fmt(S.milestone*250)):t().resTitle;
+  $("resMsg").textContent=t().resMsg;
+  $("resRows").innerHTML=
+    t().rDepth+"<b>"+fmt(S.depth)+"m</b><br>"+
+    t().rCoins+"<b>🪙"+fmt(S.totalCoins)+"</b><br>"+
+    t().rTaps+"<b>"+fmt(S.taps)+"</b><br>"+
+    t().rOres+"<b>"+types+" / "+ORES.length+"</b><br>"+
+    t().rBest+"<b>"+(best?starsStr(best.r)+" "+(S.lang==="ja"?best.ja:best.en):t().rNone)+"</b>";
+  $("resClose").textContent=t().resClose;
+  var card=$("resultCard");
+  Array.prototype.slice.call(card.querySelectorAll(".confetti")).forEach(function(c){c.remove();});
+  var colors=["#ff5f8f","#ffd93f","#3fbf7a","#3f7aff","#a06be8"];
+  for(var i=0;i<42;i++){
+    var c=document.createElement("div");c.className="confetti";
+    c.style.left=Math.random()*100+"%";c.style.background=colors[i%colors.length];
+    c.style.animationDuration=(1.4+Math.random()*1.6)+"s";
+    c.style.animationDelay=(Math.random()*0.5)+"s";
+    card.appendChild(c);
+  }
+  $("resultModal").classList.add("open");
+  sndFanfare();
+  burst(CX,120,"#ffd93f",36,true);burst(CX,120,"#ff8fb2",28,true);
+}
+
+/* ============ events ============ */
+cv.addEventListener("pointerdown",function(e){
+  e.preventDefault();
+  var r=cv.getBoundingClientRect();
+  dig((e.clientX-r.left)/r.width*100,(e.clientY-r.top)/r.height*100);
+});
+document.addEventListener("keydown",function(e){
+  if(e.code==="Space"&&!e.repeat){
+    if($("adModal").classList.contains("open")||$("resultModal").classList.contains("open"))return;
+    e.preventDefault();
+    dig(42+Math.random()*16,42+Math.random()*16);
+  }
+});
+$("langBtn").addEventListener("click",function(){
+  S.lang=S.lang==="ja"?"en":"ja";document.documentElement.lang=S.lang;render();save();});
+$("soundBtn").addEventListener("click",function(){S.sound=!S.sound;render();save();});
+$("reportBtn").addEventListener("click",function(){showResult(false);});
+$("resClose").addEventListener("click",function(){$("resultModal").classList.remove("open");});
+
+/* rewarded ad (simulated) */
+var adTimer=null;
+$("adBtn").addEventListener("click",function(){
+  if(buffOn())return;
+  $("adTitle").textContent=t().adTitle;$("adDesc").innerHTML=t().adDesc;
+  $("adModal").classList.add("open");
+  var left=3,claim=$("adClaim");
+  claim.disabled=true;claim.textContent=t().adWait(left);
+  $("adBar").style.width="0%";
+  var start=Date.now();
+  clearInterval(adTimer);
+  adTimer=setInterval(function(){
+    var p=Math.min(1,(Date.now()-start)/3000);
+    $("adBar").style.width=(p*100)+"%";
+    var remain=Math.ceil(3-p*3);
+    if(p>=1){clearInterval(adTimer);claim.disabled=false;claim.textContent=t().adClaim;sndOre(3);}
+    else claim.textContent=t().adWait(remain);
+  },100);
+});
+$("adClaim").addEventListener("click",function(){
+  S.buffUntil=Date.now()+5*60*1000;
+  $("adModal").classList.remove("open");
+  sndFanfare();showBanner(t().buff("5:00"));
+  burst(CX,CY-100,"#ffd93f",36,true);
+  render();save();
+});
+
+/* drone income + buff countdown */
+var lastTick=Date.now(),saveCounter=0;
+setInterval(function(){
+  var now=Date.now(),dt=(now-lastTick)/1000;lastTick=now;
+  var rate=droneRate();
+  if(rate>0){gain(rate*dt);
+    if(Math.random()<0.25)burst(CX+(Math.random()-0.5)*260,CY-60,"#ffe14d",3,true);}
+  /* refresh numbers + buff chip every tick, lists cheap enough */
+  $("coinVal").textContent=fmt(S.coins);
+  $("perSec").textContent=t().perSec(fmt(tapPower()),fmt(droneRate()));
+  var on=buffOn();
+  $("adBtn").style.display=on?"none":"block";
+  $("buffChip").style.display=on?"block":"none";
+  if(on){var sec=Math.ceil((S.buffUntil-now)/1000);
+    $("buffChip").textContent=t().buff(Math.floor(sec/60)+":"+("0"+(sec%60)).slice(-2));}
+  saveCounter++;
+  if(saveCounter%20===0){renderUpgs();save();}
+},250);
+
+document.documentElement.lang=S.lang;
+render();
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>

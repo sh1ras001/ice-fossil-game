@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>パン屋さん経営 | Bakery Tycoon</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+    background:linear-gradient(180deg,#fff3d6 0%,#ffe3ec 55%,#fff8e7 100%);
+    color:#5b3a1e;min-height:100vh;
+  }
+  #app{max-width:480px;margin:0 auto;padding:0 10px 28px}
+  /* header */
+  header{
+    position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:6px;
+    padding:8px 2px;background:rgba(255,243,214,.92);backdrop-filter:blur(4px);
+  }
+  .coinbox{
+    flex:1;display:flex;align-items:center;gap:6px;background:#fff;border:3px solid #f5b942;
+    border-radius:999px;padding:5px 12px;font-weight:900;font-size:19px;color:#8a5a00;
+    box-shadow:0 3px 0 #e09a1f;min-width:0;
+  }
+  .coinbox .per{font-size:11px;color:#b07d2b;font-weight:700;white-space:nowrap}
+  .hbtn{
+    border:3px solid #e8a2b8;background:#fff;color:#a03d5f;border-radius:999px;
+    font-weight:900;font-size:13px;padding:7px 10px;cursor:pointer;box-shadow:0 3px 0 #e8a2b8;
+    font-family:inherit;white-space:nowrap;
+  }
+  .hbtn:active{transform:translateY(2px);box-shadow:0 1px 0 #e8a2b8}
+  #buffChip{
+    display:none;align-items:center;gap:4px;background:linear-gradient(90deg,#ff8a3d,#ff4d7e);
+    color:#fff;font-weight:900;font-size:12px;border-radius:999px;padding:7px 10px;white-space:nowrap;
+    box-shadow:0 3px 0 #c93a63;animation:chipPulse 1s ease-in-out infinite alternate;
+  }
+  @keyframes chipPulse{from{filter:brightness(1)}to{filter:brightness(1.18)}}
+  h1{font-size:24px;margin:4px 0 2px;text-align:center;color:#8a4b12;letter-spacing:.02em}
+  .sub{text-align:center;font-size:12px;color:#a06a35;margin:0 0 8px;font-weight:700}
+  #sceneWrap{position:relative;border-radius:20px;overflow:hidden;border:4px solid #f0b269;box-shadow:0 6px 16px rgba(160,90,20,.25)}
+  canvas#scene{display:block;width:100%;height:auto}
+  #ovenInfo{
+    position:absolute;left:8px;bottom:8px;background:rgba(255,255,255,.92);border:2px solid #f0b269;
+    border-radius:999px;padding:3px 10px;font-size:12px;font-weight:900;color:#8a4b12;
+  }
+  #adBtn{
+    display:block;width:100%;margin:12px 0 4px;border:none;cursor:pointer;font-family:inherit;
+    background:linear-gradient(90deg,#ff8a3d,#ff4d7e);color:#fff;font-weight:900;font-size:16px;
+    padding:14px;border-radius:16px;box-shadow:0 5px 0 #c93a63;
+  }
+  #adBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #c93a63}
+  #adBtn small{display:block;font-size:11px;font-weight:700;opacity:.92;margin-top:2px}
+  h2{font-size:18px;margin:16px 2px 8px;color:#8a4b12}
+  h2 .hint{font-size:11px;color:#b07d2b;font-weight:700}
+  /* bread grid */
+  #breadGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .bread{
+    background:#fff;border:3px solid #f3d9ae;border-radius:18px;padding:10px 8px 9px;text-align:center;
+    position:relative;box-shadow:0 4px 0 #ecd3a8;transition:border-color .2s;
+  }
+  .bread.ready{border-color:#ffb020;animation:readyGlow .55s ease-in-out infinite alternate;cursor:pointer}
+  @keyframes readyGlow{from{box-shadow:0 4px 0 #e09a1f,0 0 0 rgba(255,176,32,0)}to{box-shadow:0 4px 0 #e09a1f,0 0 18px rgba(255,176,32,.85)}}
+  .bread.locked{opacity:.75;background:#fdf6ea}
+  .bread .icon{
+    width:64px;height:64px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:38px;line-height:1;
+  }
+  .bread.baking .icon{animation:bob .8s ease-in-out infinite alternate}
+  @keyframes bob{from{transform:translateY(0) scale(1)}to{transform:translateY(-3px) scale(1.05)}}
+  .bread .name{font-weight:900;font-size:14px;margin-top:5px;min-height:18px}
+  .bread .stars{color:#f5a623;font-size:12px;letter-spacing:2px}
+  .bread .stars .off{color:#e8dcc4}
+  .bread .meta{font-size:11px;color:#a06a35;font-weight:700;margin:2px 0 7px}
+  .bar{height:10px;background:#f7e8cd;border-radius:999px;overflow:hidden;margin-bottom:7px}
+  .bar>i{display:block;height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#ffb020,#ff7a3d);transition:width .15s linear}
+  .bread.ready .bar>i{background:linear-gradient(90deg,#7ed957,#2fbf71)}
+  .bbtn{
+    width:100%;border:none;cursor:pointer;font-family:inherit;font-weight:900;font-size:14px;
+    padding:10px 4px;border-radius:12px;color:#fff;background:linear-gradient(180deg,#ffab4a,#f07f13);
+    box-shadow:0 4px 0 #c25e05;
+  }
+  .bbtn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #c25e05}
+  .bbtn:disabled{background:#e6d7bd;color:#a68a5c;box-shadow:0 4px 0 #c9b489;cursor:default}
+  .bbtn.sell{background:linear-gradient(180deg,#58d68a,#1fae5f);box-shadow:0 4px 0 #147a40;font-size:15px}
+  .bbtn.unlock{background:linear-gradient(180deg,#c39bff,#8b5cf6);box-shadow:0 4px 0 #6d3fd4}
+  .soldTag{position:absolute;top:6px;right:8px;font-size:10px;font-weight:900;color:#c49a5b}
+  /* upgrades */
+  .up{
+    display:flex;align-items:center;gap:10px;background:#fff;border:3px solid #f3d9ae;border-radius:16px;
+    padding:10px;margin-bottom:9px;box-shadow:0 4px 0 #ecd3a8;
+  }
+  .up .uicon{font-size:30px;width:52px;height:52px;flex:0 0 52px;border-radius:14px;display:flex;align-items:center;justify-content:center}
+  .up .ubody{flex:1;min-width:0}
+  .up .uname{font-weight:900;font-size:15px}
+  .up .uname .lv{color:#e05b8a;font-size:12px;margin-left:4px}
+  .up .udesc{font-size:11.5px;color:#a06a35;font-weight:700;line-height:1.45}
+  .ubuy{
+    flex:0 0 auto;border:none;cursor:pointer;font-family:inherit;font-weight:900;font-size:13px;color:#fff;
+    background:linear-gradient(180deg,#ff8fb0,#f04d7e);border-radius:12px;padding:10px 10px;box-shadow:0 4px 0 #c93a63;
+    min-width:86px;
+  }
+  .ubuy:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #c93a63}
+  .ubuy:disabled{background:#e6d7bd;color:#a68a5c;box-shadow:0 4px 0 #c9b489;cursor:default}
+  .ubuy small{display:block;font-size:10px;font-weight:700;opacity:.9}
+  footer{text-align:center;font-size:11px;color:#c49a5b;margin-top:18px;font-weight:700;line-height:1.7}
+  #resetBtn{background:none;border:none;color:#c49a5b;font-size:11px;text-decoration:underline;cursor:pointer;font-family:inherit}
+  /* floating coins */
+  .float{
+    position:fixed;z-index:60;font-weight:900;color:#e08a00;text-shadow:0 1px 0 #fff,0 0 8px rgba(255,200,60,.8);
+    pointer-events:none;animation:floatUp 1.05s ease-out forwards;font-size:18px;white-space:nowrap;
+  }
+  .float.big{font-size:26px;color:#f04d7e}
+  @keyframes floatUp{0%{opacity:0;transform:translate(-50%,0) scale(.7)}15%{opacity:1;transform:translate(-50%,-14px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-84px) scale(1)}}
+  /* overlays */
+  .overlay{
+    position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;
+    background:rgba(70,35,5,.45);padding:18px;
+  }
+  .overlay.show{display:flex}
+  .card{
+    background:linear-gradient(180deg,#fffdf6,#fff3d6);border:4px solid #f5b942;border-radius:24px;
+    max-width:400px;width:100%;padding:22px 18px;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.35);
+    animation:pop .35s cubic-bezier(.2,1.6,.4,1);
+  }
+  @keyframes pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+  .card h3{margin:0 0 6px;font-size:23px;color:#8a4b12}
+  .card p{margin:6px 0;font-weight:700;color:#7a5326;font-size:14px;line-height:1.6}
+  .card .bigCoins{font-size:34px;font-weight:900;color:#e08a00;margin:8px 0}
+  .card .statRow{display:flex;justify-content:space-between;padding:7px 4px;border-bottom:2px dashed #f0d9ae;font-weight:800;font-size:14px}
+  .okbtn{
+    margin-top:14px;border:none;cursor:pointer;font-family:inherit;font-weight:900;font-size:16px;color:#fff;
+    background:linear-gradient(180deg,#58d68a,#1fae5f);padding:13px 34px;border-radius:999px;box-shadow:0 5px 0 #147a40;
+  }
+  .okbtn:active{transform:translateY(3px);box-shadow:0 2px 0 #147a40}
+  /* bulk order banner */
+  #bulkBanner{
+    position:fixed;left:50%;top:16%;transform:translate(-50%,-30px) scale(.8);z-index:70;opacity:0;
+    pointer-events:none;width:min(92vw,420px);text-align:center;padding:18px 14px;border-radius:24px;color:#fff;
+    background:linear-gradient(135deg,#ff8a3d,#ff4d7e 55%,#8b5cf6);border:4px solid #ffd94d;
+    box-shadow:0 16px 44px rgba(240,77,126,.55);transition:all .3s cubic-bezier(.2,1.6,.4,1);
+  }
+  #bulkBanner.show{opacity:1;transform:translate(-50%,0) scale(1)}
+  #bulkBanner .bt{font-size:28px;font-weight:900;text-shadow:0 2px 0 rgba(0,0,0,.2)}
+  #bulkBanner .bs{font-size:15px;font-weight:800;margin-top:4px}
+  #bulkBanner .bc{font-size:36px;font-weight:900;color:#ffe45e;text-shadow:0 2px 0 rgba(0,0,0,.25);margin-top:4px}
+  .confetti{position:fixed;z-index:75;pointer-events:none;border-radius:3px;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(105vh) rotate(720deg);opacity:.15}}
+  #adCard .adBar{height:12px;background:#f7e8cd;border-radius:999px;overflow:hidden;margin:14px 0 4px}
+  #adCard .adBar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff8a3d,#ff4d7e)}
+  #toast{
+    position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);z-index:65;opacity:0;
+    background:#5b3a1e;color:#fff;font-weight:800;font-size:13px;padding:10px 18px;border-radius:999px;
+    pointer-events:none;transition:all .25s;max-width:92vw;text-align:center;
+  }
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="coinbox">🪙 <span id="coins">0</span><span class="per" id="perSec"></span></div>
+    <div id="buffChip">🔥 <span id="buffTxt"></span> <span id="buffTime">5:00</span></div>
+    <button class="hbtn" id="statsBtn">📊</button>
+    <button class="hbtn" id="soundBtn">🔊</button>
+    <button class="hbtn" id="langBtn">EN</button>
+  </header>
+
+  <h1 id="title">🍞 パン屋さん経営</h1>
+  <p class="sub" id="subtitle">パンを焼いて、タップで売って、お店を大きくしよう！</p>
+
+  <div id="sceneWrap">
+    <canvas id="scene" width="920" height="460"></canvas>
+    <div id="ovenInfo"></div>
+  </div>
+
+  <button id="adBtn"></button>
+
+  <h2><span id="breadHead">🥐 パンのメニュー</span> <span class="hint" id="breadHint"></span></h2>
+  <div id="breadGrid"></div>
+
+  <h2><span id="upHead">⬆️ お店の強化</span> <span class="hint" id="upHint"></span></h2>
+  <div id="upList"></div>
+
+  <footer>
+    <span id="footTxt"></span><br>
+    <button id="resetBtn"></button>
+  </footer>
+</div>
+
+<div id="bulkBanner">
+  <div class="bt" id="bulkTitle"></div>
+  <div class="bs" id="bulkSub"></div>
+  <div class="bc" id="bulkCoins"></div>
+</div>
+
+<div class="overlay" id="modalOverlay">
+  <div class="card">
+    <h3 id="modalTitle"></h3>
+    <div id="modalBody"></div>
+    <button class="okbtn" id="modalOk">OK</button>
+  </div>
+</div>
+
+<div class="overlay" id="adOverlay">
+  <div class="card" id="adCard">
+    <div style="font-size:52px">📺🍞</div>
+    <h3 id="adTitle"></h3>
+    <p id="adDesc"></p>
+    <div class="adBar"><i id="adBarFill"></i></div>
+    <p id="adCount" style="font-size:20px;font-weight:900;color:#f04d7e"></p>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ================= data ================= */
+const BREADS = [
+  {icon:"🍞", jp:"食パン",            en:"Shokupan",            star:1, price:15,    time:3,   unlock:0,      bg:"#ffe9c4"},
+  {icon:"🥐", jp:"バターロール",      en:"Butter Roll",         star:1, price:24,    time:4,   unlock:0,      bg:"#ffe3ec"},
+  {icon:"🥖", jp:"バゲット",          en:"Baguette",            star:1, price:40,    time:5,   unlock:70,     bg:"#fff0d0"},
+  {icon:"🌀", jp:"クロワッサン",      en:"Croissant",           star:2, price:70,    time:7,   unlock:260,    bg:"#ffe9c4"},
+  {icon:"🍈", jp:"メロンパン",        en:"Melon Pan",           star:2, price:110,   time:8,   unlock:650,    bg:"#dcf5d8"},
+  {icon:"🫘", jp:"あんぱん",          en:"Anpan",               star:2, price:170,   time:10,  unlock:1500,   bg:"#f3e2ff"},
+  {icon:"🥯", jp:"ベーグル",          en:"Bagel",               star:2, price:260,   time:12,  unlock:3400,   bg:"#ffe3ec"},
+  {icon:"🥨", jp:"プレッツェル",      en:"Pretzel",             star:3, price:420,   time:15,  unlock:8000,   bg:"#fff0d0"},
+  {icon:"🧁", jp:"シナモンロール",    en:"Cinnamon Roll",       star:3, price:660,   time:18,  unlock:18000,  bg:"#ffe9c4"},
+  {icon:"🫐", jp:"ブルーベリーマフィン",en:"Blueberry Muffin",  star:3, price:1050,  time:22,  unlock:42000,  bg:"#e2e6ff"},
+  {icon:"🧀", jp:"チーズパン",        en:"Cheese Bread",        star:3, price:1650,  time:26,  unlock:95000,  bg:"#fff6bf"},
+  {icon:"🍛", jp:"カレーパン",        en:"Curry Pan",           star:4, price:2600,  time:32,  unlock:220000, bg:"#ffe0c2"},
+  {icon:"🍓", jp:"フルーツデニッシュ",en:"Fruit Danish",        star:4, price:4200,  time:38,  unlock:520000, bg:"#ffd9e2"},
+  {icon:"🌰", jp:"モンブランデニッシュ",en:"Mont Blanc Danish", star:4, price:6800,  time:45,  unlock:1.2e6,  bg:"#f0e0cc"},
+  {icon:"🍄", jp:"トリュフブリオッシュ",en:"Truffle Brioche",   star:5, price:11000, time:55,  unlock:2.8e6,  bg:"#e8ddff"},
+  {icon:"✨", jp:"金箔クロワッサン",  en:"Gold Croissant",      star:5, price:18000, time:65,  unlock:6.5e6,  bg:"#fff3b0"},
+  {icon:"💎", jp:"宝石フルーツタルト",en:"Jewel Fruit Tart",    star:5, price:30000, time:80,  unlock:1.5e7,  bg:"#d8f4ff"},
+  {icon:"🌈", jp:"伝説の虹色パン",    en:"Legendary Rainbow Bread",star:5,price:50000,time:100,unlock:3.5e7,  bg:"#ffe3f4"}
+];
+const UPGRADES = [
+  {id:"speed",   icon:"🔥", bg:"#ffe0c2", base:40,  growth:1.34,
+   jp:"オーブン強化", en:"Oven Power",
+   djp:lv=>"焼き時間 −8%（現在 ×"+Math.pow(0.92,lv).toFixed(2)+"）",
+   den:lv=>"Bake time −8% (now ×"+Math.pow(0.92,lv).toFixed(2)+")"},
+  {id:"price",   icon:"💰", bg:"#fff6bf", base:60,  growth:1.36,
+   jp:"高級小麦粉", en:"Premium Flour",
+   djp:lv=>"売値 +22%（現在 ×"+fmt(Math.pow(1.22,lv))+"）",
+   den:lv=>"Sale price +22% (now ×"+fmt(Math.pow(1.22,lv))+")"},
+  {id:"seller",  icon:"🧑‍🍳", bg:"#dcf5d8", base:150, growth:1.42,
+   jp:"自動販売員", en:"Auto Seller",
+   djp:lv=>"店員 "+lv+"人：焼成開始＆販売を自動化",
+   den:lv=>lv+" staff: auto-bake & auto-sell"},
+  {id:"oven",    icon:"🏭", bg:"#ffe3ec", base:220, growth:1.5,
+   jp:"大型オーブン", en:"Big Oven",
+   djp:lv=>"1回で焼ける数 +1（現在 "+(1+lv)+"個／回）",
+   den:lv=>"+1 bread per batch (now "+(1+lv)+" / batch)"},
+  {id:"luck",    icon:"🎁", bg:"#f3e2ff", base:110, growth:1.38,
+   jp:"大口注文の営業", en:"Bulk-Order Sales",
+   djp:lv=>"大口注文の確率と倍率UP（現在 "+bulkChance(lv).toFixed(0)+"%・×"+bulkMult(lv).toFixed(1)+"）",
+   den:lv=>"Bulk order chance & payout up (now "+bulkChance(lv).toFixed(0)+"% · ×"+bulkMult(lv).toFixed(1)+")"},
+  {id:"offline", icon:"🌙", bg:"#e2e6ff", base:130, growth:1.4,
+   jp:"夜間営業", en:"Night Shift",
+   djp:lv=>"オフライン収益率UP（現在 "+Math.round(offlineRate(lv)*100)+"%・最大"+(8+lv)+"時間）",
+   den:lv=>"Offline earnings up (now "+Math.round(offlineRate(lv)*100)+"% · up to "+(8+lv)+"h)"}
+];
+function bulkChance(lv){ return Math.min(35, 4 + lv*0.9); }
+function bulkMult(lv){ return 8 + lv*0.6; }
+function offlineRate(lv){ return Math.min(0.9, 0.3 + lv*0.05); }
+
+const I18N = {
+  ja:{
+    title:"🍞 パン屋さん経営", sub:"パンを焼いて、タップで売って、お店を大きくしよう！",
+    breadHead:"🥐 パンのメニュー", breadHint:"焼き上がったらタップで販売！",
+    upHead:"⬆️ お店の強化", upHint:"上限なし・どんどん強くなる",
+    adBtn:"📺 広告を見て 5分間 売上×2！", adBtnSub:"リワード広告（シミュレーション）",
+    buff:"売上×2", bake:"🔥 焼く", baking:s=>"焼成中… "+s+"秒", sell:"💰 タップで販売！",
+    unlock:c=>"🔓 解放 "+c, perSec:v=>"≈"+v+"/秒", oven:(a,b)=>"🔥 オーブン "+a+" / "+b+" 使用中",
+    batch:n=>"×"+n+"個", sec:s=>s+"秒", sold:n=>"販売 "+n,
+    foot:"放置中も自動販売員が稼いでくれます（オフライン収益あり）",
+    reset:"データをリセット", resetConfirm:"本当にリセットしますか？",
+    stats:"📊 お店の記録", rank:"お店ランク", totalEarned:"累計売上", totalSold:"販売したパン",
+    bulkCount:"大口注文", playTime:"営業時間", unlocked:"解放したパン",
+    offlineTitle:"🌙 おかえりなさい！", offlineBody:(t)=>"留守の間（"+t+"）に店員が稼いでくれました！",
+    adTitle:"広告再生中…", adDesc:"まもなく 5分間 売上×2 バフが始まります",
+    buffStart:"🔥 売上×2 バフ開始！（5分間）", buffEnd:"バフが終了しました",
+    bulkTitle:"🎉 大口注文キター！ 🎉", bulkSub:(n,m)=>n+" が ×"+m+" の大口注文！",
+    newBread:n=>"🎊 新メニュー「"+n+"」を解放！", upgraded:n=>"⬆️ "+n+" を強化！",
+    ovenFull:"オーブンが満杯です！", notEnough:"コインが足りません",
+    ranks:["屋台パン屋","小さなパン屋","町の人気店","行列のできる店","有名ベーカリー","パン王国","伝説のパン屋"],
+    h:"時間", m:"分", s:"秒"
+  },
+  en:{
+    title:"🍞 Bakery Tycoon", sub:"Bake bread, tap to sell, and grow your bakery!",
+    breadHead:"🥐 Bread Menu", breadHint:"Tap when baked to sell!",
+    upHead:"⬆️ Shop Upgrades", upHint:"No level cap — keep growing",
+    adBtn:"📺 Watch ad: 5 min of ×2 sales!", adBtnSub:"Rewarded ad (simulation)",
+    buff:"Sales ×2", bake:"🔥 Bake", baking:s=>"Baking… "+s+"s", sell:"💰 Tap to sell!",
+    unlock:c=>"🔓 Unlock "+c, perSec:v=>"≈"+v+"/s", oven:(a,b)=>"🔥 Ovens "+a+" / "+b+" in use",
+    batch:n=>"×"+n, sec:s=>s+"s", sold:n=>"Sold "+n,
+    foot:"Your staff keep earning while you're away (offline earnings)",
+    reset:"Reset save data", resetConfirm:"Really reset everything?",
+    stats:"📊 Bakery Record", rank:"Shop Rank", totalEarned:"Total earnings", totalSold:"Breads sold",
+    bulkCount:"Bulk orders", playTime:"Time in business", unlocked:"Breads unlocked",
+    offlineTitle:"🌙 Welcome back!", offlineBody:(t)=>"Your staff earned this while you were away ("+t+")!",
+    adTitle:"Ad playing…", adDesc:"Your 5-minute ×2 sales buff starts soon",
+    buffStart:"🔥 ×2 sales buff started! (5 min)", buffEnd:"Buff ended",
+    bulkTitle:"🎉 BULK ORDER! 🎉", bulkSub:(n,m)=>n+" ordered ×"+m+" in bulk!",
+    newBread:n=>"🎊 New menu unlocked: "+n+"!", upgraded:n=>"⬆️ "+n+" upgraded!",
+    ovenFull:"All ovens are busy!", notEnough:"Not enough coins",
+    ranks:["Bread Stall","Small Bakery","Town Favorite","Queue-Worthy Shop","Famous Bakery","Bread Kingdom","Legendary Bakery"],
+    h:"h", m:"m", s:"s"
+  }
+};
+
+/* ================= state ================= */
+const SAVE_KEY = "bakeryTycoon33";
+let S = null;
+function defaultState(){
+  return {
+    coins:0, totalEarned:0, totalSold:0, bulkCount:0, startedAt:Date.now(),
+    lang:"ja", sound:true, buffEnd:0, lastSeen:Date.now(),
+    up:{speed:0,price:0,seller:0,oven:0,luck:0,offline:0},
+    breads:BREADS.map((b,i)=>({unlocked:b.unlock===0, state:"idle", endAt:0, sold:0}))
+  };
+}
+function load(){
+  try{
+    const raw = localStorage.getItem(SAVE_KEY);
+    if(!raw) return defaultState();
+    const d = JSON.parse(raw), s = defaultState();
+    Object.assign(s, d);
+    s.up = Object.assign(defaultState().up, d.up||{});
+    if(!Array.isArray(s.breads) || s.breads.length!==BREADS.length) s.breads = defaultState().breads;
+    return s;
+  }catch(e){ return defaultState(); }
+}
+function save(){
+  try{ S.lastSeen = Date.now(); localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){}
+}
+S = load();
+const T = ()=>I18N[S.lang];
+
+/* ================= helpers ================= */
+function fmt(n){
+  if(n<1000) return Math.floor(n).toString();
+  const units=["K","M","B","T","Qa","Qi","Sx","Sp"];
+  let u=-1;
+  while(n>=1000 && u<units.length-1){ n/=1000; u++; }
+  return (n>=100? n.toFixed(0) : n>=10? n.toFixed(1) : n.toFixed(2)).replace(/\.0+$/,"").replace(/(\.\d)0$/,"$1") + units[u];
+}
+function fmtTime(sec){
+  sec=Math.max(0,Math.ceil(sec));
+  const m=Math.floor(sec/60), s=sec%60;
+  return m+":"+String(s).padStart(2,"0");
+}
+function fmtDur(sec){
+  const t=T(), h=Math.floor(sec/3600), m=Math.floor(sec%3600/60), s=Math.floor(sec%60);
+  if(h>0) return h+t.h+" "+m+t.m;
+  if(m>0) return m+t.m+" "+s+t.s;
+  return s+t.s;
+}
+const $ = id=>document.getElementById(id);
+let toastTimer=null;
+function toast(msg){
+  const el=$("toast"); el.textContent=msg; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove("show"),2200);
+}
+
+/* ================= audio ================= */
+let AC=null;
+function audio(){
+  if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+  if(AC && AC.state==="suspended") AC.resume();
+  return AC;
+}
+function tone(freq,dur,type,delay,vol){
+  if(!S.sound) return;
+  const ac=audio(); if(!ac) return;
+  const t0=ac.currentTime+(delay||0);
+  const o=ac.createOscillator(), g=ac.createGain();
+  o.type=type||"sine"; o.frequency.setValueAtTime(freq,t0);
+  g.gain.setValueAtTime(vol||0.12,t0);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.connect(g); g.connect(ac.destination);
+  o.start(t0); o.stop(t0+dur+0.02);
+}
+const sfx = {
+  bake:()=>tone(300,0.12,"triangle",0,0.08),
+  ding:()=>{ tone(1318,0.25,"sine",0,0.12); tone(1760,0.35,"sine",0.09,0.1); },
+  coin:()=>{ tone(988,0.09,"square",0,0.05); tone(1319,0.16,"square",0.07,0.05); },
+  upgrade:()=>{ [523,659,784,1047].forEach((f,i)=>tone(f,0.22,"triangle",i*0.09,0.11)); },
+  bulk:()=>{ [523,659,784,1047,1319,1568].forEach((f,i)=>tone(f,0.3,"triangle",i*0.1,0.12)); },
+  error:()=>tone(180,0.18,"sawtooth",0,0.05)
+};
+document.addEventListener("pointerdown",()=>audio(),{once:true});
+
+/* ================= game logic ================= */
+function ovenSlots(){ return 3 + Math.min(9, S.up.seller); } /* more staff, more ovens tended */
+function bakingCount(){ return S.breads.filter(b=>b.state==="baking").length; }
+function buffActive(){ return Date.now() < S.buffEnd; }
+function bakeSeconds(i){ return Math.max(0.6, BREADS[i].time * Math.pow(0.92,S.up.speed)); }
+function salePrice(i){
+  return BREADS[i].price * Math.pow(1.22,S.up.price) * (1+S.up.oven) * (buffActive()?2:1);
+}
+function upCost(u){ return Math.ceil(u.base * Math.pow(u.growth, S.up[u.id])); }
+
+function startBake(i, silent){
+  const b=S.breads[i];
+  if(!b.unlocked || b.state!=="idle") return false;
+  if(bakingCount()>=ovenSlots()){ if(!silent){ toast(T().ovenFull); sfx.error(); } return false; }
+  b.state="baking"; b.endAt=Date.now()+bakeSeconds(i)*1000;
+  if(!silent) sfx.bake();
+  return true;
+}
+function sell(i, x, y){
+  const b=S.breads[i];
+  if(b.state!=="ready") return false;
+  b.state="idle";
+  const batch=1+S.up.oven;
+  let gain=salePrice(i);
+  const isBulk = Math.random()*100 < bulkChance(S.up.luck);
+  if(isBulk){
+    const mult=bulkMult(S.up.luck);
+    gain*=mult; S.bulkCount++;
+    showBulk(i,mult,gain); sfx.bulk(); confetti(46);
+  }else{
+    sfx.coin();
+  }
+  S.coins+=gain; S.totalEarned+=gain; S.totalSold+=batch; b.sold+=batch;
+  floatText("+"+fmt(gain)+" 🪙", x, y, isBulk);
+  spawnCoins();
+  save();
+  return true;
+}
+function unlockBread(i){
+  const cost=BREADS[i].unlock;
+  if(S.coins<cost){ toast(T().notEnough); sfx.error(); return; }
+  S.coins-=cost; S.breads[i].unlocked=true;
+  sfx.upgrade(); confetti(30);
+  toast(T().newBread(BREADS[i][S.lang]));
+  renderAll(); save();
+}
+function buyUpgrade(u){
+  const cost=upCost(u);
+  if(S.coins<cost){ toast(T().notEnough); sfx.error(); return; }
+  S.coins-=cost; S.up[u.id]++;
+  sfx.upgrade(); confetti(18);
+  toast(T().upgraded(u[S.lang])+" Lv"+S.up[u.id]);
+  renderAll(); save();
+}
+
+/* auto staff: sell ready first, then start baking best idle bread */
+let sellerTick=0;
+function autoStaff(){
+  if(S.up.seller<=0) return;
+  sellerTick++;
+  const capacity=Math.max(1,S.up.seller);
+  let acted=0;
+  for(let i=BREADS.length-1;i>=0 && acted<capacity;i--){
+    if(S.breads[i].state==="ready"){ sell(i); acted++; }
+  }
+  for(let i=BREADS.length-1;i>=0 && acted<capacity;i--){
+    if(S.breads[i].unlocked && S.breads[i].state==="idle"){
+      if(startBake(i,true)) acted++; else break;
+    }
+  }
+}
+
+/* estimated coins/sec for header + offline */
+function coinsPerSec(){
+  const unlocked=BREADS.map((b,i)=>i).filter(i=>S.breads[i].unlocked);
+  if(!unlocked.length) return 0;
+  const best=Math.max.apply(null, unlocked.map(i=>salePrice(i)/bakeSeconds(i)));
+  const parallel=Math.min(ovenSlots(), unlocked.length);
+  const staffFactor = S.up.seller>0 ? Math.min(1, 0.35+0.13*S.up.seller) : 0.25;
+  return best*parallel*staffFactor;
+}
+
+/* ================= effects ================= */
+function floatText(txt,x,y,big){
+  const el=document.createElement("div");
+  el.className="float"+(big?" big":""); el.textContent=txt;
+  el.style.left=(x!=null?x:innerWidth/2)+"px";
+  el.style.top=(y!=null?y:innerHeight*0.4)+"px";
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(),1100);
+}
+function confetti(n){
+  const colors=["#ff8a3d","#ff4d7e","#ffd94d","#58d68a","#8b5cf6","#4dc3ff"];
+  for(let i=0;i<n;i++){
+    const el=document.createElement("div");
+    el.className="confetti";
+    const sz=6+Math.random()*7;
+    el.style.width=sz+"px"; el.style.height=sz*0.6+"px";
+    el.style.left=(Math.random()*100)+"vw"; el.style.top="-20px";
+    el.style.background=colors[i%colors.length];
+    el.style.animationDuration=(1.4+Math.random()*1.4)+"s";
+    el.style.animationDelay=(Math.random()*0.35)+"s";
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(),3400);
+  }
+}
+let bulkTimer=null;
+function showBulk(i,mult,gain){
+  $("bulkTitle").textContent=T().bulkTitle;
+  $("bulkSub").textContent=T().bulkSub(BREADS[i].icon+" "+BREADS[i][S.lang], mult.toFixed(1));
+  $("bulkCoins").textContent="+"+fmt(gain)+" 🪙";
+  const el=$("bulkBanner");
+  el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
+  clearTimeout(bulkTimer); bulkTimer=setTimeout(()=>el.classList.remove("show"),2800);
+}
+
+/* ================= canvas scene ================= */
+const cv=$("scene"), ctx=cv.getContext("2d");
+let particles=[];
+function spawnCoins(){
+  for(let i=0;i<10;i++){
+    particles.push({x:300+Math.random()*320,y:300,vx:(Math.random()-0.5)*3.4,vy:-3-Math.random()*3.4,life:1,r:7+Math.random()*6});
+  }
+}
+const customers=[0.08,0.45,0.78].map((p,i)=>({p:p,speed:0.00016+i*0.00005,emoji:["🧑","👩","👴","🧒","👱‍♀️"][i%5],dir:1}));
+function drawScene(now){
+  const W=cv.width,H=cv.height;
+  const sky=ctx.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,"#aee3ff"); sky.addColorStop(0.6,"#fff3d6"); sky.addColorStop(1,"#ffe3ec");
+  ctx.fillStyle=sky; ctx.fillRect(0,0,W,H);
+  /* sun */
+  ctx.fillStyle="#ffd94d"; ctx.beginPath(); ctx.arc(830,66,38,0,7); ctx.fill();
+  ctx.strokeStyle="rgba(255,190,40,.7)"; ctx.lineWidth=6;
+  for(let i=0;i<8;i++){
+    const a=now/1400+i*Math.PI/4;
+    ctx.beginPath();
+    ctx.moveTo(830+Math.cos(a)*48,66+Math.sin(a)*48);
+    ctx.lineTo(830+Math.cos(a)*62,66+Math.sin(a)*62);
+    ctx.stroke();
+  }
+  /* clouds */
+  ctx.fillStyle="rgba(255,255,255,.9)";
+  [[140,60],[420,42],[640,84]].forEach((c,i)=>{
+    const x=((c[0]+now*0.008*(i+1))%(W+180))-90;
+    ctx.beginPath();
+    ctx.arc(x,c[1],26,0,7); ctx.arc(x+30,c[1]+4,20,0,7); ctx.arc(x-30,c[1]+5,19,0,7);
+    ctx.fill();
+  });
+  /* ground */
+  ctx.fillStyle="#b8e6a0"; ctx.fillRect(0,H-64,W,64);
+  ctx.fillStyle="#f7d9a8"; ctx.fillRect(0,H-64,W,14);
+  /* building */
+  ctx.fillStyle="#fff7e8"; ctx.fillRect(210,120,500,276);
+  ctx.strokeStyle="#e8b478"; ctx.lineWidth=5; ctx.strokeRect(210,120,500,276);
+  ctx.fillStyle="#c96f3b";
+  ctx.beginPath(); ctx.moveTo(180,124); ctx.lineTo(460,44); ctx.lineTo(740,124); ctx.closePath(); ctx.fill();
+  /* sign */
+  ctx.fillStyle="#ff8a3d";
+  roundRect(330,84,260,52,16); ctx.fill();
+  ctx.fillStyle="#fff"; ctx.font="900 30px sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+  ctx.fillText(S.lang==="ja"?"🍞 パン屋さん":"🍞 BAKERY",460,111);
+  /* awning stripes */
+  for(let i=0;i<10;i++){
+    ctx.fillStyle=i%2?"#fff":"#ff6b8a";
+    ctx.fillRect(226+i*47,150,47,34);
+  }
+  ctx.fillStyle="rgba(0,0,0,.06)"; ctx.fillRect(226,178,470,6);
+  /* window with bread shelves */
+  ctx.fillStyle="#cfeeff"; roundRect(246,204,268,150,14); ctx.fill();
+  ctx.strokeStyle="#e8b478"; ctx.lineWidth=4; roundRect(246,204,268,150,14); ctx.stroke();
+  const shelfIcons=["🍞","🥐","🥖","🥨","🧁","🥯","🍓","🧀"];
+  ctx.font="34px sans-serif";
+  for(let r=0;r<2;r++){
+    ctx.fillStyle="#d99a55"; ctx.fillRect(258,262+r*62,244,8);
+    for(let c=0;c<4;c++){
+      const bobY=Math.sin(now/500+c+r*2)*2.5;
+      ctx.fillText(shelfIcons[r*4+c],292+c*62,238+r*62+bobY);
+    }
+  }
+  /* oven with fire */
+  ctx.fillStyle="#8a5a3b"; roundRect(548,204,132,150,14); ctx.fill();
+  ctx.fillStyle="#3a2415"; roundRect(566,232,96,86,40); ctx.fill();
+  const flick=0.85+Math.sin(now/90)*0.15+Math.random()*0.06;
+  const fire=ctx.createRadialGradient(614,300,6,614,300,58*flick);
+  fire.addColorStop(0,"rgba(255,230,120,.95)"); fire.addColorStop(0.55,"rgba(255,140,40,.85)"); fire.addColorStop(1,"rgba(255,80,20,0)");
+  ctx.fillStyle=fire; ctx.beginPath(); ctx.arc(614,300,58*flick,0,7); ctx.fill();
+  ctx.font="36px sans-serif"; ctx.fillText("🍞",614,282+Math.sin(now/400)*3);
+  /* door */
+  ctx.fillStyle="#b5763f"; roundRect(428,286,64,110,10); ctx.fill();
+  ctx.fillStyle="#ffd94d"; ctx.beginPath(); ctx.arc(480,344,5,0,7); ctx.fill();
+  /* baker */
+  ctx.font="46px sans-serif";
+  ctx.fillText("🧑‍🍳",392,330+Math.abs(Math.sin(now/350))*5);
+  /* customers walking */
+  customers.forEach(c=>{
+    c.p+=c.speed*c.dir*16;
+    if(c.p>0.96){c.p=0.96;c.dir=-1;} if(c.p<0.04){c.p=0.04;c.dir=1;}
+    ctx.font="40px sans-serif";
+    ctx.fillText(c.emoji, c.p*W, H-30+Math.abs(Math.sin(now/220+c.p*20))*4);
+  });
+  /* coin particles */
+  particles=particles.filter(p=>p.life>0);
+  particles.forEach(p=>{
+    p.x+=p.vx; p.y+=p.vy; p.vy+=0.14; p.life-=0.022;
+    ctx.globalAlpha=Math.max(0,p.life);
+    ctx.fillStyle="#ffd94d"; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,7); ctx.fill();
+    ctx.strokeStyle="#e09a1f"; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle="#b97a00"; ctx.font="900 "+Math.round(p.r*1.1)+"px sans-serif";
+    ctx.fillText("¢",p.x,p.y+1);
+    ctx.globalAlpha=1;
+  });
+  requestAnimationFrame(drawScene);
+}
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+
+/* ================= rendering ================= */
+const breadEls=[];
+function buildBreads(){
+  const grid=$("breadGrid"); grid.innerHTML=""; breadEls.length=0;
+  BREADS.forEach((b,i)=>{
+    const card=document.createElement("div"); card.className="bread";
+    card.innerHTML=
+      '<div class="soldTag"></div>'+
+      '<div class="icon" style="background:'+b.bg+'">'+b.icon+'</div>'+
+      '<div class="name"></div>'+
+      '<div class="stars">'+"★".repeat(b.star)+'<span class="off">'+"★".repeat(5-b.star)+"</span></div>"+
+      '<div class="meta"></div>'+
+      '<div class="bar"><i></i></div>'+
+      '<button class="bbtn"></button>';
+    const btn=card.querySelector(".bbtn");
+    btn.addEventListener("click",ev=>{
+      const st=S.breads[i].state;
+      if(!S.breads[i].unlocked) unlockBread(i);
+      else if(st==="idle") startBake(i);
+      else if(st==="ready") sell(i,ev.clientX,ev.clientY);
+      refresh();
+    });
+    card.addEventListener("click",ev=>{
+      if(S.breads[i].state==="ready" && ev.target!==btn){ sell(i,ev.clientX,ev.clientY); refresh(); }
+    });
+    grid.appendChild(card);
+    breadEls.push({card:card,btn:btn,name:card.querySelector(".name"),meta:card.querySelector(".meta"),
+                   bar:card.querySelector(".bar>i"),sold:card.querySelector(".soldTag")});
+  });
+}
+const upEls=[];
+function buildUpgrades(){
+  const list=$("upList"); list.innerHTML=""; upEls.length=0;
+  UPGRADES.forEach(u=>{
+    const row=document.createElement("div"); row.className="up";
+    row.innerHTML=
+      '<div class="uicon" style="background:'+u.bg+'">'+u.icon+'</div>'+
+      '<div class="ubody"><div class="uname"></div><div class="udesc"></div></div>'+
+      '<button class="ubuy"></button>';
+    const btn=row.querySelector(".ubuy");
+    btn.addEventListener("click",()=>{ buyUpgrade(u); refresh(); });
+    list.appendChild(row);
+    upEls.push({u:u,btn:btn,name:row.querySelector(".uname"),desc:row.querySelector(".udesc")});
+  });
+}
+function renderStatic(){
+  const t=T();
+  document.documentElement.lang=S.lang;
+  $("title").textContent=t.title; $("subtitle").textContent=t.sub;
+  $("breadHead").textContent=t.breadHead; $("breadHint").textContent=t.breadHint;
+  $("upHead").textContent=t.upHead; $("upHint").textContent=t.upHint;
+  $("adBtn").innerHTML=t.adBtn+"<small>"+t.adBtnSub+"</small>";
+  $("buffTxt").textContent=t.buff;
+  $("footTxt").textContent=t.foot; $("resetBtn").textContent=t.reset;
+  $("langBtn").textContent=S.lang==="ja"?"EN":"日本語";
+  $("soundBtn").textContent=S.sound?"🔊":"🔇";
+  BREADS.forEach((b,i)=>{ breadEls[i].name.textContent=b[S.lang]; });
+}
+function renderAll(){ renderStatic(); refresh(); }
+
+let wasBuff=false;
+function refresh(){
+  const t=T(), now=Date.now();
+  $("coins").textContent=fmt(S.coins);
+  const cps=coinsPerSec();
+  $("perSec").textContent=cps>0?t.perSec(fmt(cps)):"";
+  /* buff / ad button */
+  const active=buffActive();
+  $("adBtn").style.display=active?"none":"block";
+  $("buffChip").style.display=active?"flex":"none";
+  if(active) $("buffTime").textContent=fmtTime((S.buffEnd-now)/1000);
+  if(wasBuff && !active) toast(t.buffEnd);
+  wasBuff=active;
+  $("ovenInfo").textContent=t.oven(bakingCount(),ovenSlots());
+  /* breads */
+  BREADS.forEach((b,i)=>{
+    const st=S.breads[i], el=breadEls[i];
+    el.card.classList.toggle("locked",!st.unlocked);
+    el.card.classList.toggle("ready",st.state==="ready");
+    el.card.classList.toggle("baking",st.state==="baking");
+    el.sold.textContent=st.unlocked&&st.sold>0?t.sold(fmt(st.sold)):"";
+    el.meta.textContent="🪙"+fmt(salePrice(i))+" ・ ⏱"+t.sec(bakeSeconds(i).toFixed(bakeSeconds(i)<10?1:0))+
+      (S.up.oven>0?" ・ "+t.batch(1+S.up.oven):"");
+    el.btn.className="bbtn";
+    if(!st.unlocked){
+      el.btn.textContent=t.unlock(fmt(b.unlock));
+      el.btn.classList.add("unlock");
+      el.btn.disabled=S.coins<b.unlock;
+      el.bar.style.width="0%";
+    }else if(st.state==="idle"){
+      el.btn.textContent=t.bake;
+      el.btn.disabled=bakingCount()>=ovenSlots();
+      el.bar.style.width="0%";
+    }else if(st.state==="baking"){
+      const remain=Math.max(0,(st.endAt-now)/1000);
+      el.btn.textContent=t.baking(remain.toFixed(1));
+      el.btn.disabled=true;
+      el.bar.style.width=Math.min(100,(1-remain/bakeSeconds(i))*100)+"%";
+    }else{
+      el.btn.textContent=t.sell+" 🪙"+fmt(salePrice(i));
+      el.btn.classList.add("sell");
+      el.btn.disabled=false;
+      el.bar.style.width="100%";
+    }
+  });
+  /* upgrades */
+  upEls.forEach(e=>{
+    const lv=S.up[e.u.id], cost=upCost(e.u);
+    e.name.innerHTML=e.u[S.lang]+'<span class="lv">Lv '+lv+"</span>";
+    e.desc.textContent=S.lang==="ja"?e.u.djp(lv):e.u.den(lv);
+    e.btn.innerHTML="🪙 "+fmt(cost)+"<small>Lv "+lv+" → "+(lv+1)+"</small>";
+    e.btn.disabled=S.coins<cost;
+  });
+}
+
+/* ================= modal / stats ================= */
+function showModal(title,bodyHTML){
+  $("modalTitle").textContent=title;
+  $("modalBody").innerHTML=bodyHTML;
+  $("modalOverlay").classList.add("show");
+}
+$("modalOk").addEventListener("click",()=>$("modalOverlay").classList.remove("show"));
+function rankName(){
+  const th=[0,5000,60000,600000,6e6,6e7,6e8];
+  let r=0; th.forEach((v,i)=>{ if(S.totalEarned>=v) r=i; });
+  return T().ranks[r];
+}
+$("statsBtn").addEventListener("click",()=>{
+  const t=T();
+  const rows=[
+    [t.rank,"👑 "+rankName()],
+    [t.totalEarned,"🪙 "+fmt(S.totalEarned)],
+    [t.totalSold,fmt(S.totalSold)],
+    [t.bulkCount,fmt(S.bulkCount)],
+    [t.unlocked,S.breads.filter(b=>b.unlocked).length+" / "+BREADS.length],
+    [t.playTime,fmtDur((Date.now()-S.startedAt)/1000)]
+  ];
+  showModal(t.stats,rows.map(r=>'<div class="statRow"><span>'+r[0]+"</span><span>"+r[1]+"</span></div>").join(""));
+  sfx.ding();
+});
+
+/* ================= rewarded ad (simulated) ================= */
+let adPlaying=false;
+$("adBtn").addEventListener("click",()=>{
+  if(adPlaying||buffActive()) return;
+  adPlaying=true;
+  const t=T();
+  $("adTitle").textContent=t.adTitle;
+  $("adDesc").textContent=t.adDesc;
+  $("adOverlay").classList.add("show");
+  let remain=3;
+  $("adCount").textContent=remain;
+  $("adBarFill").style.width="0%";
+  const iv=setInterval(()=>{
+    remain-=0.1;
+    $("adBarFill").style.width=Math.min(100,(3-remain)/3*100)+"%";
+    $("adCount").textContent=Math.max(0,Math.ceil(remain));
+    if(remain<=0){
+      clearInterval(iv);
+      $("adOverlay").classList.remove("show");
+      adPlaying=false;
+      S.buffEnd=Date.now()+5*60*1000;
+      toast(t.buffStart); sfx.upgrade(); confetti(36); spawnCoins();
+      save(); refresh();
+    }
+  },100);
+});
+
+/* ================= header buttons ================= */
+$("langBtn").addEventListener("click",()=>{
+  S.lang=S.lang==="ja"?"en":"ja"; save(); renderAll();
+});
+$("soundBtn").addEventListener("click",()=>{
+  S.sound=!S.sound; save(); renderStatic(); if(S.sound) sfx.ding();
+});
+$("resetBtn").addEventListener("click",()=>{
+  if(confirm(T().resetConfirm)){
+    const lang=S.lang;
+    S=defaultState(); S.lang=lang;
+    save(); renderAll();
+  }
+});
+
+/* ================= main loop ================= */
+function tick(){
+  const now=Date.now();
+  let changed=false;
+  S.breads.forEach((b,i)=>{
+    if(b.state==="baking" && now>=b.endAt){
+      b.state="ready"; changed=true; sfx.ding(); spawnCoins();
+    }
+  });
+  autoStaff();
+  refresh();
+  if(changed) save();
+}
+setInterval(tick,200);
+setInterval(save,5000);
+document.addEventListener("visibilitychange",()=>{ if(document.hidden) save(); });
+window.addEventListener("beforeunload",save);
+
+/* ================= init + offline earnings ================= */
+buildBreads();
+buildUpgrades();
+(function init(){
+  const now=Date.now();
+  /* finish any baking that completed while away */
+  S.breads.forEach(b=>{ if(b.state==="baking" && now>=b.endAt) b.state="ready"; });
+  const awaySec=(now-(S.lastSeen||now))/1000;
+  renderAll();
+  requestAnimationFrame(drawScene);
+  if(awaySec>60 && S.totalEarned>0){
+    const capSec=(8+S.up.offline)*3600;
+    const effSec=Math.min(awaySec,capSec);
+    /* offline rate applies to the staff-driven earning estimate (without buff) */
+    const savedBuff=S.buffEnd; S.buffEnd=0;
+    const gain=Math.floor(coinsPerSec()/Math.max(0.25,Math.min(1,0.35+0.13*S.up.seller))*
+      (S.up.seller>0?1:0.4)*effSec*offlineRate(S.up.offline));
+    S.buffEnd=savedBuff>now?savedBuff:0;
+    if(gain>0){
+      S.coins+=gain; S.totalEarned+=gain;
+      const t=T();
+      showModal(t.offlineTitle,
+        "<p>"+t.offlineBody(fmtDur(awaySec))+'</p><div class="bigCoins">+'+fmt(gain)+" 🪙</div>");
+      confetti(30);
+      save(); refresh();
+    }
+  }
+  save();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>雪合戦バトル | Snowball Battle</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--blue:#1597d6;--deep:#0b4f7c;--sky:#dff4ff;--pink:#ff5d8f;--gold:#ffb703;--ink:#17324a}
+html,body{margin:0;padding:0;background:linear-gradient(180deg,#8ed8ff 0%,#dff4ff 55%,#fff 100%);font-family:system-ui,-apple-system,"Hiragino Maru Gothic ProN","Noto Sans JP",sans-serif;color:var(--ink)}
+body{min-height:100dvh;display:flex;justify-content:center}
+#app{width:min(480px,100vw);padding:8px 10px calc(14px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:6px}
+h1{font-size:21px;margin:2px 0;letter-spacing:.02em;color:var(--deep);text-shadow:0 2px 0 #fff;flex:1;white-space:nowrap}
+.pill{background:#fff;border:2px solid #bfe7ff;border-radius:999px;padding:4px 10px;font-weight:800;font-size:14px;box-shadow:0 2px 0 #bfe7ff;white-space:nowrap}
+#langBtn{border:2px solid #bfe7ff;background:#fff;border-radius:999px;padding:5px 10px;font-weight:800;cursor:pointer;color:var(--deep)}
+#subbar{display:flex;gap:6px;align-items:center;margin:6px 0;flex-wrap:wrap}
+#leaguePill{background:linear-gradient(90deg,#ffe29a,#ffc93c);border-color:#f2b705;box-shadow:0 2px 0 #f2b705}
+#buffChip{display:none;background:linear-gradient(90deg,#ff5d8f,#ff9e00);color:#fff;border-color:#fff;box-shadow:0 2px 8px #ff5d8f66}
+#adBtn{margin-left:auto;border:none;border-radius:999px;padding:8px 12px;font-weight:900;color:#fff;background:linear-gradient(90deg,#ff5d8f,#ff9e00);box-shadow:0 3px 0 #d63d6e;cursor:pointer;font-size:13px}
+#adBtn:active{transform:translateY(2px);box-shadow:0 1px 0 #d63d6e}
+#stageWrap{position:relative;border-radius:20px;overflow:hidden;border:3px solid #fff;box-shadow:0 8px 24px #1597d655;background:#bfeaff}
+canvas{display:block;width:100%;aspect-ratio:400/470;touch-action:none;cursor:crosshair}
+#scorebar{position:absolute;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;pointer-events:none}
+.score{background:#ffffffdd;border-radius:14px;padding:5px 10px;font-weight:900;font-size:14px;box-shadow:0 2px 6px #0002}
+.score .pips{letter-spacing:2px}
+#hint{text-align:center;font-weight:700;font-size:13px;margin:8px 2px;color:var(--deep)}
+#controls{display:flex;gap:10px;align-items:stretch}
+.moveBtn{flex:1;border:none;border-radius:16px;padding:13px 0;font-size:22px;font-weight:900;background:#fff;color:var(--blue);box-shadow:0 4px 0 #bfe7ff;cursor:pointer;user-select:none;touch-action:none}
+.moveBtn:active,.moveBtn.held{background:#dff4ff;transform:translateY(2px);box-shadow:0 2px 0 #bfe7ff}
+#coolWrap{flex:1.4;background:#fff;border-radius:16px;box-shadow:0 4px 0 #bfe7ff;padding:8px 10px;text-align:center;font-size:12px;font-weight:800}
+#coolBarBg{height:12px;background:#e3f2fb;border-radius:99px;overflow:hidden;margin-top:5px}
+#coolBar{height:100%;width:100%;background:linear-gradient(90deg,#38bdf8,#2563eb);border-radius:99px;transition:width .05s linear}
+h2{font-size:16px;margin:14px 2px 8px;color:var(--deep)}
+#upgrades{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.up{background:#fff;border:2px solid #d9f0ff;border-radius:16px;padding:10px;box-shadow:0 3px 0 #d9f0ff;text-align:left;cursor:pointer;font-family:inherit;color:var(--ink)}
+.up:active{transform:translateY(2px)}
+.up:disabled{opacity:.55;cursor:default}
+.up .ic{font-size:22px}
+.up .nm{font-weight:900;font-size:14px}
+.up .lv{float:right;background:#e0f2fe;color:var(--deep);border-radius:99px;padding:1px 8px;font-size:12px;font-weight:900}
+.up .ds{font-size:11.5px;color:#5b7a90;margin:4px 0 7px;min-height:28px;line-height:1.35}
+.up .cost{font-weight:900;color:#b77900;font-size:14px}
+.overlay{position:fixed;inset:0;background:#0b355acc;display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+.overlay.show{display:flex}
+.card{background:linear-gradient(180deg,#fff,#eaf7ff);border-radius:26px;padding:24px 20px;width:min(400px,100%);text-align:center;box-shadow:0 20px 50px #0006;position:relative;overflow:hidden;animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+.card h2{font-size:34px;margin:4px 0;color:var(--deep)}
+.card .big{font-size:52px;line-height:1}
+.card .earn{font-size:30px;font-weight:900;color:#b77900;margin:8px 0}
+.card .rows{text-align:left;background:#fff;border-radius:14px;padding:10px 14px;font-size:14px;font-weight:700;line-height:1.9}
+.card .rows span{float:right}
+#leagueUp{display:none;background:linear-gradient(90deg,#ffb703,#ff5d8f);color:#fff;font-weight:900;border-radius:99px;padding:7px;margin:10px 0;font-size:16px;animation:glow .7s infinite alternate}
+@keyframes glow{from{filter:brightness(1)}to{filter:brightness(1.25)}}
+.primary{border:none;width:100%;padding:15px;border-radius:16px;font-size:18px;font-weight:900;color:#fff;background:linear-gradient(90deg,#1597d6,#2563eb);box-shadow:0 4px 0 #0b4f7c;cursor:pointer;margin-top:14px;font-family:inherit}
+.primary:active{transform:translateY(3px);box-shadow:0 1px 0 #0b4f7c}
+.confetti{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;animation:fall linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(460px) rotate(720deg);opacity:.9}}
+#adBox{background:#123;color:#fff}
+#adBox h2{color:#fff}
+#adProgBg{height:14px;background:#ffffff33;border-radius:99px;overflow:hidden;margin:16px 0}
+#adProg{height:100%;width:0;background:linear-gradient(90deg,#ff5d8f,#ffb703)}
+#adCount{font-size:44px;font-weight:900}
+footer{text-align:center;font-size:11px;color:#6b93ad;margin-top:12px}
+@media(max-width:360px){h1{font-size:18px}.up .ds{min-height:42px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1 id="title">❄️ 雪合戦バトル</h1>
+    <div class="pill" id="coinPill">🪙 0</div>
+    <button id="langBtn">EN</button>
+  </header>
+  <div id="subbar">
+    <div class="pill" id="leaguePill">🏆 ブロンズ Lv.1</div>
+    <div class="pill" id="winPill">⭐ 0勝</div>
+    <div class="pill" id="buffChip">🔥 ×2 5:00</div>
+    <button id="adBtn">▶ 広告でコイン×2（5分）</button>
+  </div>
+
+  <div id="stageWrap">
+    <canvas id="cv" width="400" height="470"></canvas>
+    <div id="scorebar">
+      <div class="score"><span id="youLbl">あなた</span> <span class="pips" id="youPips">⚪⚪⚪</span></div>
+      <div class="score"><span id="foeLbl">相手</span> <span class="pips" id="foePips">⚪⚪⚪</span></div>
+    </div>
+  </div>
+
+  <p id="hint">ドラッグで照準 → 離して投げる！ ◀▶でよけよう。先に3回当てたら勝ち！</p>
+  <div id="controls">
+    <button class="moveBtn" id="leftBtn" aria-label="left">◀</button>
+    <div id="coolWrap"><span id="coolLbl">雪玉OK！</span><div id="coolBarBg"><div id="coolBar"></div></div></div>
+    <button class="moveBtn" id="rightBtn" aria-label="right">▶</button>
+  </div>
+
+  <h2 id="upTitle">🔧 強化（上限なし）</h2>
+  <div id="upgrades"></div>
+  <footer id="foot">広告はデモ表示です。データはこの端末に保存されます。</footer>
+</div>
+
+<div class="overlay" id="resultOv">
+  <div class="card" id="resultCard">
+    <div class="big" id="resEmoji">🏆</div>
+    <h2 id="resTitle">勝利！</h2>
+    <div id="leagueUp">🎉 リーグ昇格！報酬アップ！</div>
+    <div class="earn" id="resEarn">+0 🪙</div>
+    <div class="rows" id="resRows"></div>
+    <button class="primary" id="againBtn">もう1戦！</button>
+  </div>
+</div>
+
+<div class="overlay" id="adOv">
+  <div class="card" id="adBox">
+    <div class="big">🎬</div>
+    <h2 id="adTitle">リワード広告（デモ）</h2>
+    <p id="adDesc">見終わると5分間コイン×2！</p>
+    <div id="adCount">3</div>
+    <div id="adProgBg"><div id="adProg"></div></div>
+    <p id="adWait">そのままお待ちください…</p>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const cv=$("cv"),ctx=cv.getContext("2d");
+const W=400,H=470;
+
+/* ---------- i18n ---------- */
+const T={
+ ja:{title:"❄️ 雪合戦バトル",you:"あなた",foe:"相手",hint:"ドラッグで照準 → 離して投げる！ ◀▶でよけよう。先に3回当てたら勝ち！",
+  ready:"雪玉OK！",making:"雪玉を作ってる…",up:"🔧 強化（上限なし）",wins:"勝",ad:"▶ 広告でコイン×2（5分）",
+  foot:"広告はデモ表示です。データはこの端末に保存されます。",win:"勝利！",lose:"敗北…",again:"もう1戦！",
+  leagueUp:"🎉 リーグ昇格！報酬アップ！",rHit:"命中ボーナス",rWin:"勝利ボーナス",rLose:"参加賞",rLeague:"リーグ倍率",rBuff:"バフ",
+  adT:"リワード広告（デモ）",adD:"見終わると5分間コイン×2！",adW:"そのままお待ちください…",
+  leagues:["ブロンズ","シルバー","ゴールド","ダイヤ","マスター","レジェンド"],
+  ups:[["💪","パワー","雪玉が大きく、当たり判定＆命中コインUP"],
+       ["⚡","連射","雪玉を作る時間が短くなる"],
+       ["🪙","コイン","もらえるコインが増える"],
+       ["🧣","マフラー","当たっても平気な時間（無敵）が長くなる"],
+       ["🍀","ラッキー","金色の雪玉（コイン5倍）の確率UP"],
+       ["👢","ブーツ","よける移動が速くなる"]],
+  hit:"命中!",crit:"金雪玉!",hurt:"当たった!",miss:"はずれ",dodge:"よけた!"},
+ en:{title:"❄️ Snowball Battle",you:"You",foe:"Foe",hint:"Drag to aim, release to throw! Dodge with ◀▶. First to 3 hits wins!",
+  ready:"Snowball ready!",making:"Making a snowball…",up:"🔧 Upgrades (no cap)",wins:" wins",ad:"▶ Ad: Coins ×2 (5 min)",
+  foot:"Ads are a demo. Data is saved on this device.",win:"You Win!",lose:"You Lose…",again:"Play Again!",
+  leagueUp:"🎉 League Up! Bigger rewards!",rHit:"Hit bonus",rWin:"Win bonus",rLose:"Consolation",rLeague:"League ×",rBuff:"Buff",
+  adT:"Rewarded Ad (demo)",adD:"Finish to get Coins ×2 for 5 minutes!",adW:"Please wait…",
+  leagues:["Bronze","Silver","Gold","Diamond","Master","Legend"],
+  ups:[["💪","Power","Bigger snowballs, wider hits & more hit coins"],
+       ["⚡","Rapid","Make snowballs faster"],
+       ["🪙","Coins","Earn more coins"],
+       ["🧣","Scarf","Longer invincibility after being hit"],
+       ["🍀","Lucky","More golden snowballs (5× coins)"],
+       ["👢","Boots","Move & dodge faster"]],
+  hit:"HIT!",crit:"GOLD!",hurt:"OUCH!",miss:"MISS",dodge:"DODGED!"}
+};
+
+/* ---------- save ---------- */
+const KEY="snowball-battle-v1";
+let S={coins:60,league:1,wins:0,lang:"ja",buffUntil:0,up:[0,0,0,0,0,0]};
+try{const raw=localStorage.getItem(KEY);if(raw){const p=JSON.parse(raw);if(p&&typeof p==="object")S=Object.assign(S,p);}}catch(e){}
+if(!Array.isArray(S.up)||S.up.length!==6)S.up=[0,0,0,0,0,0];
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+const t=()=>T[S.lang]||T.ja;
+const buffOn=()=>Date.now()<S.buffUntil;
+
+/* ---------- numbers ---------- */
+function fmt(n){
+  n=Math.floor(n);
+  const u=["","K","M","B","T","Qa","Qi","Sx"];
+  let i=0;while(Math.abs(n)>=1000&&i<u.length-1){n/=1000;i++;}
+  if(i===0)return ""+n;
+  return (n>=100?n.toFixed(0):n>=10?n.toFixed(1):n.toFixed(2)).replace(/\.0+$|(\.\d)0$/,"$1")+u[i];
+}
+
+/* ---------- derived stats ---------- */
+const leagueMul=()=>Math.pow(1.22,S.league-1);
+const coinMul=()=>Math.pow(1.28,S.up[2])*leagueMul()*(buffOn()?2:1);
+const hitRadius=()=>38+S.up[0]*2.2;
+const snowSize=()=>11+Math.min(14,S.up[0]*0.9);
+const cooldownMax=()=>Math.max(0.32,1.05*Math.pow(0.93,S.up[1]));
+const invincibleTime=()=>0.9+S.up[3]*0.22;
+const critChance=()=>Math.min(0.6,0.04+S.up[4]*0.025);
+const moveSpeed=()=>175+S.up[5]*16;
+const UP_BASE=[170,190,220,180,240,160];
+const upCost=i=>Math.ceil(UP_BASE[i]*Math.pow(1.38,S.up[i]));
+
+/* ---------- audio ---------- */
+let AC=null;
+function audio(){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();}catch(e){}return AC;}
+function tone(f0,f1,dur,type,vol,delay){
+  const ac=audio();if(!ac)return;
+  try{
+    const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+(delay||0);
+    o.type=type||"sine";o.frequency.setValueAtTime(f0,s);
+    o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),s+dur);
+    g.gain.setValueAtTime(vol||0.12,s);g.gain.exponentialRampToValueAtTime(0.001,s+dur);
+    o.connect(g).connect(ac.destination);o.start(s);o.stop(s+dur+0.02);
+  }catch(e){}
+}
+const sThrow=()=>tone(700,180,0.22,"sine",0.07);
+const sHit=()=>{tone(900,1400,0.12,"triangle",0.14);tone(1400,1900,0.16,"sine",0.1,0.07);};
+const sCrit=()=>{[880,1174,1568,2093].forEach((f,i)=>tone(f,f,0.16,"triangle",0.13,i*0.07));};
+const sHurt=()=>tone(300,90,0.28,"sawtooth",0.1);
+const sCoin=()=>{tone(1320,1320,0.09,"square",0.05);tone(1760,1760,0.16,"square",0.05,0.08);};
+const sWin=()=>{[523,659,784,1046,1318].forEach((f,i)=>tone(f,f,0.24,"triangle",0.14,i*0.11));};
+const sLose=()=>{[392,330,262].forEach((f,i)=>tone(f,f*0.94,0.3,"triangle",0.12,i*0.16));};
+const sUp=()=>{tone(660,990,0.15,"triangle",0.12);sCoin();};
+
+/* ---------- game state ---------- */
+let playing=true,over=false;
+let youHits=0,foeHits=0,matchCoins=0,hitCoins=0;
+let player={x:200,y:398,inv:0,face:1,throwAnim:0,hurtAnim:0};
+let enemies=[],balls=[],parts=[],floats=[],snowflakes=[];
+let aim={x:200,y:120,active:false};
+let cool=0,shake=0,time=0,keys={};
+const SCARVES=["#ff5d8f","#ffb703","#7c5cff"];
+
+function newMatch(){
+  playing=true;over=false;youHits=0;foeHits=0;matchCoins=0;hitCoins=0;
+  balls=[];floats=[];cool=0;shake=0;
+  player={x:200,y:398,inv:0,face:1,throwAnim:0,hurtAnim:0};
+  const spd=Math.min(95,34+S.league*6);
+  enemies=[0,1,2].map(i=>({
+    x:80+i*120,y:96+(i%2)*34,baseY:96+(i%2)*34,
+    vx:(i%2? -1:1)*(spd*(0.75+Math.random()*0.5)),
+    phase:Math.random()*6.28,scarf:SCARVES[i],down:0,
+    warn:0,throwT:1.6+Math.random()*1.8+i*0.7,throwAnim:0
+  }));
+  updatePips();
+}
+for(let i=0;i<70;i++)snowflakes.push({x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*2.6,s:14+Math.random()*30,ph:Math.random()*6.28});
+
+function burst(x,y,colors,n,pow){
+  for(let i=0;i<(n||22);i++){
+    const a=Math.random()*6.28,v=(40+Math.random()*150)*(pow||1);
+    parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,life:0.55+Math.random()*0.5,t:0,
+      r:2+Math.random()*4,c:colors[Math.floor(Math.random()*colors.length)]});
+  }
+}
+function floatText(x,y,txt,c,big){floats.push({x,y,txt,c:c||"#0b4f7c",t:0,big:!!big});}
+
+function throwBall(){
+  if(!playing||over||cool>0)return;
+  cool=cooldownMax();player.throwAnim=0.32;player.face=aim.x>=player.x?1:-1;
+  const gold=Math.random()<critChance();
+  balls.push({mine:true,x:player.x+player.face*18,y:player.y-38,tx:aim.x,ty:aim.y,t:0,
+    dur:0.52,gold,r:snowSize()});
+  sThrow();
+}
+function enemyThrow(e){
+  const lead=Math.min(60,S.league*4);
+  const tx=clamp(player.x+(keys.l?-lead:keys.r?lead:0)+(Math.random()*70-35),36,W-36);
+  balls.push({mine:false,x:e.x,y:e.y-30,tx,ty:player.y-6,t:0,dur:0.85,gold:false,r:12});
+  e.throwAnim=0.32;tone(500,160,0.2,"sine",0.045);
+}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+function landBall(b){
+  if(b.mine){
+    let best=null,bd=1e9;
+    enemies.forEach(e=>{if(e.down>0)return;const d=Math.hypot(e.x-b.tx,(e.y-14)-b.ty);if(d<bd){bd=d;best=e;}});
+    if(best&&bd<=hitRadius()+(b.gold?10:0)){
+      best.down=1.6;youHits++;
+      let gain=(16+S.up[0]*4)*coinMul()*(b.gold?5:1);
+      gain=Math.round(gain);hitCoins+=gain;matchCoins+=gain;S.coins+=gain;save();
+      burst(best.x,best.y-20,b.gold?["#ffd60a","#ffb703","#fff"]:["#fff","#bfe7ff","#38bdf8"],b.gold?40:26,b.gold?1.5:1);
+      floatText(best.x,best.y-74,(b.gold?t().crit:t().hit)+" +"+fmt(gain)+"🪙",b.gold?"#d97706":"#0284c7",b.gold);
+      shake=Math.max(shake,b.gold?6:3.5);
+      b.gold?sCrit():(sHit(),sCoin());
+      updatePips();renderHUD();
+      if(youHits>=3)endMatch(true);
+    }else{
+      burst(b.tx,b.ty,["#fff","#dff4ff"],12,0.6);
+      floatText(b.tx,b.ty-18,t().miss,"#6b93ad");
+      tone(220,140,0.15,"sine",0.06);
+    }
+  }else{
+    const d=Math.abs(player.x-b.tx);
+    if(d<36&&player.inv<=0){
+      foeHits++;player.inv=invincibleTime();player.hurtAnim=0.45;shake=7;
+      burst(player.x,player.y-30,["#fff","#ffc2d4","#ff5d8f"],30,1.1);
+      floatText(player.x,player.y-92,t().hurt,"#e11d63",true);
+      sHurt();updatePips();
+      if(foeHits>=3)endMatch(false);
+    }else{
+      burst(b.tx,b.ty,["#fff","#dff4ff"],14,0.7);
+      if(d<78)floatText(player.x,player.y-92,t().dodge,"#059669");
+    }
+  }
+}
+
+function endMatch(won){
+  if(over)return;over=true;playing=false;
+  let bonus;
+  if(won){S.wins++;bonus=Math.round(95*coinMul());}
+  else bonus=Math.round(28*coinMul());
+  S.coins+=bonus;matchCoins+=bonus;
+  const promoted=won;
+  if(won)S.league++;
+  save();renderHUD();renderUps();
+  won?sWin():sLose();
+  setTimeout(()=>showResult(won,bonus,promoted),650);
+}
+function showResult(won,bonus,promoted){
+  $("resEmoji").textContent=won?"🏆":"⛄";
+  $("resTitle").textContent=won?t().win:t().lose;
+  $("leagueUp").style.display=promoted?"block":"none";
+  $("leagueUp").textContent=t().leagueUp+" "+leagueName();
+  $("resEarn").textContent="+"+fmt(matchCoins)+" 🪙";
+  $("resRows").innerHTML=
+    "<div>"+t().rHit+"<span>+"+fmt(hitCoins)+" 🪙</span></div>"+
+    "<div>"+(won?t().rWin:t().rLose)+"<span>+"+fmt(bonus)+" 🪙</span></div>"+
+    "<div>"+t().rLeague+"<span>×"+leagueMul().toFixed(2)+"</span></div>"+
+    (buffOn()?"<div>"+t().rBuff+"<span>×2 🔥</span></div>":"");
+  const card=$("resultCard");
+  card.querySelectorAll(".confetti").forEach(e=>e.remove());
+  if(won){
+    const cols=["#ff5d8f","#ffb703","#38bdf8","#34d399","#a78bfa"];
+    for(let i=0;i<46;i++){
+      const c=document.createElement("div");c.className="confetti";
+      c.style.left=Math.random()*100+"%";c.style.background=cols[i%cols.length];
+      c.style.animationDuration=(1.1+Math.random()*1.4)+"s";
+      c.style.animationDelay=(Math.random()*0.5)+"s";
+      card.appendChild(c);
+    }
+  }
+  $("resultOv").classList.add("show");
+}
+$("againBtn").addEventListener("click",()=>{
+  $("resultOv").classList.remove("show");audio();newMatch();
+});
+
+/* ---------- update ---------- */
+function update(dt){
+  time+=dt;
+  snowflakes.forEach(f=>{f.y+=f.s*dt;f.x+=Math.sin(time*1.4+f.ph)*12*dt;if(f.y>H+4){f.y=-4;f.x=Math.random()*W;}});
+  parts=parts.filter(p=>{p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=340*dt;return p.t<p.life;});
+  floats=floats.filter(f=>{f.t+=dt;f.y-=42*dt;return f.t<1.15;});
+  shake=Math.max(0,shake-dt*22);
+  if(cool>0)cool=Math.max(0,cool-dt);
+  const pct=cool<=0?100:(1-cool/cooldownMax())*100;
+  $("coolBar").style.width=pct+"%";
+  $("coolLbl").textContent=cool<=0?t().ready:t().making;
+  if(!playing)return;
+
+  let mv=0;if(keys.l)mv-=1;if(keys.r)mv+=1;
+  if(mv){player.x=clamp(player.x+mv*moveSpeed()*dt,38,W-38);player.face=mv;}
+  player.inv=Math.max(0,player.inv-dt);
+  player.throwAnim=Math.max(0,player.throwAnim-dt);
+  player.hurtAnim=Math.max(0,player.hurtAnim-dt);
+
+  const interval=clamp(2.9-S.league*0.13,1.25,2.9);
+  enemies.forEach(e=>{
+    e.throwAnim=Math.max(0,e.throwAnim-dt);
+    if(e.down>0){e.down-=dt;return;}
+    e.x+=e.vx*dt;
+    if(e.x<46){e.x=46;e.vx=Math.abs(e.vx);}
+    if(e.x>W-46){e.x=W-46;e.vx=-Math.abs(e.vx);}
+    if(Math.random()<dt*0.25)e.vx*=-1;
+    e.y=e.baseY+Math.sin(time*2.2+e.phase)*5;
+    e.throwT-=dt;
+    e.warn=e.throwT<0.5&&e.throwT>0?1:0;
+    if(e.throwT<=0){
+      enemyThrow(e);
+      e.throwT=interval*(0.75+Math.random()*0.7);
+    }
+  });
+
+  balls=balls.filter(b=>{
+    b.t+=dt/b.dur;
+    if(b.t>=1){landBall(b);return false;}
+    return true;
+  });
+}
+
+/* ---------- drawing ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
+function drawTree(x,y,s){
+  ctx.fillStyle="#8a5a33";ctx.fillRect(x-4*s,y-14*s,8*s,16*s);
+  ctx.fillStyle="#1d9e75";
+  [[34,0],[26,-24],[17,-44]].forEach(p=>{
+    ctx.beginPath();ctx.moveTo(x-p[0]*s,y+p[1]*s);ctx.lineTo(x+p[0]*s,y+p[1]*s);ctx.lineTo(x,y+(p[1]-30)*s);ctx.closePath();ctx.fill();
+  });
+  ctx.fillStyle="#fff";
+  ctx.beginPath();ctx.moveTo(x-11*s,y-58*s);ctx.lineTo(x+11*s,y-58*s);ctx.lineTo(x,y-74*s);ctx.closePath();ctx.fill();
+}
+function drawFort(x,y,w){
+  ctx.fillStyle="#eaf7ff";rr(x-w/2,y,w,34,10);ctx.fill();
+  ctx.strokeStyle="#b9e2f7";ctx.lineWidth=3;ctx.stroke();
+  ctx.fillStyle="#fff";
+  for(let i=0;i<4;i++){rr(x-w/2+6+i*(w-12)/4,y-12,(w-18)/4,16,6);ctx.fill();ctx.stroke();}
+}
+function drawSnowman(x,y,scarf,down,throwAnim,warn,flip){
+  ctx.save();ctx.translate(x,y);
+  ctx.fillStyle="#00000018";ctx.beginPath();ctx.ellipse(0,26,30,8,0,0,6.29);ctx.fill();
+  if(down){ctx.rotate(flip?1.25:-1.25);ctx.translate(0,8);}
+  ctx.fillStyle="#fff";ctx.strokeStyle="#c9e6f5";ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.arc(0,10,25,0,6.29);ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.arc(0,-22,18,0,6.29);ctx.fill();ctx.stroke();
+  // arm
+  ctx.strokeStyle="#8a5a33";ctx.lineWidth=4;ctx.lineCap="round";
+  const ay=throwAnim>0?-34:-14;
+  ctx.beginPath();ctx.moveTo(20,-6);ctx.lineTo(38,ay);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-20,-6);ctx.lineTo(-34,-16);ctx.stroke();
+  if(throwAnim>0){ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(40,ay-4,8,0,6.29);ctx.fill();ctx.strokeStyle="#c9e6f5";ctx.lineWidth=2;ctx.stroke();}
+  // face
+  ctx.fillStyle="#17324a";
+  if(down){
+    ctx.font="bold 11px sans-serif";ctx.textAlign="center";
+    ctx.fillText("×",-7,-20);ctx.fillText("×",7,-20);
+  }else{
+    ctx.beginPath();ctx.arc(-6,-25,2.6,0,6.29);ctx.arc(6,-25,2.6,0,6.29);ctx.fill();
+  }
+  ctx.fillStyle="#ff8c1a";ctx.beginPath();ctx.moveTo(0,-21);ctx.lineTo(13,-18);ctx.lineTo(0,-16);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#ffb6c9";ctx.beginPath();ctx.arc(-12,-16,4.5,0,6.29);ctx.arc(12,-16,4.5,0,6.29);ctx.fill();
+  // hat + scarf
+  ctx.fillStyle=scarf;rr(-14,-46,28,10,5);ctx.fill();rr(-9,-58,18,14,5);ctx.fill();
+  ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(0,-60,6,0,6.29);ctx.fill();
+  ctx.fillStyle=scarf;rr(-16,-10,32,9,5);ctx.fill();rr(8,-3,9,17,4);ctx.fill();
+  ctx.restore();
+  if(warn&&!down){
+    ctx.fillStyle="#ff3355";ctx.font="900 26px sans-serif";ctx.textAlign="center";
+    ctx.strokeStyle="#fff";ctx.lineWidth=5;
+    const wy=y-78+Math.sin(time*16)*3;
+    ctx.strokeText("!",x,wy);ctx.fillText("!",x,wy);
+  }
+  if(down){
+    ctx.font="18px sans-serif";ctx.textAlign="center";
+    ctx.fillText("💫",x,y-52+Math.sin(time*6)*3);
+  }
+}
+function drawPlayer(){
+  const{x,y}=player;
+  ctx.save();ctx.translate(x,y);
+  if(player.inv>0&&Math.floor(time*14)%2===0)ctx.globalAlpha=0.45;
+  if(player.hurtAnim>0)ctx.rotate(Math.sin(time*40)*0.08);
+  ctx.fillStyle="#0000001c";ctx.beginPath();ctx.ellipse(0,34,32,9,0,0,6.29);ctx.fill();
+  // penguin body
+  ctx.fillStyle="#2b4a67";ctx.beginPath();ctx.ellipse(0,2,27,33,0,0,6.29);ctx.fill();
+  ctx.fillStyle="#fff";ctx.beginPath();ctx.ellipse(0,10,18,23,0,0,6.29);ctx.fill();
+  // flippers
+  ctx.fillStyle="#2b4a67";
+  const ta=player.throwAnim>0?-26:8;
+  ctx.save();ctx.translate(24,-4);ctx.rotate(player.face>0?-0.9:0.5);ctx.beginPath();ctx.ellipse(0,10,8,17,0,0,6.29);ctx.fill();ctx.restore();
+  ctx.save();ctx.translate(-24,-4);ctx.rotate(player.face<0?0.9:-0.5);ctx.beginPath();ctx.ellipse(0,10,8,17,0,0,6.29);ctx.fill();ctx.restore();
+  if(player.throwAnim>0||cool<=0){
+    ctx.fillStyle="#fff";ctx.strokeStyle="#c9e6f5";ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(player.face*34,ta,snowSize()*0.8,0,6.29);ctx.fill();ctx.stroke();
+  }
+  // face
+  ctx.fillStyle="#17324a";
+  ctx.beginPath();ctx.arc(-8,-18,3.2,0,6.29);ctx.arc(8,-18,3.2,0,6.29);ctx.fill();
+  ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(-7,-19,1.2,0,6.29);ctx.arc(9,-19,1.2,0,6.29);ctx.fill();
+  ctx.fillStyle="#ff9e00";ctx.beginPath();ctx.moveTo(-6,-11);ctx.lineTo(6,-11);ctx.lineTo(0,-4);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#ffb6c9";ctx.beginPath();ctx.arc(-15,-10,5,0,6.29);ctx.arc(15,-10,5,0,6.29);ctx.fill();
+  // earmuffs + scarf
+  ctx.strokeStyle="#ff5d8f";ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,-18,22,Math.PI*1.05,Math.PI*1.95);ctx.stroke();
+  ctx.fillStyle="#ff5d8f";ctx.beginPath();ctx.arc(-23,-16,8,0,6.29);ctx.arc(23,-16,8,0,6.29);ctx.fill();
+  ctx.fillStyle="#38bdf8";rr(-17,-2,34,9,5);ctx.fill();rr(-16,5,9,16,4);ctx.fill();
+  // feet
+  ctx.fillStyle="#ff9e00";
+  ctx.beginPath();ctx.ellipse(-12,36,10,5,0,0,6.29);ctx.ellipse(12,36,10,5,0,0,6.29);ctx.fill();
+  ctx.restore();
+}
+function draw(){
+  ctx.save();
+  if(shake>0)ctx.translate((Math.random()-0.5)*shake,(Math.random()-0.5)*shake);
+  const sky=ctx.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,"#6ecdf7");sky.addColorStop(0.55,"#c9efff");sky.addColorStop(0.56,"#ffffff");sky.addColorStop(1,"#eaf7ff");
+  ctx.fillStyle=sky;ctx.fillRect(-10,-10,W+20,H+20);
+  // sun + clouds
+  ctx.fillStyle="#ffe066";ctx.beginPath();ctx.arc(352,44,24,0,6.29);ctx.fill();
+  ctx.fillStyle="#ffffffcc";
+  [[60,40],[150,26],[268,52]].forEach((c,i)=>{
+    const cx=c[0]+Math.sin(time*0.25+i*2)*8;
+    ctx.beginPath();ctx.ellipse(cx,c[1],30,13,0,0,6.29);ctx.ellipse(cx+22,c[1]+3,22,10,0,0,6.29);ctx.fill();
+  });
+  // hills
+  ctx.fillStyle="#dff3ff";ctx.beginPath();ctx.ellipse(60,275,190,52,0,Math.PI,0);ctx.fill();
+  ctx.beginPath();ctx.ellipse(350,282,190,58,0,Math.PI,0);ctx.fill();
+  drawTree(28,232,0.85);drawTree(372,238,0.95);drawTree(330,218,0.6);drawTree(72,214,0.55);
+  // field lines
+  ctx.strokeStyle="#bfe7ff";ctx.lineWidth=3;ctx.setLineDash([8,8]);
+  ctx.beginPath();ctx.moveTo(14,258);ctx.lineTo(W-14,258);ctx.stroke();ctx.setLineDash([]);
+  drawFort(200,168,320);
+  enemies.forEach((e,i)=>drawSnowman(e.x,e.y,e.scarf,e.down>0,e.throwAnim,e.warn,i%2===0));
+  drawFort(200,432,300);
+  drawPlayer();
+
+  // aim reticle + guide
+  if(playing&&aim.active){
+    ctx.strokeStyle="#ff5d8f";ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(aim.x,aim.y,17+Math.sin(time*8)*2,0,6.29);ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(aim.x-26,aim.y);ctx.lineTo(aim.x-9,aim.y);
+    ctx.moveTo(aim.x+9,aim.y);ctx.lineTo(aim.x+26,aim.y);
+    ctx.moveTo(aim.x,aim.y-26);ctx.lineTo(aim.x,aim.y-9);
+    ctx.moveTo(aim.x,aim.y+9);ctx.lineTo(aim.x,aim.y+26);ctx.stroke();
+    ctx.fillStyle="#ff5d8f";ctx.beginPath();ctx.arc(aim.x,aim.y,3.5,0,6.29);ctx.fill();
+    // dotted arc preview
+    ctx.fillStyle="#ffffffbb";
+    for(let i=1;i<9;i++){
+      const p=i/9;
+      const px=player.x+(aim.x-player.x)*p;
+      const py=(player.y-38)+(aim.y-(player.y-38))*p-Math.sin(p*Math.PI)*52;
+      ctx.beginPath();ctx.arc(px,py,3,0,6.29);ctx.fill();
+    }
+  }
+  // balls (shadow + arc)
+  balls.forEach(b=>{
+    const p=b.t;
+    const x=b.x+(b.tx-b.x)*p, gy=b.y+(b.ty-b.y)*p;
+    const y=gy-Math.sin(p*Math.PI)*(b.mine?64:78);
+    const sc=1+Math.sin(p*Math.PI)*0.45;
+    ctx.fillStyle="#00000022";ctx.beginPath();ctx.ellipse(x,gy+8,b.r*0.8,4.5,0,0,6.29);ctx.fill();
+    if(b.gold){ctx.fillStyle="#ffd60a55";ctx.beginPath();ctx.arc(x,y,b.r*sc*1.9,0,6.29);ctx.fill();}
+    ctx.fillStyle=b.gold?"#ffd60a":"#fff";
+    ctx.strokeStyle=b.gold?"#d97706":"#a8d8f0";ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.arc(x,y,b.r*sc,0,6.29);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#ffffffcc";ctx.beginPath();ctx.arc(x-b.r*0.32*sc,y-b.r*0.35*sc,b.r*0.28*sc,0,6.29);ctx.fill();
+  });
+  // particles
+  parts.forEach(p=>{
+    ctx.globalAlpha=1-p.t/p.life;ctx.fillStyle=p.c;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.29);ctx.fill();
+  });
+  ctx.globalAlpha=1;
+  // floats
+  floats.forEach(f=>{
+    ctx.globalAlpha=1-f.t/1.15;
+    ctx.font="900 "+(f.big?25:19)+"px system-ui,sans-serif";ctx.textAlign="center";
+    ctx.strokeStyle="#fff";ctx.lineWidth=5;ctx.strokeText(f.txt,f.x,f.y);
+    ctx.fillStyle=f.c;ctx.fillText(f.txt,f.x,f.y);
+  });
+  ctx.globalAlpha=1;
+  // falling snow
+  ctx.fillStyle="#ffffffdd";
+  snowflakes.forEach(f=>{ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,6.29);ctx.fill();});
+  ctx.restore();
+}
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(0.05,(now-last)/1000);last=now;
+  update(dt);draw();
+  requestAnimationFrame(loop);
+}
+
+/* ---------- input ---------- */
+function toGame(ev){
+  const r=cv.getBoundingClientRect();
+  return{x:clamp((ev.clientX-r.left)/r.width*W,16,W-16),
+         y:clamp((ev.clientY-r.top)/r.height*H,40,300)};
+}
+cv.addEventListener("pointerdown",ev=>{
+  ev.preventDefault();audio();
+  const p=toGame(ev);aim.x=p.x;aim.y=p.y;aim.active=true;
+  try{cv.setPointerCapture(ev.pointerId);}catch(e){}
+});
+cv.addEventListener("pointermove",ev=>{
+  const p=toGame(ev);aim.x=p.x;aim.y=p.y;
+  if(ev.pointerType==="mouse")aim.active=true;
+});
+cv.addEventListener("pointerup",ev=>{
+  ev.preventDefault();
+  const p=toGame(ev);aim.x=p.x;aim.y=p.y;
+  throwBall();
+  if(ev.pointerType!=="mouse")aim.active=false;
+});
+cv.addEventListener("pointercancel",()=>{aim.active=false;});
+function bindMove(id,key){
+  const el=$(id);
+  const on=ev=>{ev.preventDefault();audio();keys[key]=true;el.classList.add("held");};
+  const off=ev=>{keys[key]=false;el.classList.remove("held");};
+  el.addEventListener("pointerdown",on);
+  el.addEventListener("pointerup",off);
+  el.addEventListener("pointerleave",off);
+  el.addEventListener("pointercancel",off);
+  el.addEventListener("contextmenu",e=>e.preventDefault());
+}
+bindMove("leftBtn","l");bindMove("rightBtn","r");
+window.addEventListener("keydown",ev=>{
+  if(ev.key==="ArrowLeft"||ev.key==="a"||ev.key==="A")keys.l=true;
+  if(ev.key==="ArrowRight"||ev.key==="d"||ev.key==="D")keys.r=true;
+  if(ev.key===" "){ev.preventDefault();audio();aim.active=true;throwBall();}
+});
+window.addEventListener("keyup",ev=>{
+  if(ev.key==="ArrowLeft"||ev.key==="a"||ev.key==="A")keys.l=false;
+  if(ev.key==="ArrowRight"||ev.key==="d"||ev.key==="D")keys.r=false;
+});
+
+/* ---------- HUD / upgrades ---------- */
+function leagueName(){
+  const names=t().leagues;
+  return names[Math.min(names.length-1,Math.floor((S.league-1)/3))]+" Lv."+S.league;
+}
+function updatePips(){
+  $("youPips").textContent="🔵".repeat(youHits)+"⚪".repeat(3-youHits);
+  $("foePips").textContent="🔴".repeat(foeHits)+"⚪".repeat(3-foeHits);
+}
+function renderHUD(){
+  $("coinPill").textContent="🪙 "+fmt(S.coins);
+  $("leaguePill").textContent="🏆 "+leagueName();
+  $("winPill").textContent="⭐ "+fmt(S.wins)+t().wins;
+}
+function renderUps(){
+  const box=$("upgrades");box.innerHTML="";
+  t().ups.forEach((u,i)=>{
+    const cost=upCost(i);
+    const b=document.createElement("button");
+    b.className="up";b.disabled=S.coins<cost;
+    b.innerHTML='<span class="lv">Lv.'+S.up[i]+'</span><span class="ic">'+u[0]+'</span> <span class="nm">'+u[1]+'</span>'+
+      '<div class="ds">'+u[2]+'</div><div class="cost">🪙 '+fmt(cost)+'</div>';
+    b.addEventListener("click",()=>{
+      const c=upCost(i);
+      if(S.coins<c)return;
+      S.coins-=c;S.up[i]++;save();sUp();
+      burst(player.x,player.y-50,["#ffd60a","#38bdf8","#ff5d8f"],26,1);
+      floatText(player.x,player.y-100,u[1]+" Lv."+S.up[i]+"!","#b77900",true);
+      renderHUD();renderUps();
+    });
+    box.appendChild(b);
+  });
+}
+function applyLang(){
+  document.documentElement.lang=S.lang;
+  $("title").textContent=t().title;
+  $("youLbl").textContent=t().you;$("foeLbl").textContent=t().foe;
+  $("hint").textContent=t().hint;$("upTitle").textContent=t().up;
+  $("adBtn").textContent=t().ad;$("foot").textContent=t().foot;
+  $("againBtn").textContent=t().again;
+  $("adTitle").textContent=t().adT;$("adDesc").textContent=t().adD;$("adWait").textContent=t().adW;
+  $("langBtn").textContent=S.lang==="ja"?"EN":"日本語";
+  renderHUD();renderUps();
+}
+$("langBtn").addEventListener("click",()=>{
+  S.lang=S.lang==="ja"?"en":"ja";save();applyLang();
+});
+
+/* ---------- rewarded ad (demo) + buff ---------- */
+let adTimer=null;
+$("adBtn").addEventListener("click",()=>{
+  if(buffOn()||adTimer)return;
+  audio();$("adOv").classList.add("show");
+  let left=3.0;
+  $("adCount").textContent="3";$("adProg").style.width="0%";
+  adTimer=setInterval(()=>{
+    left-=0.1;
+    $("adCount").textContent=""+Math.max(0,Math.ceil(left));
+    $("adProg").style.width=clamp((3-left)/3*100,0,100)+"%";
+    if(left<=0){
+      clearInterval(adTimer);adTimer=null;
+      $("adOv").classList.remove("show");
+      S.buffUntil=Date.now()+5*60*1000;save();sCrit();tickBuff();
+      floatText(200,220,"🔥 ×2 5:00","#e11d63",true);
+    }
+  },100);
+});
+function tickBuff(){
+  const on=buffOn();
+  $("adBtn").style.display=on?"none":"";
+  const chip=$("buffChip");
+  chip.style.display=on?"":"none";
+  if(on){
+    const s=Math.ceil((S.buffUntil-Date.now())/1000);
+    chip.textContent="🔥 ×2 "+Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+  }
+}
+setInterval(tickBuff,500);
+
+/* ---------- start ---------- */
+applyLang();newMatch();tickBuff();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

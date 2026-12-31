@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>早押しクイズ | Speed Quiz</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:linear-gradient(180deg,#7ed6ff 0%,#b8ecff 34%,#fff3c4 72%,#ffe3ec 100%);
+    min-height:100dvh;color:#26324a;touch-action:manipulation;overflow-x:hidden;
+  }
+  body::before,body::after{content:"";position:fixed;border-radius:50%;pointer-events:none;z-index:0}
+  body::before{width:340px;height:340px;background:rgba(255,255,255,.55);top:-130px;left:-110px;box-shadow:180px 60px 0 -40px rgba(255,255,255,.45),420px -20px 0 -70px rgba(255,255,255,.4)}
+  body::after{width:520px;height:520px;background:radial-gradient(circle at 50% 40%,#8fe388,#57c96b);bottom:-400px;right:-180px;opacity:.75}
+  .app{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:12px 14px 28px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 2px 10px}
+  .logo{display:flex;align-items:center;gap:9px;font-weight:900;font-size:clamp(22px,6vw,30px);letter-spacing:.02em;color:#1d2b4f;text-shadow:0 2px 0 #fff}
+  .logo .bolt{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:linear-gradient(145deg,#ffd93d,#ff9f1c);box-shadow:0 4px 0 #d97b06,0 8px 16px rgba(0,0,0,.15);font-size:24px;transform:rotate(-6deg)}
+  .langBtn{border:3px solid #26324a;background:#fff;color:#26324a;font-weight:900;border-radius:999px;padding:7px 14px;font-size:14px;cursor:pointer;box-shadow:0 3px 0 #26324a}
+  .langBtn:active{transform:translateY(2px);box-shadow:0 1px 0 #26324a}
+  .topbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .pill{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.94);border:2px solid rgba(38,50,74,.14);border-radius:999px;padding:6px 13px;font-weight:900;font-size:15px;box-shadow:0 3px 8px rgba(38,50,74,.10)}
+  .pill.coin{color:#9a6200;background:linear-gradient(180deg,#fff8d6,#ffe98a)}
+  #buffChip{display:none;color:#7a2ea0;background:linear-gradient(180deg,#f6e3ff,#e3b8ff);border-color:#c77dff}
+  #buffChip.on{display:inline-flex;animation:pulse 1.2s ease-in-out infinite}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+  .card{background:rgba(255,255,255,.96);border:3px solid #26324a;border-radius:26px;box-shadow:0 6px 0 #26324a,0 18px 34px rgba(38,50,74,.18);padding:20px 18px}
+  .hidden{display:none!important}
+  /* home */
+  .hero{text-align:center;padding:4px 0 2px}
+  .heroEmojis{font-size:44px;letter-spacing:8px;line-height:1.15}
+  .heroEmojis span{display:inline-block;animation:bob 1.6s ease-in-out infinite}
+  .heroEmojis span:nth-child(2){animation-delay:.2s}.heroEmojis span:nth-child(3){animation-delay:.4s}.heroEmojis span:nth-child(4){animation-delay:.6s}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-9px) rotate(3deg)}}
+  .catch{font-size:clamp(19px,5.4vw,24px);font-weight:900;line-height:1.45;margin:8px 0 4px;color:#1d2b4f}
+  .sub{font-size:14px;font-weight:700;color:#5a6a8a;line-height:1.6;margin:0 0 14px}
+  .statRow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:16px}
+  .statChip{background:#eef6ff;border:2px dashed #7db8e8;color:#24507e;border-radius:14px;padding:7px 12px;font-weight:900;font-size:13.5px}
+  .bigBtn{display:block;width:100%;border:3px solid #26324a;border-radius:20px;padding:17px 14px;font-size:clamp(20px,5.6vw,25px);font-weight:900;cursor:pointer;color:#fff;background:linear-gradient(180deg,#ff7b9c,#f43f6e);box-shadow:0 6px 0 #26324a,0 14px 24px rgba(244,63,110,.35);letter-spacing:.03em;transition:transform .06s}
+  .bigBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #26324a}
+  .adBtn{display:block;width:100%;margin-top:12px;border:3px solid #26324a;border-radius:18px;padding:13px 12px;font-size:16.5px;font-weight:900;cursor:pointer;color:#4a1d6b;background:linear-gradient(180deg,#f3d9ff,#d9a7ff);box-shadow:0 5px 0 #26324a;transition:transform .06s}
+  .adBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #26324a}
+  .adBtn small{display:block;font-size:12.5px;font-weight:800;color:#6d3a99;margin-top:2px}
+  h2.sec{font-size:18px;font-weight:900;margin:22px 0 4px;color:#1d2b4f}
+  .secNote{font-size:12.5px;font-weight:700;color:#7a88a6;margin:0 0 10px}
+  .upGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .up{border:2.5px solid #26324a;border-radius:18px;padding:12px 11px;background:linear-gradient(180deg,#ffffff,#f2f8ff);display:flex;flex-direction:column;gap:3px}
+  .up.wide{grid-column:1/-1}
+  .up .uTop{display:flex;align-items:center;gap:8px}
+  .up .uIcon{font-size:27px;width:44px;height:44px;display:grid;place-items:center;border-radius:13px;background:#fff3c4;border:2px solid #f0c94a;flex:none}
+  .up .uName{font-weight:900;font-size:15px;line-height:1.25}
+  .up .uLv{font-size:12px;font-weight:900;color:#f43f6e}
+  .up .uDesc{font-size:12.5px;font-weight:700;color:#5a6a8a;line-height:1.45;min-height:2.6em}
+  .up .uNow{font-size:12.5px;font-weight:900;color:#1e7d46}
+  .buyBtn{margin-top:auto;border:2.5px solid #26324a;border-radius:13px;padding:9px 6px;font-weight:900;font-size:14.5px;cursor:pointer;color:#5c3d00;background:linear-gradient(180deg,#ffe066,#ffc61a);box-shadow:0 4px 0 #26324a;transition:transform .06s}
+  .buyBtn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #26324a}
+  .buyBtn:disabled{background:#e6eaf2;color:#93a1bb;box-shadow:0 4px 0 #b9c2d4;border-color:#b9c2d4;cursor:not-allowed}
+  .how{margin-top:18px;background:#fff8e6;border:2px dashed #f0c94a;border-radius:16px;padding:12px 14px;font-size:13px;font-weight:700;color:#6b5510;line-height:1.75}
+  /* game */
+  .hud{display:flex;align-items:stretch;gap:8px;margin-bottom:10px}
+  .hudBox{flex:1;background:rgba(255,255,255,.96);border:2.5px solid #26324a;border-radius:16px;padding:7px 6px;text-align:center;box-shadow:0 4px 0 #26324a}
+  .hudBox .hLabel{font-size:11px;font-weight:900;color:#7a88a6;letter-spacing:.08em}
+  .hudBox .hVal{font-size:clamp(18px,5vw,23px);font-weight:900;line-height:1.2;color:#1d2b4f;font-variant-numeric:tabular-nums}
+  #comboVal{color:#f43f6e;transition:transform .12s}
+  #comboVal.hot{transform:scale(1.22)}
+  .timerWrap{background:rgba(255,255,255,.9);border:2.5px solid #26324a;border-radius:999px;height:26px;overflow:hidden;position:relative;margin-bottom:14px;box-shadow:0 4px 0 #26324a}
+  #timerBar{height:100%;width:100%;background:linear-gradient(90deg,#2ed573,#7bed9f);border-radius:999px;transition:width .05s linear}
+  #timerBar.warn{background:linear-gradient(90deg,#ffa502,#ffcc55)}
+  #timerBar.danger{background:linear-gradient(90deg,#ff4757,#ff7b8a)}
+  #timerText{position:absolute;inset:0;display:grid;place-items:center;font-weight:900;font-size:14px;color:#1d2b4f;text-shadow:0 1px 0 rgba(255,255,255,.8);font-variant-numeric:tabular-nums}
+  .qCard{position:relative;text-align:center;padding:22px 14px 20px;overflow:hidden}
+  .qCount{position:absolute;top:12px;left:14px;font-size:12.5px;font-weight:900;color:#fff;background:#4a7dd6;border-radius:999px;padding:3px 11px}
+  .qEmoji{font-size:64px;line-height:1.15;animation:popIn .28s ease}
+  @keyframes popIn{0%{transform:scale(.5) rotate(-8deg);opacity:0}70%{transform:scale(1.14)}100%{transform:scale(1);opacity:1}}
+  .qText{font-size:clamp(21px,6vw,28px);font-weight:900;line-height:1.45;color:#1d2b4f;margin:8px 0 2px;min-height:2.9em;display:flex;align-items:center;justify-content:center}
+  #fever{display:none;margin:4px auto 0;width:fit-content;background:linear-gradient(90deg,#ff9f1c,#f43f6e);color:#fff;font-weight:900;font-size:14px;border-radius:999px;padding:4px 16px;border:2px solid #26324a;box-shadow:0 3px 0 #26324a}
+  #fever.on{display:block;animation:pulse .7s ease-in-out infinite}
+  .choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+  .choice{position:relative;border:3px solid #26324a;border-radius:20px;padding:20px 8px 16px;font-size:clamp(18px,5.4vw,23px);font-weight:900;cursor:pointer;color:#1d2b4f;box-shadow:0 6px 0 #26324a;transition:transform .06s;line-height:1.35;min-height:96px;word-break:break-word}
+  .choice.c0{background:linear-gradient(180deg,#b8ecff,#6ecbff)}
+  .choice.c1{background:linear-gradient(180deg,#ffd6e7,#ff9ec4)}
+  .choice:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 #26324a}
+  .choice .keyHint{position:absolute;top:8px;left:10px;font-size:11px;font-weight:900;background:rgba(255,255,255,.85);border:1.5px solid rgba(38,50,74,.35);border-radius:7px;padding:1px 7px;color:#43536f}
+  .choice.correct{background:linear-gradient(180deg,#8bf5a8,#2ed573)!important;color:#063d1e;animation:winPop .35s ease}
+  .choice.wrong{background:linear-gradient(180deg,#ffb3ba,#ff5b6a)!important;color:#5c0a12;animation:shake .35s ease}
+  .choice.dim{opacity:.45}
+  @keyframes winPop{0%{transform:scale(1)}45%{transform:scale(1.07)}100%{transform:scale(1)}}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}55%{transform:translateX(7px)}80%{transform:translateX(-4px)}}
+  #feedback{text-align:center;font-size:19px;font-weight:900;min-height:1.6em;margin-top:12px;color:#1e7d46}
+  #feedback.bad{color:#d92b3a}
+  .quitRow{text-align:center;margin-top:4px}
+  .quitBtn{background:none;border:none;font-weight:900;color:#7a88a6;font-size:13.5px;cursor:pointer;text-decoration:underline;padding:8px}
+  .floatScore{position:absolute;font-weight:900;font-size:22px;color:#f43f6e;text-shadow:0 2px 0 #fff;pointer-events:none;animation:floatUp .85s ease-out forwards;z-index:3}
+  @keyframes floatUp{0%{opacity:0;transform:translateY(8px) scale(.8)}20%{opacity:1}100%{opacity:0;transform:translateY(-46px) scale(1.15)}}
+  /* modal */
+  .overlay{position:fixed;inset:0;background:rgba(29,43,79,.55);backdrop-filter:blur(3px);z-index:50;display:grid;place-items:center;padding:16px}
+  .modal{position:relative;z-index:2;width:100%;max-width:460px;background:linear-gradient(180deg,#fffef5,#fff);border:3.5px solid #26324a;border-radius:28px;box-shadow:0 8px 0 #26324a,0 24px 50px rgba(0,0,0,.3);padding:24px 20px;text-align:center;max-height:92dvh;overflow-y:auto;animation:modalIn .35s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes modalIn{0%{transform:scale(.8) translateY(30px);opacity:0}100%{transform:scale(1) translateY(0);opacity:1}}
+  .rankBadge{width:104px;height:104px;margin:2px auto 6px;border-radius:50%;display:grid;place-items:center;font-size:56px;font-weight:900;color:#fff;border:4px solid #26324a;box-shadow:0 6px 0 #26324a;background:radial-gradient(circle at 35% 30%,#ffe066,#ff9f1c);text-shadow:0 3px 0 rgba(0,0,0,.18);animation:rankSpin .7s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes rankSpin{0%{transform:scale(0) rotate(-40deg)}100%{transform:scale(1) rotate(0)}}
+  .resTitle{font-size:24px;font-weight:900;color:#1d2b4f;margin:4px 0 0}
+  .resScore{font-size:clamp(40px,11vw,54px);font-weight:900;color:#f43f6e;line-height:1.15;font-variant-numeric:tabular-nums}
+  .resScoreLabel{font-size:12px;font-weight:900;color:#7a88a6;letter-spacing:.14em}
+  #newBest{display:none;width:fit-content;margin:6px auto 0;background:linear-gradient(90deg,#ffd93d,#ff9f1c);border:2.5px solid #26324a;border-radius:999px;font-weight:900;font-size:14px;padding:4px 18px;color:#5c3d00;animation:pulse .8s ease-in-out infinite}
+  #newBest.on{display:block}
+  .resGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:16px 0 6px}
+  .resCell{background:#f2f8ff;border:2px solid #cfe4fb;border-radius:16px;padding:10px 6px}
+  .resCell .rLabel{font-size:11.5px;font-weight:900;color:#7a88a6}
+  .resCell .rVal{font-size:21px;font-weight:900;color:#1d2b4f;font-variant-numeric:tabular-nums}
+  .coinEarn{background:linear-gradient(180deg,#fff8d6,#ffe98a);border:2.5px solid #e8b90a;border-radius:16px;padding:11px;margin:10px 0 4px;font-weight:900;color:#7a5200;font-size:17px;line-height:1.6}
+  .coinEarn .big{font-size:26px;color:#9a6200}
+  .homeBtn{display:block;width:100%;margin-top:10px;border:3px solid #26324a;border-radius:16px;padding:13px;font-size:16.5px;font-weight:900;cursor:pointer;background:#fff;color:#26324a;box-shadow:0 5px 0 #26324a}
+  .homeBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #26324a}
+  /* ad */
+  .adCreative{background:linear-gradient(145deg,#a55eea,#4a7dd6 60%,#2ed573);border-radius:20px;border:3px solid #26324a;padding:26px 14px;color:#fff;margin-bottom:14px;overflow:hidden;position:relative}
+  .adCreative .adEmoji{font-size:58px;animation:bob 1.2s ease-in-out infinite;display:inline-block}
+  .adCreative .adText{font-size:21px;font-weight:900;text-shadow:0 2px 0 rgba(0,0,0,.25);margin-top:6px;line-height:1.5}
+  .adTag{position:absolute;top:10px;left:12px;background:rgba(0,0,0,.45);color:#fff;font-size:11px;font-weight:900;border-radius:6px;padding:2px 8px;letter-spacing:.1em}
+  .adProgWrap{background:#e6eaf2;border:2.5px solid #26324a;border-radius:999px;height:20px;overflow:hidden;margin-bottom:14px}
+  #adProg{height:100%;width:0%;background:linear-gradient(90deg,#c77dff,#7a2ea0)}
+  .claimBtn{display:block;width:100%;border:3px solid #26324a;border-radius:16px;padding:14px;font-size:17px;font-weight:900;cursor:pointer;color:#fff;background:linear-gradient(180deg,#b983ff,#7a2ea0);box-shadow:0 5px 0 #26324a}
+  .claimBtn:disabled{background:#c9d2e2;color:#7a88a6;box-shadow:0 5px 0 #9aa7bf;border-color:#9aa7bf;cursor:not-allowed}
+  #confetti{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+  .confettiPiece{position:absolute;top:-24px;border-radius:3px;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(110dvh) rotate(720deg)}}
+  #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(80px);background:#26324a;color:#fff;font-weight:900;font-size:15px;border-radius:999px;padding:12px 24px;z-index:80;transition:transform .3s cubic-bezier(.2,1.4,.4,1);box-shadow:0 10px 24px rgba(0,0,0,.3);max-width:92vw;text-align:center}
+  #toast.on{transform:translateX(-50%) translateY(0)}
+  @media (max-width:380px){.choices{gap:9px}.choice{min-height:86px;padding:18px 5px 13px}.upGrid{gap:8px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo"><span class="bolt">⚡</span><span data-t="title">早押しクイズ</span></div>
+    <button class="langBtn" id="langBtn" aria-label="Language">EN</button>
+  </header>
+
+  <div class="topbar">
+    <span class="pill coin">🪙 <span id="coinVal">0</span></span>
+    <span class="pill">🏆 <span data-t="best">ベスト</span> <span id="bestVal">0</span></span>
+    <span class="pill" id="buffChip">✨ <span data-t="buffOn">バフ中</span> <span id="buffTime">5:00</span></span>
+  </div>
+
+  <!-- HOME -->
+  <section id="homeView" class="card">
+    <div class="hero">
+      <div class="heroEmojis"><span>🐶</span><span>🍎</span><span>🌍</span><span>⚽</span></div>
+      <p class="catch" data-t="catch">2択クイズに素早く答えよう！</p>
+      <p class="sub" data-t="sub">制限時間内に何問正解できる？連続正解でコンボ倍率アップ！</p>
+      <div class="statRow">
+        <span class="statChip">⏱ <span id="statTime">45</span><span data-t="secUnit">秒</span></span>
+        <span class="statChip">🪙 ×<span id="statCoin">1.0</span></span>
+        <span class="statChip">❓ <span id="statQ">120</span><span data-t="qUnit">問</span></span>
+      </div>
+      <button class="bigBtn" id="startBtn">▶ <span data-t="start">スタート！</span></button>
+      <button class="adBtn adRewardBtn">📺 <span data-t="adBtn">広告を見て5分バフ</span><small data-t="adBtnSub">コイン×2 ＋ 制限時間+10秒（5分間）</small></button>
+    </div>
+
+    <h2 class="sec">⬆️ <span data-t="upTitle">強化</span></h2>
+    <p class="secNote" data-t="upNote">上限なし！遊んでコインを貯めてどんどん強くなろう</p>
+    <div class="upGrid" id="upGrid"></div>
+
+    <div class="how" data-t="how">🎮 あそびかた：2つの答えから正しい方をタップ！正解でコンボが増えてスコア＆コイン倍率アップ。不正解はコンボが消えて時間−1.5秒。キー操作は 1 / 2、← / →、A / D でもOK。</div>
+  </section>
+
+  <!-- GAME -->
+  <section id="gameView" class="hidden">
+    <div class="hud">
+      <div class="hudBox"><div class="hLabel" data-t="score">スコア</div><div class="hVal" id="scoreVal">0</div></div>
+      <div class="hudBox"><div class="hLabel" data-t="combo">コンボ</div><div class="hVal" id="comboVal">🔥 0</div></div>
+      <div class="hudBox"><div class="hLabel" data-t="correct">正解</div><div class="hVal" id="correctVal">0</div></div>
+    </div>
+    <div class="timerWrap"><div id="timerBar"></div><div id="timerText">45.0</div></div>
+    <div class="card qCard" id="qCard">
+      <span class="qCount"><span data-t="qNo">問題</span> <span id="qNum">1</span></span>
+      <div class="qEmoji" id="qEmoji">❓</div>
+      <div class="qText" id="qText"></div>
+      <div id="fever">🔥 FEVER ×<span id="feverMult">2</span> 🔥</div>
+    </div>
+    <div class="choices">
+      <button class="choice c0" id="choice0"><span class="keyHint">1 / ←</span><span class="cText"></span></button>
+      <button class="choice c1" id="choice1"><span class="keyHint">2 / →</span><span class="cText"></span></button>
+    </div>
+    <div id="feedback" aria-live="polite"></div>
+    <div class="quitRow"><button class="quitBtn" id="quitBtn" data-t="quit">やめる</button></div>
+  </section>
+</div>
+
+<!-- RESULT -->
+<div class="overlay hidden" id="resultOverlay">
+  <div class="modal">
+    <div class="rankBadge" id="rankBadge">S</div>
+    <p class="resTitle" id="resTitle">すごい！</p>
+    <div class="resScoreLabel" data-t="score">スコア</div>
+    <div class="resScore" id="resScore">0</div>
+    <div id="newBest">🎉 <span data-t="newBest">新記録！</span></div>
+    <div class="resGrid">
+      <div class="resCell"><div class="rLabel">⭕ <span data-t="correct">正解</span></div><div class="rVal" id="resCorrect">0</div></div>
+      <div class="resCell"><div class="rLabel">❌ <span data-t="wrong">不正解</span></div><div class="rVal" id="resWrong">0</div></div>
+      <div class="resCell"><div class="rLabel">🎯 <span data-t="accuracy">正解率</span></div><div class="rVal" id="resAcc">0%</div></div>
+      <div class="resCell"><div class="rLabel">🔥 <span data-t="maxCombo">最大コンボ</span></div><div class="rVal" id="resCombo">0</div></div>
+    </div>
+    <div class="coinEarn">🪙 <span data-t="earned">ゲットコイン</span><br><span class="big" id="resCoins">+0</span><div id="resBonus" style="font-size:13px"></div></div>
+    <button class="bigBtn" id="againBtn" style="margin-top:14px">🔁 <span data-t="again">もう一回！</span></button>
+    <button class="adBtn adRewardBtn">📺 <span data-t="adBtn">広告を見て5分バフ</span><small data-t="adBtnSub">コイン×2 ＋ 制限時間+10秒（5分間）</small></button>
+    <button class="homeBtn" id="homeBtn">🏠 <span data-t="home">ホームへ</span></button>
+  </div>
+</div>
+
+<!-- AD -->
+<div class="overlay hidden" id="adOverlay">
+  <div class="modal">
+    <div class="adCreative">
+      <span class="adTag">AD</span>
+      <div class="adEmoji">🚀</div>
+      <div class="adText" data-t="adCreative">キラキラ宇宙旅行ツアー<br>今すぐ出発しよう！</div>
+    </div>
+    <div class="adProgWrap"><div id="adProg"></div></div>
+    <button class="claimBtn" id="claimBtn" disabled>⏳ <span id="claimText">あと3秒…</span></button>
+  </div>
+</div>
+
+<div id="confetti"></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ============ questions: jaQ|enQ|jaA|jaB|enA|enB|answer(0/1)|emoji ============ */
+const RAW = [
+"日本の首都は？|What is Japan's capital?|東京|大阪|Tokyo|Osaka|0|🏯",
+"1週間は何日？|How many days are in a week?|7日|10日|7 days|10 days|0|📅",
+"信号で止まれの色は？|What color means stop?|青|赤|Green|Red|1|🚦",
+"1時間は何分？|How many minutes are in an hour?|60分|100分|60|100|0|⏰",
+"日本で一番高い山は？|What is Japan's tallest mountain?|富士山|阿蘇山|Mt. Fuji|Mt. Aso|0|🗻",
+"1年は何か月？|How many months are in a year?|12か月|10か月|12|10|0|🗓️",
+"買い物で価格に上乗せされるのは？|What is added on top of a price?|お釣り|税金|Change|Tax|1|🧾",
+"朝ごはんの次に食べるのは？|Which meal comes after breakfast?|昼ごはん|晩ごはん|Lunch|Dinner|0|🍱",
+"地図で北は普通どちら？|On a map, north is usually...?|上|下|Up|Down|0|🧭",
+"氷が溶けると何になる？|Ice melts into...?|水|蒸気|Water|Steam|0|🧊",
+"犬は哺乳類？|Is a dog a mammal?|はい|いいえ|Yes|No|0|🐶",
+"猫の鳴き声は？|How does a cat sound?|にゃー|わん|Meow|Woof|0|🐱",
+"パンダの主食は？|A panda mainly eats...?|魚|竹|Fish|Bamboo|1|🐼",
+"カンガルーはどう移動する？|How does a kangaroo move?|跳ねる|泳ぐ|It hops|It swims|0|🦘",
+"ペンギンは鳥？|Is a penguin a bird?|はい|いいえ|Yes|No|0|🐧",
+"象には長い鼻がある？|Does an elephant have a long trunk?|はい|いいえ|Yes|No|0|🐘",
+"クモの足は何本？|How many legs does a spider have?|6本|8本|6|8|1|🕷️",
+"カエルの子どもは？|A baby frog is called a...?|おたまじゃくし|ひよこ|Tadpole|Chick|0|🐸",
+"ライオンは肉食動物？|Is a lion a carnivore?|はい|いいえ|Yes|No|0|🦁",
+"フクロウは夜に活動する？|Are owls active at night?|はい|いいえ|Yes|No|0|🦉",
+"バナナの色は？|What color is a banana?|黄色|紫|Yellow|Purple|0|🍌",
+"レモンの味は？|How does a lemon taste?|甘い|酸っぱい|Sweet|Sour|1|🍋",
+"牛乳はどこから来る？|Milk comes from a...?|牛|鶏|Cow|Chicken|0|🥛",
+"寿司の主材料は？|Sushi is mainly made with...?|米|パン|Rice|Bread|0|🍣",
+"とうがらしは辛い？|Are chili peppers spicy?|はい|いいえ|Yes|No|0|🌶️",
+"りんごは果物？|Is an apple a fruit?|はい|いいえ|Yes|No|0|🍎",
+"チーズは何から作られる？|Cheese is made from...?|米|牛乳|Rice|Milk|1|🧀",
+"にんじんの色は？|What color is a carrot?|橙色|青|Orange|Blue|0|🥕",
+"卵を産むのはどっち？|Which one lays eggs?|鶏|牛|Chicken|Cow|0|🥚",
+"はちみつを作るのは？|Who makes honey?|蜂|蝶|Bees|Butterflies|0|🍯",
+"フランスの首都は？|What is the capital of France?|ローマ|パリ|Rome|Paris|1|🗼",
+"海に囲まれている国は？|Which country is surrounded by sea?|日本|モンゴル|Japan|Mongolia|0|🗾",
+"世界で一番大きな海は？|What is the largest ocean?|太平洋|大西洋|Pacific|Atlantic|0|🌊",
+"エジプトにある有名な建造物は？|Egypt is famous for its...?|ピラミッド|万里の長城|Pyramids|Great Wall|0|🔺",
+"オーストラリアの首都は？|What is the capital of Australia?|キャンベラ|シドニー|Canberra|Sydney|0|🦘",
+"アメリカの首都は？|What is the capital of the USA?|ニューヨーク|ワシントンD.C.|New York|Washington, D.C.|1|🗽",
+"北海道は日本のどちら側？|Hokkaido is in which part of Japan?|北|南|North|South|0|❄️",
+"サハラ砂漠がある大陸は？|The Sahara Desert is in...?|アフリカ|ヨーロッパ|Africa|Europe|0|🏜️",
+"イギリスの首都は？|What is the capital of the UK?|ロンドン|ダブリン|London|Dublin|0|🎡",
+"赤道は地球のどこを通る？|The equator passes...?|真ん中あたり|北極の近く|Near the middle|Near the North Pole|0|🌍",
+"水の化学式は？|What is the chemical formula for water?|CO2|H2O|CO2|H2O|1|💧",
+"太陽はどっち？|The Sun is a...?|星|惑星|Star|Planet|0|☀️",
+"地球は太陽の周りを回っている？|Does Earth orbit the Sun?|はい|いいえ|Yes|No|0|🌎",
+"磁石にくっつくのは？|Which sticks to a magnet?|鉄|木|Iron|Wood|0|🧲",
+"植物が光合成で出す気体は？|Plants release which gas?|酸素|二酸化炭素|Oxygen|Carbon dioxide|0|🌱",
+"音が伝わるのに必要なのは？|Sound needs what to travel?|真空だけ|空気などの物質|Only a vacuum|Matter like air|1|🔊",
+"水が沸騰するのは約何度？|Water boils at about...?|100℃|50℃|100°C|50°C|0|♨️",
+"月は地球の何？|The Moon is Earth's...?|衛星|惑星|Satellite|Planet|0|🌙",
+"電気を通しやすいのは？|Which conducts electricity well?|金属|ゴム|Metal|Rubber|0|⚡",
+"重力で物はどうなる？|Because of gravity, objects...?|下に落ちる|上に浮く|Fall down|Float up|0|🍏",
+"サッカーでボールを主に蹴るのは？|In soccer you mainly kick with your...?|手|足|Hands|Feet|1|⚽",
+"オリンピックは何年ごと？|The Olympics are held every...?|4年|2年|4 years|2 years|0|🏅",
+"心臓は全身に血液を送る？|Does the heart pump blood?|はい|いいえ|Yes|No|0|❤️",
+"大人の歯は約何本？|Adults have about how many teeth?|32本|52本|32|52|0|🦷",
+"マラソンの距離は約？|A marathon is about...?|42km|10km|42 km|10 km|0|🏃",
+"野球は1チーム何人で守る？|How many players field in baseball?|11人|9人|11|9|1|⚾",
+"目で物を見るのに必要なのは？|To see things, you need...?|光|音|Light|Sound|0|👀",
+"骨は体を支えている？|Do bones support your body?|はい|いいえ|Yes|No|0|🦴",
+"テニスで使うのは？|In tennis you use a...?|ラケット|バット|Racket|Bat|0|🎾",
+"柔道の発祥国は？|Judo comes from which country?|日本|韓国|Japan|Korea|0|🥋",
+"洗濯物を乾かすのに良いのは？|What helps laundry dry?|暗闇|日光|Darkness|Sunlight|1|👕",
+"冷蔵庫は食べ物をどうする？|A fridge keeps food...?|冷やす|温める|Cold|Hot|0|🧊",
+"歯磨きで使うのは？|You brush your teeth with a...?|歯ブラシ|櫛|Toothbrush|Comb|0|🪥",
+"雨の日にさすのは？|On a rainy day you use an...?|傘|サングラス|Umbrella|Sunglasses|0|☂️",
+"鍵で開けるのは？|A key opens a...?|ドア|テレビ|Door|TV|0|🔑",
+"鉛筆の字を消すのは？|You erase pencil marks with an...?|のり|消しゴム|Glue|Eraser|1|✏️",
+"時計が示すのは？|A clock shows the...?|時間|温度|Time|Temperature|0|🕐",
+"靴はどこに履く？|Shoes go on your...?|足|手|Feet|Hands|0|👟",
+"静かに本が読める場所は？|A quiet place to read is a...?|図書館|工事現場|Library|Construction site|0|📚",
+"石鹸で洗うと汚れは？|Washing with soap makes dirt...?|落ちやすくなる|増える|Come off easier|Increase|0|🧼",
+"虹は何色とされる？|A rainbow is said to have how many colors?|3色|7色|3|7|1|🌈",
+"雪の結晶の形は？|Snowflakes are...?|六角形|三角形|Hexagonal|Triangular|0|❄️",
+"木が吸収する気体は？|Trees absorb which gas?|二酸化炭素|酸素だけ|Carbon dioxide|Only oxygen|0|🌳",
+"火山から流れ出る熱いものは？|Hot stuff flowing from a volcano is...?|溶岩|氷|Lava|Ice|0|🌋",
+"地球に一番近い星は？|The closest star to Earth is...?|太陽|北極星|The Sun|Polaris|0|⭐",
+"春に咲く花は？|Which flower blooms in spring?|ひまわり|桜|Sunflower|Cherry blossom|1|🌸",
+"海の水の味は？|Seawater tastes...?|しょっぱい|甘い|Salty|Sweet|0|🌊",
+"稲妻の後に聞こえるのは？|After lightning, you hear...?|雷の音|鳥の声|Thunder|Birdsong|0|⛈️",
+"冬に降る白いものは？|White stuff falling in winter is...?|雪|桜の花びら|Snow|Cherry petals|0|☃️",
+"一番大きい惑星は？|The largest planet is...?|木星|地球|Jupiter|Earth|0|🪐",
+"2 + 3 = ?|2 + 3 = ?|6|5|6|5|1|➕",
+"10 − 4 = ?|10 − 4 = ?|6|7|6|7|0|➖",
+"3 × 3 = ?|3 × 3 = ?|9|6|9|6|0|✖️",
+"100の半分は？|Half of 100 is...?|50|25|50|25|0|💯",
+"偶数はどっち？|Which is an even number?|5|4|5|4|1|🔢",
+"三角形の辺は何本？|A triangle has how many sides?|3本|4本|3|4|0|🔺",
+"「ありがとう」を英語で言うと？|How do you say arigatou in English?|Thank you|Hello|Thank you|Hello|0|🙏",
+"「犬」を英語で言うと？|How do you say inu in English?|Cat|Dog|Cat|Dog|1|🐕",
+"アルファベットでAの次は？|What letter comes after A?|B|C|B|C|0|🔤",
+"1ダースは何個？|How many are in a dozen?|12個|10個|12|10|0|🥚",
+"ピアノの鍵盤の色は？|Piano keys are...?|白と黒|赤と青|White and black|Red and blue|0|🎹",
+"絵を描くのに使うのは？|You paint pictures with...?|絵の具|砂糖|Paint|Sugar|0|🎨",
+"ギターはどうやって音を出す？|How do you play a guitar?|吹く|弦を弾く|Blow into it|Strum the strings|1|🎸",
+"映画を見る場所は？|You watch movies at a...?|映画館|水族館|Cinema|Aquarium|0|🎬",
+"本を書く人は？|A person who writes books is a...?|作家|歌手|Writer|Singer|0|✍️",
+"太鼓は叩いて音を出す？|Do you hit a drum to play it?|はい|いいえ|Yes|No|0|🥁",
+"バイオリンは弦楽器？|Is a violin a string instrument?|はい|いいえ|Yes|No|0|🎻",
+"将棋は日本のボードゲーム？|Is shogi a Japanese board game?|いいえ|はい|No|Yes|1|♟️",
+"折り紙で作れるのは？|With origami paper you can make a...?|紙の鶴|本物の車|Paper crane|Real car|0|🕊️",
+"歌を歌うときに使うのは？|You sing with your...?|声|足|Voice|Feet|0|🎤",
+"飛行機が飛ぶ場所は？|Airplanes fly in the...?|空|海の中|Sky|Sea|0|✈️",
+"電車が走るのは？|Trains run on...?|川|線路|Rivers|Rails|1|🚃",
+"スマホで写真が撮れる？|Can a smartphone take photos?|はい|いいえ|Yes|No|0|📱",
+"自転車の車輪は通常いくつ？|A bicycle usually has how many wheels?|2つ|4つ|2|4|0|🚲",
+"船が進む場所は？|Ships travel on the...?|海|空|Sea|Sky|0|🚢",
+"コンピュータの頭脳と呼ばれるのは？|The brain of a computer is the...?|CPU|画面|CPU|Screen|0|💻",
+"メールを送るのに使うのは？|You send email with a...?|糸電話|スマホやPC|String phone|Phone or PC|1|📧",
+"信号の青はどういう意味？|A green traffic light means...?|進め|止まれ|Go|Stop|0|🚦",
+"ヘリコプターは真上に離陸できる？|Can a helicopter take off straight up?|はい|いいえ|Yes|No|0|🚁",
+"ロケットは宇宙へ行く乗り物？|Do rockets go to space?|はい|いいえ|Yes|No|0|🚀",
+"カメは長生きで知られる？|Are turtles known for long lives?|いいえ|はい|No|Yes|1|🐢",
+"スイカは夏に人気の果物？|Is watermelon popular in summer?|はい|いいえ|Yes|No|0|🍉",
+"日本のお金の単位は？|Japan's currency is the...?|円|ドル|Yen|Dollar|0|💴",
+"氷点下は0℃より？|Below freezing means...?|低い|高い|Colder than 0°C|Warmer than 0°C|0|🌡️",
+"コウモリは哺乳類？|Is a bat a mammal?|はい|いいえ|Yes|No|0|🦇",
+"トマトは植物学上どっち？|Botanically, a tomato is a...?|根|果実|Root|Fruit|1|🍅",
+"富士山がある県は？|Mt. Fuji is in...?|静岡と山梨|北海道|Shizuoka and Yamanashi|Hokkaido|0|🗻",
+"人間は水なしでは長く生きられない？|Can humans live long without water?|いいえ|はい|No|Yes|0|🚰",
+"金魚は魚の仲間？|Is a goldfish a fish?|はい|いいえ|Yes|No|0|🐠",
+"1キロメートルは何メートル？|How many meters are in 1 km?|1000m|100m|1000 m|100 m|0|📏"
+];
+const QUESTIONS = RAW.map(s=>{const p=s.split("|");return{ja:p[0],en:p[1],jaC:[p[2],p[3]],enC:[p[4],p[5]],ans:+p[6],emoji:p[7]};});
+
+/* ============ i18n ============ */
+const T = {
+  ja:{title:"早押しクイズ",best:"ベスト",buffOn:"バフ中",catch:"2択クイズに素早く答えよう！",
+    sub:"制限時間内に何問正解できる？連続正解でコンボ倍率アップ！",secUnit:"秒",qUnit:"問",
+    start:"スタート！",adBtn:"広告を見て5分バフ",adBtnSub:"コイン×2 ＋ 制限時間+10秒（5分間）",
+    upTitle:"強化",upNote:"上限なし！遊んでコインを貯めてどんどん強くなろう",
+    how:"🎮 あそびかた：2つの答えから正しい方をタップ！正解でコンボが増えてスコア＆コイン倍率アップ。不正解はコンボが消えて時間−1.5秒。キー操作は 1 / 2、← / →、A / D でもOK。",
+    score:"スコア",combo:"コンボ",correct:"正解",wrong:"不正解",qNo:"問題",quit:"やめる",
+    accuracy:"正解率",maxCombo:"最大コンボ",earned:"ゲットコイン",again:"もう一回！",home:"ホームへ",
+    newBest:"新記録！",adCreative:"キラキラ宇宙旅行ツアー<br>今すぐ出発しよう！",
+    ok:"⭕ 正解！",ng:"❌ ざんねん… −1.5秒",timeUp:"⏰ タイムアップ！",
+    rankS:"👑 クイズ王！",rankA:"🌟 すごい！",rankB:"😊 なかなか！",rankC:"💪 もう少し！",rankD:"🌱 次はがんばろう！",
+    bonus:"ランクボーナス",buffGot:"✨ バフ開始！5分間コイン×2＆時間+10秒",buffEnd:"バフが終わったよ",
+    upgraded:"強化したよ！",claim:"🎁 バフを受け取る",wait:s=>"あと"+s+"秒…",now:"現在",next:"次",
+    fever:"FEVER"},
+  en:{title:"Speed Quiz",best:"Best",buffOn:"Buff",catch:"Answer 2-choice questions FAST!",
+    sub:"How many can you get right before time runs out? Chain combos for multipliers!",secUnit:"s",qUnit:" Qs",
+    start:"START!",adBtn:"Watch ad: 5-min buff",adBtnSub:"Coins ×2 + 10s extra time (5 min)",
+    upTitle:"Upgrades",upNote:"No level cap! Earn coins and keep growing stronger",
+    how:"🎮 How to play: Tap the correct answer! Correct answers build your combo for score & coin multipliers. A miss resets your combo and costs 1.5s. Keys: 1 / 2, ← / →, A / D.",
+    score:"SCORE",combo:"COMBO",correct:"Correct",wrong:"Wrong",qNo:"Q",quit:"Quit",
+    accuracy:"Accuracy",maxCombo:"Max Combo",earned:"Coins Earned",again:"Play Again!",home:"Home",
+    newBest:"New Record!",adCreative:"Sparkle Space Tour<br>Departing right now!",
+    ok:"⭕ Correct!",ng:"❌ Oops… −1.5s",timeUp:"⏰ Time's up!",
+    rankS:"👑 Quiz Royalty!",rankA:"🌟 Amazing!",rankB:"😊 Nice job!",rankC:"💪 So close!",rankD:"🌱 Try again!",
+    bonus:"Rank bonus",buffGot:"✨ Buff on! Coins ×2 & +10s for 5 min",buffEnd:"Buff ended",
+    upgraded:"Upgraded!",claim:"🎁 Claim Buff",wait:s=>s+"s left…",now:"Now",next:"Next",
+    fever:"FEVER"}
+};
+const UPGRADES = [
+  {icon:"⏱️",base:120,ja:"時間延長",en:"Extra Time",jaD:"制限時間 +4秒",enD:"+4s on the clock"},
+  {icon:"🪙",base:150,ja:"コイン倍率",en:"Coin Boost",jaD:"ゲットコイン +50%",enD:"+50% coins earned"},
+  {icon:"🔥",base:180,ja:"コンボ倍率",en:"Combo Power",jaD:"スコア +40%",enD:"+40% score"},
+  {icon:"💚",base:200,ja:"時間回復",en:"Time Heal",jaD:"正解ごとに時間 +0.2秒",enD:"+0.2s per correct answer"},
+  {icon:"⭐",base:250,ja:"正解ボーナス",en:"Answer Bonus",jaD:"正解ごとに +1コイン",enD:"+1 coin per correct answer"}
+];
+
+/* ============ state / storage ============ */
+const SAVE_KEY="game34_speed_quiz_v1";
+let S={coins:0,up:[0,0,0,0,0],best:0,bestCorrect:0,lang:"ja",buffUntil:0,plays:0};
+try{
+  const raw=localStorage.getItem(SAVE_KEY);
+  if(raw){const d=JSON.parse(raw);if(d&&typeof d==="object"){S=Object.assign(S,d);if(!Array.isArray(S.up)||S.up.length!==5)S.up=[0,0,0,0,0];}}
+}catch(e){}
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){}}
+const $=id=>document.getElementById(id);
+const lang=()=>S.lang==="en"?"en":"ja";
+const t=k=>T[lang()][k];
+function fmt(n){
+  n=Math.floor(Math.abs(n))*(n<0?-1:1);
+  if(Math.abs(n)<1000)return String(n);
+  const suf=["","K","M","B","T","Qa","Qi","Sx","Sp"];
+  let i=0,v=Math.abs(n);
+  while(v>=1000&&i<suf.length-1){v/=1000;i++;}
+  let s=v>=100?v.toFixed(0):v.toFixed(1).replace(/\.0$/,"");
+  return (n<0?"-":"")+s+suf[i];
+}
+const buffActive=()=>Date.now()<S.buffUntil;
+const baseTime=()=>45+S.up[0]*4;
+const coinMult=()=>1+S.up[1]*0.5;
+const scoreMult=()=>1+S.up[2]*0.4;
+const healSec=()=>S.up[3]*0.2;
+const upCost=i=>Math.ceil(UPGRADES[i].base*Math.pow(1.58,S.up[i]));
+function upNowText(i){
+  const lv=S.up[i];
+  if(i===0)return baseTime()+"s";
+  if(i===1)return "×"+coinMult().toFixed(1);
+  if(i===2)return "×"+scoreMult().toFixed(1);
+  if(i===3)return "+"+healSec().toFixed(1)+"s";
+  return "+"+lv+" 🪙";
+}
+
+/* ============ audio ============ */
+let AC=null;
+function audio(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();}catch(e){}return AC;}
+function tone(f,dur,type,delay,vol){
+  const ac=audio();if(!ac)return;
+  try{
+    const o=ac.createOscillator(),g=ac.createGain(),st=ac.currentTime+(delay||0);
+    o.type=type||"sine";o.frequency.setValueAtTime(f,st);
+    g.gain.setValueAtTime(vol||0.16,st);g.gain.exponentialRampToValueAtTime(0.001,st+dur);
+    o.connect(g);g.connect(ac.destination);o.start(st);o.stop(st+dur+0.02);
+  }catch(e){}
+}
+const sClick=()=>tone(660,0.08,"triangle",0,0.12);
+const sCorrect=c=>{const b=620+Math.min(c,20)*22;tone(b,0.1,"triangle",0,0.16);tone(b*1.335,0.14,"triangle",0.07,0.16);};
+const sWrong=()=>{tone(190,0.22,"sawtooth",0,0.1);tone(140,0.26,"sawtooth",0.05,0.09);};
+const sCombo=()=>[784,988,1175,1568].forEach((f,i)=>tone(f,0.14,"triangle",i*0.07,0.15));
+const sUpgrade=()=>[880,1109,1319,1760].forEach((f,i)=>tone(f,0.13,"triangle",i*0.06,0.14));
+const sFinish=()=>[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,0.2,"triangle",i*0.13,0.16));
+
+/* ============ UI render ============ */
+function toast(msg){
+  const el=$("toast");el.textContent=msg;el.classList.add("on");
+  clearTimeout(toast._h);toast._h=setTimeout(()=>el.classList.remove("on"),2600);
+}
+function applyLang(){
+  document.documentElement.lang=lang();
+  document.querySelectorAll("[data-t]").forEach(el=>{
+    const v=t(el.getAttribute("data-t"));
+    if(typeof v==="string")el.innerHTML=v;
+  });
+  $("langBtn").textContent=lang()==="ja"?"EN":"日本語";
+  renderTop();renderUpgrades();
+  if(G.playing&&G.current)showQuestion(true);
+}
+function renderTop(){
+  $("coinVal").textContent=fmt(S.coins);
+  $("bestVal").textContent=fmt(S.best);
+  $("statTime").textContent=baseTime()+(buffActive()?10:0);
+  $("statCoin").textContent=(coinMult()*(buffActive()?2:1)).toFixed(1);
+  $("statQ").textContent=QUESTIONS.length;
+  updateBuffUI();
+}
+function renderUpgrades(){
+  const grid=$("upGrid");grid.innerHTML="";
+  UPGRADES.forEach((u,i)=>{
+    const cost=upCost(i),afford=S.coins>=cost;
+    const div=document.createElement("div");
+    div.className="up"+(i===4?" wide":"");
+    div.innerHTML=
+      '<div class="uTop"><span class="uIcon">'+u.icon+'</span><span><div class="uName">'+
+      (lang()==="ja"?u.ja:u.en)+'</div><div class="uLv">Lv.'+S.up[i]+'</div></span></div>'+
+      '<div class="uDesc">'+(lang()==="ja"?u.jaD:u.enD)+'</div>'+
+      '<div class="uNow">'+t("now")+": "+upNowText(i)+'</div>';
+    const btn=document.createElement("button");
+    btn.className="buyBtn";btn.disabled=!afford;
+    btn.textContent="🪙 "+fmt(cost)+" ⬆️";
+    btn.addEventListener("click",()=>{
+      if(S.coins<upCost(i))return;
+      S.coins-=upCost(i);S.up[i]++;save();sUpgrade();
+      toast(u.icon+" "+(lang()==="ja"?u.ja:u.en)+" Lv."+S.up[i]+" "+t("upgraded"));
+      renderTop();renderUpgrades();
+    });
+    div.appendChild(btn);grid.appendChild(div);
+  });
+}
+let wasBuff=false;
+function updateBuffUI(){
+  const on=buffActive();
+  $("buffChip").classList.toggle("on",on);
+  document.querySelectorAll(".adRewardBtn").forEach(b=>{b.style.display=on?"none":"block";});
+  if(on){
+    const left=Math.max(0,Math.ceil((S.buffUntil-Date.now())/1000));
+    $("buffTime").textContent=Math.floor(left/60)+":"+String(left%60).padStart(2,"0");
+  }
+  const justEnded=wasBuff&&!on;
+  wasBuff=on;
+  if(justEnded){toast("✨ "+t("buffEnd"));renderTop();}
+}
+setInterval(updateBuffUI,400);
+
+/* ============ game ============ */
+const G={playing:false,queue:[],qi:0,current:null,order:[0,1],score:0,combo:0,maxCombo:0,
+  correct:0,wrong:0,coinsFloat:0,endAt:0,totalMs:0,timer:null,locked:false,answered:0};
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function startGame(){
+  audio();sClick();
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  $("resultOverlay").classList.add("hidden");
+  $("homeView").classList.add("hidden");
+  $("gameView").classList.remove("hidden");
+  G.playing=true;G.score=0;G.combo=0;G.maxCombo=0;G.correct=0;G.wrong=0;
+  G.coinsFloat=0;G.answered=0;G.locked=false;
+  G.queue=shuffle(QUESTIONS.map((_,i)=>i));G.qi=0;
+  const secs=baseTime()+(buffActive()?10:0);
+  G.totalMs=secs*1000;G.endAt=Date.now()+G.totalMs;
+  $("feedback").textContent="";$("feedback").className="";
+  updateHUD();nextQuestion();
+  clearInterval(G.timer);G.timer=setInterval(tick,50);tick();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function tick(){
+  if(!G.playing)return;
+  const left=G.endAt-Date.now();
+  const bar=$("timerBar");
+  bar.style.width=Math.max(0,Math.min(100,left/G.totalMs*100))+"%";
+  bar.className=left<8000?"danger":(left<16000?"warn":"");
+  bar.id="timerBar";
+  $("timerText").textContent="⏱ "+Math.max(0,left/1000).toFixed(1);
+  if(left<=0)finishGame();
+}
+function updateHUD(){
+  $("scoreVal").textContent=fmt(G.score);
+  const cv=$("comboVal");
+  cv.textContent="🔥 "+G.combo;
+  cv.classList.toggle("hot",G.combo>=10);
+  $("correctVal").textContent=G.correct;
+  const fever=$("fever");
+  if(G.combo>=10){fever.classList.add("on");$("feverMult").textContent=(1+Math.floor(G.combo/10)*0.5).toFixed(1);}
+  else fever.classList.remove("on");
+}
+function nextQuestion(){
+  if(G.qi>=G.queue.length){G.queue=shuffle(QUESTIONS.map((_,i)=>i));G.qi=0;}
+  G.current=QUESTIONS[G.queue[G.qi++]];
+  G.order=Math.random()<0.5?[0,1]:[1,0];
+  G.answered++;G.locked=false;
+  showQuestion(false);
+}
+function showQuestion(keepState){
+  const q=G.current;if(!q)return;
+  $("qNum").textContent=G.answered;
+  const em=$("qEmoji");em.textContent=q.emoji;
+  em.style.animation="none";void em.offsetWidth;em.style.animation="";
+  $("qText").textContent=lang()==="ja"?q.ja:q.en;
+  [0,1].forEach(slot=>{
+    const btn=$("choice"+slot);
+    btn.querySelector(".cText").textContent=(lang()==="ja"?q.jaC:q.enC)[G.order[slot]];
+    if(!keepState){btn.className="choice c"+slot;btn.disabled=false;}
+  });
+}
+function floatText(txt,color){
+  const card=$("qCard"),el=document.createElement("div");
+  el.className="floatScore";el.textContent=txt;if(color)el.style.color=color;
+  el.style.left=(38+Math.random()*24)+"%";el.style.top="52%";
+  card.appendChild(el);setTimeout(()=>el.remove(),900);
+}
+function answer(slot){
+  if(!G.playing||G.locked)return;
+  if(Date.now()>=G.endAt){finishGame();return;}
+  G.locked=true;audio();
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  const q=G.current,chosen=G.order[slot],isOk=chosen===q.ans;
+  const btns=[$("choice0"),$("choice1")];
+  const correctSlot=G.order.indexOf(q.ans);
+  btns[correctSlot].classList.add("correct");
+  if(isOk){
+    G.combo++;G.maxCombo=Math.max(G.maxCombo,G.combo);G.correct++;
+    const feverMult=1+Math.floor(G.combo/10)*0.5;
+    const pts=Math.round((100+G.combo*10)*feverMult*scoreMult());
+    G.score+=pts;
+    const buffM=buffActive()?2:1;
+    G.coinsFloat+=(2*(1+G.combo*0.05)+S.up[4])*coinMult()*buffM;
+    if(healSec()>0)G.endAt+=healSec()*1000;
+    $("feedback").textContent=t("ok")+(G.combo>=2?"  🔥×"+G.combo:"");
+    $("feedback").className="";
+    floatText("+"+fmt(pts));
+    sCorrect(G.combo);
+    if(G.combo>0&&G.combo%10===0){sCombo();confetti(26);}
+    btns[1-slot].classList.add("dim");
+    updateHUD();
+    setTimeout(()=>{if(G.playing)nextQuestion();},190);
+  }else{
+    G.combo=0;G.wrong++;
+    G.endAt-=1500;
+    btns[slot].classList.add("wrong");
+    $("feedback").textContent=t("ng");
+    $("feedback").className="bad";
+    floatText("−1.5s","#d92b3a");
+    sWrong();updateHUD();
+    setTimeout(()=>{if(G.playing)nextQuestion();},520);
+  }
+  tick();
+}
+function finishGame(){
+  if(!G.playing)return;
+  G.playing=false;clearInterval(G.timer);
+  S.plays++;
+  const total=G.correct+G.wrong;
+  const acc=total?Math.round(G.correct/total*100):0;
+  let rank="D",rankBase=0;
+  if(G.correct>=30&&acc>=85){rank="S";rankBase=50;}
+  else if(G.correct>=22&&acc>=70){rank="A";rankBase=30;}
+  else if(G.correct>=15){rank="B";rankBase=15;}
+  else if(G.correct>=8){rank="C";rankBase=5;}
+  const bonus=Math.floor(rankBase*coinMult()*(buffActive()?2:1));
+  const earned=Math.floor(G.coinsFloat)+bonus;
+  S.coins+=earned;
+  const isBest=G.score>S.best;
+  if(isBest)S.best=G.score;
+  if(G.correct>S.bestCorrect)S.bestCorrect=G.correct;
+  save();
+  $("rankBadge").textContent=rank;
+  $("rankBadge").style.background=
+    rank==="S"?"radial-gradient(circle at 35% 30%,#ffe066,#ff9f1c)":
+    rank==="A"?"radial-gradient(circle at 35% 30%,#c77dff,#7a2ea0)":
+    rank==="B"?"radial-gradient(circle at 35% 30%,#6ecbff,#2f6fd0)":
+    rank==="C"?"radial-gradient(circle at 35% 30%,#8bf5a8,#1e9d4e)":
+               "radial-gradient(circle at 35% 30%,#cfd8e6,#7a88a6)";
+  $("resTitle").textContent=t("rank"+rank);
+  $("resScore").textContent=fmt(G.score);
+  $("newBest").classList.toggle("on",isBest&&G.score>0);
+  $("resCorrect").textContent=G.correct;
+  $("resWrong").textContent=G.wrong;
+  $("resAcc").textContent=acc+"%";
+  $("resCombo").textContent=G.maxCombo;
+  $("resCoins").textContent="+"+fmt(earned)+" 🪙";
+  $("resBonus").textContent=bonus>0?("("+t("bonus")+" +"+fmt(bonus)+")"):"";
+  $("feedback").textContent=t("timeUp");
+  setTimeout(()=>{
+    $("resultOverlay").classList.remove("hidden");
+    updateBuffUI();sFinish();
+    confetti(rank==="S"?130:rank==="A"?90:55);
+  },450);
+  renderTop();renderUpgrades();
+}
+function goHome(){
+  G.playing=false;clearInterval(G.timer);
+  $("resultOverlay").classList.add("hidden");
+  $("gameView").classList.add("hidden");
+  $("homeView").classList.remove("hidden");
+  renderTop();renderUpgrades();window.scrollTo({top:0,behavior:"smooth"});
+}
+function confetti(n){
+  const box=$("confetti"),colors=["#ff7b9c","#ffd93d","#6ecbff","#2ed573","#c77dff","#ff9f1c"];
+  for(let i=0;i<n;i++){
+    const p=document.createElement("div");p.className="confettiPiece";
+    const sz=6+Math.random()*8;
+    p.style.width=sz+"px";p.style.height=sz*(0.5+Math.random())+"px";
+    p.style.left=Math.random()*100+"vw";
+    p.style.background=colors[i%colors.length];
+    p.style.animationDuration=(1.6+Math.random()*1.8)+"s";
+    p.style.animationDelay=(Math.random()*0.5)+"s";
+    if(Math.random()<0.4)p.style.borderRadius="50%";
+    box.appendChild(p);setTimeout(()=>p.remove(),4200);
+  }
+}
+
+/* ============ rewarded ad (simulated) ============ */
+let adTimer=null;
+function openAd(){
+  if(buffActive())return;
+  audio();sClick();
+  $("adOverlay").classList.remove("hidden");
+  const btn=$("claimBtn"),prog=$("adProg");
+  btn.disabled=true;
+  const total=3000,start=Date.now();
+  clearInterval(adTimer);
+  const step=()=>{
+    const el=Date.now()-start,p=Math.min(1,el/total);
+    prog.style.width=(p*100)+"%";
+    if(p>=1){
+      clearInterval(adTimer);btn.disabled=false;
+      $("claimText").textContent=t("claim");
+      tone(1175,0.15,"triangle",0,0.14);
+    }else{
+      $("claimText").textContent=t("wait")(Math.ceil((total-el)/1000));
+    }
+  };
+  step();adTimer=setInterval(step,100);
+}
+$("claimBtn").addEventListener("click",()=>{
+  if($("claimBtn").disabled)return;
+  $("adOverlay").classList.add("hidden");
+  S.buffUntil=Date.now()+5*60*1000;save();
+  wasBuff=true;updateBuffUI();renderTop();renderUpgrades();
+  toast(t("buffGot"));sUpgrade();confetti(40);
+});
+document.querySelectorAll(".adRewardBtn").forEach(b=>b.addEventListener("click",openAd));
+
+/* ============ events ============ */
+$("startBtn").addEventListener("click",startGame);
+$("againBtn").addEventListener("click",startGame);
+$("homeBtn").addEventListener("click",()=>{sClick();goHome();});
+$("quitBtn").addEventListener("click",()=>{sClick();goHome();});
+$("choice0").addEventListener("click",()=>answer(0));
+$("choice1").addEventListener("click",()=>answer(1));
+$("langBtn").addEventListener("click",()=>{
+  S.lang=lang()==="ja"?"en":"ja";save();sClick();applyLang();
+});
+document.addEventListener("keydown",e=>{
+  if(!$("adOverlay").classList.contains("hidden"))return;
+  const k=e.key.toLowerCase();
+  if(G.playing){
+    if(k==="1"||k==="a"||e.key==="ArrowLeft"){e.preventDefault();answer(0);}
+    else if(k==="2"||k==="d"||e.key==="ArrowRight"){e.preventDefault();answer(1);}
+  }else if(e.key==="Enter"||e.key===" "){
+    e.preventDefault();startGame();
+  }
+});
+document.addEventListener("pointerdown",()=>audio(),{once:true});
+
+/* ============ init ============ */
+applyLang();
+wasBuff=buffActive();updateBuffUI();
+</script>
+</body>
+</html>

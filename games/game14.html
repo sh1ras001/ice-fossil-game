@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>フルーツ斬り | Fruit Slice</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:linear-gradient(180deg,#7ed6ff 0%,#b8ecff 34%,#fff3c4 78%,#ffe3ec 100%);
+    color:#43302b;overflow:hidden;
+  }
+  #app{max-width:540px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding:8px 10px calc(8px + env(safe-area-inset-bottom));gap:7px}
+  /* ---------- header ---------- */
+  header{display:flex;align-items:center;gap:6px}
+  .logo{font-size:21px;font-weight:900;letter-spacing:.02em;color:#e63b2e;text-shadow:0 2px 0 #fff,0 3px 6px rgba(230,59,46,.25);white-space:nowrap}
+  .logo .sub{color:#ff8a00}
+  .spacer{flex:1}
+  .chip{background:rgba(255,255,255,.92);border:2px solid #ffd166;border-radius:999px;padding:4px 11px;font-weight:900;font-size:14px;box-shadow:0 2px 0 rgba(0,0,0,.08);white-space:nowrap}
+  .chip.coin{color:#b77900}
+  .chip.best{border-color:#ffb3c7;color:#c9184a;font-size:12px}
+  .iconbtn{width:36px;height:36px;border-radius:12px;border:2px solid rgba(255,255,255,.9);background:rgba(255,255,255,.92);font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.1);color:#43302b;flex:none}
+  .iconbtn:active{transform:translateY(2px);box-shadow:none}
+  #langBtn{width:auto;padding:0 10px;font-size:13px}
+  /* ---------- buff chip ---------- */
+  #buffChip{display:none;align-items:center;justify-content:center;gap:8px;background:linear-gradient(90deg,#ffcf3f,#ff9f1c);color:#5c3800;font-weight:900;font-size:13px;border-radius:999px;padding:5px 12px;box-shadow:0 3px 10px rgba(255,159,28,.45);border:2px solid #fff3c4}
+  #buffChip.on{display:flex}
+  #buffChip .t{font-variant-numeric:tabular-nums;background:rgba(255,255,255,.75);border-radius:999px;padding:1px 9px}
+  /* ---------- HUD ---------- */
+  #hud{display:grid;grid-template-columns:1fr 1.35fr 1.2fr .9fr;gap:6px}
+  .hudbox{background:rgba(255,255,255,.9);border-radius:14px;padding:4px 6px 5px;text-align:center;border:2px solid rgba(255,255,255,.95);box-shadow:0 2px 0 rgba(0,0,0,.07);position:relative;overflow:hidden}
+  .hudbox .lab{font-size:10px;font-weight:800;color:#9a7b6f;letter-spacing:.08em}
+  .hudbox .val{font-size:19px;font-weight:900;line-height:1.12;font-variant-numeric:tabular-nums}
+  #hudTime .val{color:#0077b6}
+  #hudTime.danger .val{color:#e63946;animation:pulse .5s infinite alternate}
+  #hudScore .val{color:#e63b2e}
+  #hudCombo .val{color:#ff8a00}
+  #hudSliced .val{color:#2a9d3f}
+  #comboBarWrap{height:5px;background:#ffe8d6;border-radius:99px;margin-top:2px;overflow:hidden}
+  #comboBar{height:100%;width:0%;background:linear-gradient(90deg,#ffb703,#fb8500);border-radius:99px}
+  @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.14)}}
+  .pop{animation:pop .22s ease}
+  @keyframes pop{40%{transform:scale(1.18)}}
+  /* ---------- canvas stage ---------- */
+  #stage{position:relative;flex:1;min-height:300px;border-radius:22px;overflow:hidden;border:3px solid rgba(255,255,255,.95);box-shadow:0 10px 28px rgba(0,90,140,.28),inset 0 0 0 2px rgba(255,255,255,.35)}
+  #game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+  #timeBarWrap{position:absolute;top:0;left:0;right:0;height:8px;background:rgba(255,255,255,.45);z-index:5;pointer-events:none}
+  #timeBar{height:100%;width:100%;background:linear-gradient(90deg,#06d6a0,#ffd166);transition:width .15s linear}
+  #timeBar.low{background:linear-gradient(90deg,#ef476f,#ff8a00)}
+  #banner{position:absolute;top:16%;left:0;right:0;text-align:center;font-size:40px;font-weight:900;color:#fff;text-shadow:0 3px 0 #fb8500,0 6px 18px rgba(0,0,0,.3);z-index:6;pointer-events:none;opacity:0;letter-spacing:.03em}
+  #banner.show{animation:bannerIn 1.15s ease forwards}
+  @keyframes bannerIn{0%{opacity:0;transform:scale(.5) rotate(-4deg)}18%{opacity:1;transform:scale(1.12) rotate(1deg)}30%{transform:scale(1)}78%{opacity:1}100%{opacity:0;transform:scale(1.05) translateY(-14px)}}
+  /* ---------- overlays ---------- */
+  .overlay{position:absolute;inset:0;z-index:10;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(255,251,235,.55)}
+  .overlay.on{display:flex}
+  .card{background:linear-gradient(180deg,#ffffff,#fff7e0);border:3px solid #ffd166;border-radius:24px;box-shadow:0 16px 40px rgba(120,60,0,.28);padding:18px 18px 16px;width:100%;max-width:400px;max-height:100%;overflow-y:auto;text-align:center;position:relative}
+  .card h1{font-size:34px;font-weight:900;color:#e63b2e;text-shadow:0 2px 0 #ffe3a3;line-height:1.15}
+  .card h1 .o{color:#ff8a00}
+  .card .tag{font-weight:800;color:#7a5c4f;font-size:13px;margin:4px 0 10px}
+  .howto{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin:10px 0}
+  .howto div{background:#fff;border:2px solid #ffe8d6;border-radius:14px;padding:8px 4px;font-size:11px;font-weight:800;color:#6b4a3a;line-height:1.45}
+  .howto .ic{font-size:24px;display:block}
+  .howto .bombbox{border-color:#ffb3b3;background:#fff1f1;color:#a41623}
+  .fruitrow{font-size:25px;letter-spacing:3px;margin:6px 0 2px}
+  .bestline{font-size:13px;font-weight:900;color:#c9184a;margin-top:8px}
+  /* ---------- buttons ---------- */
+  .btn{border:none;cursor:pointer;font-family:inherit;font-weight:900;border-radius:16px;padding:13px 14px;font-size:16px;color:#fff;background:linear-gradient(180deg,#ff6b6b,#e63b2e);box-shadow:0 5px 0 #b02318,0 9px 18px rgba(230,59,46,.35);transition:transform .06s,box-shadow .06s}
+  .btn:active{transform:translateY(4px);box-shadow:0 1px 0 #b02318}
+  .btn.big{width:100%;font-size:21px;padding:15px;border-radius:18px;margin-top:10px}
+  .btn.green{background:linear-gradient(180deg,#3ddc84,#12a150);box-shadow:0 5px 0 #0b6e36,0 9px 18px rgba(18,161,80,.35)}
+  .btn.green:active{box-shadow:0 1px 0 #0b6e36}
+  .btn.gold{background:linear-gradient(180deg,#ffd166,#ff9f1c);color:#5c3800;box-shadow:0 5px 0 #c77400,0 9px 18px rgba(255,159,28,.4)}
+  .btn.gold:active{box-shadow:0 1px 0 #c77400}
+  .btn.ghost{background:rgba(255,255,255,.95);color:#6b4a3a;box-shadow:0 4px 0 rgba(0,0,0,.14);border:2px solid #ffe0c2}
+  .btn.ghost:active{box-shadow:0 1px 0 rgba(0,0,0,.14)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.4)}
+  .btnrow{display:flex;gap:8px;margin-top:10px}
+  .btnrow .btn{flex:1}
+  /* ---------- controls ---------- */
+  #controls{display:flex;gap:7px}
+  #controls .btn{padding:12px 8px;font-size:15px;border-radius:15px}
+  #startBtn{flex:1.7;font-size:18px}
+  #pauseBtn{flex:1.7;font-size:18px;display:none}
+  #rewardBtn{flex:1.5}
+  #rewardBtn small{display:block;font-size:10px;font-weight:800;opacity:.85}
+  .ctlbtn{flex:.85}
+  body.playing #startBtn{display:none}
+  body.playing #pauseBtn{display:block}
+  /* ---------- upgrades ---------- */
+  #upgradePanel{background:rgba(255,255,255,.88);border:2px solid rgba(255,255,255,.95);border-radius:18px;padding:9px 10px 10px;box-shadow:0 4px 14px rgba(0,90,140,.15);max-height:31dvh;overflow-y:auto}
+  #upgradePanel.hidden{display:none}
+  body.playing #upgradePanel{display:none}
+  #upgradePanel h2{font-size:14px;font-weight:900;color:#7a4a21;display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+  #upgradePanel h2 .note{font-size:10px;color:#b08a76;font-weight:800}
+  #upgradeGrid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .upg{background:linear-gradient(180deg,#fff,#fff8ec);border:2px solid #ffe0c2;border-radius:15px;padding:8px 9px;display:flex;flex-direction:column;gap:2px}
+  .upg .top{display:flex;align-items:center;gap:6px}
+  .upg .ic{font-size:23px}
+  .upg .nm{font-weight:900;font-size:13px;line-height:1.2}
+  .upg .lv{margin-left:auto;background:#ff8a00;color:#fff;font-size:11px;font-weight:900;border-radius:999px;padding:2px 8px;white-space:nowrap}
+  .upg .ds{font-size:11px;font-weight:700;color:#8a6a5a;line-height:1.4;min-height:30px}
+  .upg .buy{margin-top:3px;border:none;cursor:pointer;font-family:inherit;font-weight:900;font-size:13px;border-radius:11px;padding:8px;color:#5c3800;background:linear-gradient(180deg,#ffe29a,#ffc53d);box-shadow:0 3px 0 #c77400}
+  .upg .buy:active{transform:translateY(2px);box-shadow:0 1px 0 #c77400}
+  .upg .buy:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.5)}
+  /* ---------- result ---------- */
+  #resultCard{background:linear-gradient(180deg,#fffdf4,#ffeec2 55%,#ffe0ec);border-color:#ffb703;overflow:hidden}
+  #resultCard .crown{font-size:44px;line-height:1;animation:bob 1.2s ease-in-out infinite alternate}
+  @keyframes bob{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-6px) rotate(4deg)}}
+  #resultTitle{font-size:28px;font-weight:900;color:#e63b2e;text-shadow:0 2px 0 #fff}
+  #resultReason{font-size:12px;font-weight:800;color:#9a7b6f}
+  #resultStars{font-size:30px;letter-spacing:4px;color:#ffb703;text-shadow:0 2px 0 #fff;margin:2px 0}
+  #resultStars .off{color:#e8dcc8}
+  #resultScoreLab{font-size:11px;font-weight:900;letter-spacing:.25em;color:#b08a76}
+  #resultScore{font-size:52px;font-weight:900;color:#e63b2e;line-height:1.05;text-shadow:0 3px 0 #ffd166;font-variant-numeric:tabular-nums}
+  #newRecord{display:none;background:linear-gradient(90deg,#ff006e,#fb8500);color:#fff;font-weight:900;font-size:13px;border-radius:999px;padding:4px 16px;margin:4px auto 0;width:fit-content;animation:pulse .45s infinite alternate;box-shadow:0 4px 14px rgba(255,0,110,.4)}
+  #newRecord.on{display:block}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0 4px}
+  .stat{background:rgba(255,255,255,.9);border:2px solid #ffe3a3;border-radius:14px;padding:7px 4px}
+  .stat .lab{font-size:10px;font-weight:900;color:#b08a76;letter-spacing:.06em}
+  .stat .val{font-size:20px;font-weight:900}
+  .stat.coinstat{grid-column:1/-1;background:linear-gradient(90deg,#fff3c4,#ffe29a);border-color:#ffb703}
+  .stat.coinstat .val{color:#b77900;font-size:27px}
+  .stat .sub{font-size:10px;font-weight:800;color:#a9825f}
+  .confetti{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;pointer-events:none;animation:fall linear forwards;z-index:3}
+  @keyframes fall{to{transform:translateY(560px) rotate(720deg);opacity:.15}}
+  /* ---------- ad / catalog ---------- */
+  #adCard{background:linear-gradient(160deg,#3a0ca3,#7209b7 55%,#f72585);border-color:#ffd166;color:#fff}
+  #adCard .adlab{font-size:10px;font-weight:900;letter-spacing:.3em;opacity:.85}
+  #adCreative{font-size:64px;margin:10px 0 2px;animation:bob 0.7s ease-in-out infinite alternate}
+  #adCard h2{font-size:24px;font-weight:900;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+  #adCard p{font-size:13px;font-weight:800;opacity:.92;margin:5px 0 12px;line-height:1.5}
+  #adBarWrap{height:12px;background:rgba(255,255,255,.3);border-radius:99px;overflow:hidden;margin-bottom:12px}
+  #adBar{height:100%;width:0%;background:linear-gradient(90deg,#ffd166,#06d6a0);border-radius:99px}
+  #catalogGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:10px}
+  .cat{background:#fff;border:2px solid #ffe8d6;border-radius:13px;padding:7px 2px 6px}
+  .cat .em{font-size:29px;line-height:1.15}
+  .cat .nm{font-size:10px;font-weight:900;color:#6b4a3a;line-height:1.25;min-height:24px}
+  .cat .st{font-size:10px;color:#ffb703;letter-spacing:1px}
+  .cat .cn{font-size:10px;font-weight:800;color:#b77900}
+  #toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,80px);background:#43302b;color:#fff;font-weight:900;font-size:14px;border-radius:999px;padding:11px 22px;z-index:60;transition:transform .3s cubic-bezier(.2,1.4,.4,1);box-shadow:0 10px 26px rgba(0,0,0,.3);max-width:92vw;text-align:center;pointer-events:none}
+  #toast.on{transform:translate(-50%,0)}
+  #hint{text-align:center;font-size:11px;font-weight:800;color:#7a6a5f}
+  body.playing #hint{display:none}
+  @media (max-height:640px){
+    .logo{font-size:18px}.hudbox .val{font-size:16px}
+    #upgradePanel{max-height:26dvh}
+    .card h1{font-size:28px}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo">🍓 <span data-i18n="titleA">フルーツ</span><span class="sub" data-i18n="titleB">斬り</span></div>
+    <div class="spacer"></div>
+    <div class="chip coin" id="coinChip">🪙 0</div>
+    <div class="chip best" id="bestChip">🏆 0</div>
+    <button class="iconbtn" id="muteBtn" aria-label="sound">🔊</button>
+    <button class="iconbtn" id="langBtn">EN</button>
+  </header>
+
+  <div id="buffChip">⚡ <span data-i18n="buffOn">バフ発動中！コイン×2・スコア×1.5</span> <span class="t" id="buffTime">05:00</span></div>
+
+  <div id="hud">
+    <div class="hudbox" id="hudTime"><div class="lab" data-i18n="time">のこり時間</div><div class="val" id="timeVal">60</div></div>
+    <div class="hudbox" id="hudScore"><div class="lab" data-i18n="score">スコア</div><div class="val" id="scoreVal">0</div></div>
+    <div class="hudbox" id="hudCombo"><div class="lab" data-i18n="combo">コンボ</div><div class="val" id="comboVal">×1.0</div><div id="comboBarWrap"><div id="comboBar"></div></div></div>
+    <div class="hudbox" id="hudSliced"><div class="lab" data-i18n="sliced">斬った数</div><div class="val" id="slicedVal">0</div></div>
+  </div>
+
+  <main id="stage">
+    <canvas id="game"></canvas>
+    <div id="timeBarWrap"><div id="timeBar"></div></div>
+    <div id="banner"></div>
+
+    <!-- menu -->
+    <div class="overlay on" id="menuOverlay">
+      <div class="card">
+        <div class="fruitrow">🍎🍊🍋🍇🍓🍍🍉</div>
+        <h1><span data-i18n="titleA">フルーツ</span><span class="o" data-i18n="titleB">斬り</span></h1>
+        <div class="tag" data-i18n="tagline">飛んでくる果物をスワイプで斬りまくれ！</div>
+        <div class="howto">
+          <div><span class="ic">👆💨</span><span data-i18n="how1">スワイプで果物を斬る</span></div>
+          <div><span class="ic">🔥</span><span data-i18n="how2">連続斬りでコンボ倍率UP</span></div>
+          <div class="bombbox"><span class="ic">💣</span><span data-i18n="how3">爆弾を斬ると即終了！</span></div>
+        </div>
+        <button class="btn big green" id="menuStartBtn" data-i18n="start">▶ スタート！</button>
+        <div class="bestline" id="menuBest"></div>
+      </div>
+    </div>
+
+    <!-- pause -->
+    <div class="overlay" id="pauseOverlay">
+      <div class="card">
+        <h1 style="font-size:28px" data-i18n="paused">⏸ 一時停止中</h1>
+        <button class="btn big green" id="resumeBtn" data-i18n="resume">▶ つづける</button>
+        <button class="btn big ghost" id="quitBtn" data-i18n="quitCollect">コインをもらって終了</button>
+      </div>
+    </div>
+
+    <!-- result -->
+    <div class="overlay" id="resultOverlay">
+      <div class="card" id="resultCard">
+        <div class="crown" id="resultCrown">👑</div>
+        <div id="resultTitle">結果発表！</div>
+        <div id="resultReason"></div>
+        <div id="resultStars"></div>
+        <div id="resultScoreLab" data-i18n="score">スコア</div>
+        <div id="resultScore">0</div>
+        <div id="newRecord" data-i18n="newRecord">🎉 NEW RECORD! 🎉</div>
+        <div class="stats">
+          <div class="stat"><div class="lab" data-i18n="sliced">斬った数</div><div class="val" id="rSliced">0</div></div>
+          <div class="stat"><div class="lab" data-i18n="maxCombo">最大コンボ</div><div class="val" id="rCombo">0</div></div>
+          <div class="stat"><div class="lab" data-i18n="best">ベストスコア</div><div class="val" id="rBest">0</div></div>
+          <div class="stat"><div class="lab" data-i18n="plays">プレイ回数</div><div class="val" id="rPlays">0</div></div>
+          <div class="stat coinstat"><div class="lab" data-i18n="coinsEarned">獲得コイン</div><div class="val" id="rCoins">🪙 +0</div><div class="sub" id="rCoinSub"></div></div>
+        </div>
+        <button class="btn big" id="againBtn" data-i18n="playAgain">🔁 もう一回！</button>
+        <div class="btnrow">
+          <button class="btn gold" id="resultUpgradeBtn" data-i18n="toUpgrades">⬆ 強化する</button>
+          <button class="btn ghost" id="resultMenuBtn" data-i18n="toMenu">メニュー</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- rewarded ad (simulated) -->
+    <div class="overlay" id="adOverlay">
+      <div class="card" id="adCard">
+        <div class="adlab">REWARDED AD</div>
+        <div id="adCreative">🍍✨</div>
+        <h2 data-i18n="adTitle">黄金パイナップル降臨！</h2>
+        <p data-i18n="adBody">広告を見終わると、5分間コイン×2＆スコア×1.5のバフが発動します。</p>
+        <div id="adBarWrap"><div id="adBar"></div></div>
+        <button class="btn big gold" id="adClaimBtn" disabled>…</button>
+        <div class="btnrow"><button class="btn ghost" id="adCloseBtn" data-i18n="close">閉じる</button></div>
+      </div>
+    </div>
+
+    <!-- fruit catalog -->
+    <div class="overlay" id="catalogOverlay">
+      <div class="card">
+        <h1 style="font-size:24px" data-i18n="catalogTitle">📖 フルーツ図鑑</h1>
+        <div class="tag" data-i18n="catalogTag">★が多いほどレアで高得点！全20種類</div>
+        <div id="catalogGrid"></div>
+        <button class="btn big ghost" id="catalogCloseBtn" data-i18n="close">閉じる</button>
+      </div>
+    </div>
+  </main>
+
+  <div id="controls">
+    <button class="btn green" id="startBtn" data-i18n="start">▶ スタート！</button>
+    <button class="btn ghost" id="pauseBtn" data-i18n="pause">⏸ 一時停止</button>
+    <button class="btn gold" id="rewardBtn"><span data-i18n="reward">🎁 広告でバフ</span><small data-i18n="rewardSub">5分間コイン×2</small></button>
+    <button class="btn ghost ctlbtn" id="upgradeToggleBtn" data-i18n="upgrades">⬆ 強化</button>
+    <button class="btn ghost ctlbtn" id="catalogBtn" data-i18n="catalog">📖 図鑑</button>
+  </div>
+
+  <section id="upgradePanel">
+    <h2><span data-i18n="upgradeTitle">⬆ 強化（上限なし）</span><span class="note" data-i18n="upgradeNote">2〜3回遊ぶと1回強化できるペース</span></h2>
+    <div id="upgradeGrid"></div>
+  </section>
+
+  <div id="hint" data-i18n="hint">👆 画面をスワイプして果物を斬ろう。黒い爆弾💣は絶対に斬らないで！</div>
+</div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   フルーツ斬り / Fruit Slice — single-file browser mini game
+   No external libraries or requests. Canvas + Web Audio.
+   ============================================================ */
+
+/* ---------------- i18n ---------------- */
+const I18N = {
+  ja:{
+    titleA:"フルーツ", titleB:"斬り",
+    tagline:"飛んでくる果物をスワイプで斬りまくれ！",
+    how1:"スワイプで果物を斬る", how2:"連続斬りでコンボ倍率UP", how3:"爆弾を斬ると即終了！",
+    start:"▶ スタート！", pause:"⏸ 一時停止", paused:"⏸ 一時停止中", resume:"▶ つづける",
+    quitCollect:"コインをもらって終了",
+    time:"のこり時間", score:"スコア", combo:"コンボ", sliced:"斬った数",
+    reward:"🎁 広告でバフ", rewardSub:"5分間コイン×2",
+    buffOn:"バフ発動中！コイン×2・スコア×1.5",
+    upgrades:"⬆ 強化", catalog:"📖 図鑑",
+    upgradeTitle:"⬆ 強化（上限なし）", upgradeNote:"2〜3回遊ぶと1回強化できるペース",
+    hint:"👆 画面をスワイプして果物を斬ろう。黒い爆弾💣は絶対に斬らないで！",
+    best:"ベストスコア", plays:"プレイ回数", maxCombo:"最大コンボ",
+    coinsEarned:"獲得コイン", newRecord:"🎉 NEW RECORD! 🎉",
+    playAgain:"🔁 もう一回！", toUpgrades:"⬆ 強化する", toMenu:"メニュー", close:"閉じる",
+    catalogTitle:"📖 フルーツ図鑑", catalogTag:"★が多いほどレアで高得点！全20種類",
+    adTitle:"黄金パイナップル降臨！",
+    adBody:"広告を見終わると、5分間コイン×2＆スコア×1.5のバフが発動します。",
+    adWait:"広告を再生中… あと{0}秒", adClaim:"🎁 バフを受け取る！",
+    buffGot:"⚡ バフ発動！5分間コイン×2・スコア×1.5",
+    buffEnd:"バフが終了しました。また広告で発動できます🎁",
+    resultTime:"⏰ タイムアップ！", resultBomb:"💥 爆弾を斬ってしまった…", resultQuit:"おつかれさま！",
+    resultGreat:"🏆 伝説の斬り手！", resultGood:"🎉 ナイススライス！", resultOk:"🍓 結果発表！", resultLow:"🌱 結果発表！",
+    reasonTime:"60秒間、最後まで斬り切った！", reasonBomb:"爆弾は黒くて丸い。次は見極めよう！", reasonQuit:"コインはしっかり受け取ったよ",
+    coinSubBuff:"（バフ×2 適用中）", coinSubPlain:"強化に使って、もっと稼ごう！",
+    go:"GO! 🔪", wave:"🌊 フルーツウェーブ！", miss:"MISS",
+    comboBanner:"{0} コンボ！🔥",
+    bought:"強化完了！{0} Lv{1}", notEnough:"コインが足りない… あと{0}🪙",
+    menuBest:"🏆 ベストスコア {0}　／　🪙 {1}",
+    perFruit:"1個あたり",
+  },
+  en:{
+    titleA:"Fruit ", titleB:"Slice",
+    tagline:"Swipe to slice the flying fruit!",
+    how1:"Swipe to slice fruit", how2:"Chain slices for combo multiplier", how3:"Slice a bomb = game over!",
+    start:"▶ START!", pause:"⏸ Pause", paused:"⏸ Paused", resume:"▶ Resume",
+    quitCollect:"Collect coins & finish",
+    time:"TIME", score:"SCORE", combo:"COMBO", sliced:"SLICED",
+    reward:"🎁 Ad Buff", rewardSub:"Coins ×2 for 5 min",
+    buffOn:"BUFF ON! Coins ×2 · Score ×1.5",
+    upgrades:"⬆ Upgrades", catalog:"📖 Fruits",
+    upgradeTitle:"⬆ Upgrades (no cap)", upgradeNote:"About 1 upgrade per 2–3 runs",
+    hint:"👆 Swipe to slice fruit. Never slice the black bomb 💣!",
+    best:"BEST SCORE", plays:"PLAYS", maxCombo:"MAX COMBO",
+    coinsEarned:"COINS EARNED", newRecord:"🎉 NEW RECORD! 🎉",
+    playAgain:"🔁 Play Again!", toUpgrades:"⬆ Upgrades", toMenu:"Menu", close:"Close",
+    catalogTitle:"📖 Fruit Catalog", catalogTag:"More ★ = rarer & worth more! 20 kinds",
+    adTitle:"Golden Pineapple Appears!",
+    adBody:"Finish the ad to activate a 5-minute buff: Coins ×2 & Score ×1.5.",
+    adWait:"Ad playing… {0}s left", adClaim:"🎁 Claim Buff!",
+    buffGot:"⚡ Buff ON! Coins ×2 · Score ×1.5 for 5 min",
+    buffEnd:"Buff ended. Watch another ad to reactivate 🎁",
+    resultTime:"⏰ Time Up!", resultBomb:"💥 You sliced a bomb…", resultQuit:"Nice run!",
+    resultGreat:"🏆 Legendary Slicer!", resultGood:"🎉 Nice Slicing!", resultOk:"🍓 Results!", resultLow:"🌱 Results!",
+    reasonTime:"You sliced right to the final second!", reasonBomb:"Bombs are black and round. Watch closely!", reasonQuit:"Your coins are safely collected",
+    coinSubBuff:"(Buff ×2 applied)", coinSubPlain:"Spend on upgrades to earn even more!",
+    go:"GO! 🔪", wave:"🌊 FRUIT WAVE!", miss:"MISS",
+    comboBanner:"{0} COMBO! 🔥",
+    bought:"Upgraded! {0} Lv{1}", notEnough:"Not enough coins… need {0} more 🪙",
+    menuBest:"🏆 Best {0}　/　🪙 {1}",
+    perFruit:"per fruit",
+  }
+};
+let lang = "ja";
+const t = (k, ...a) => {
+  let s = (I18N[lang] && I18N[lang][k]) || I18N.ja[k] || k;
+  a.forEach((v, i) => { s = s.replace("{" + i + "}", v); });
+  return s;
+};
+
+/* ---------------- data: 20 fruits, ★1–5 ---------------- */
+const STAR_COIN  = {1:5, 2:12, 3:30, 4:80, 5:220};
+const STAR_SCORE = {1:100, 2:250, 3:700, 4:1800, 5:5000};
+const STAR_COLOR = {1:"#8ecae6", 2:"#90e06a", 3:"#ff8fab", 4:"#c77dff", 5:"#ffb703"};
+const FRUITS = [
+  {id:"apple",     emoji:"🍎", star:1, color:"#ff4757", name:{ja:"りんご",       en:"Apple"}},
+  {id:"orange",    emoji:"🍊", star:1, color:"#ff9f1c", name:{ja:"みかん",       en:"Orange"}},
+  {id:"lemon",     emoji:"🍋", star:1, color:"#ffd60a", name:{ja:"レモン",       en:"Lemon"}},
+  {id:"banana",    emoji:"🍌", star:1, color:"#ffe45e", name:{ja:"バナナ",       en:"Banana"}},
+  {id:"pear",      emoji:"🍐", star:1, color:"#a7c957", name:{ja:"洋梨",         en:"Pear"}},
+  {id:"peach",     emoji:"🍑", star:2, color:"#ffb4a2", name:{ja:"もも",         en:"Peach"}},
+  {id:"kiwi",      emoji:"🥝", star:2, color:"#80b918", name:{ja:"キウイ",       en:"Kiwi"}},
+  {id:"grape",     emoji:"🍇", star:2, color:"#9d4edd", name:{ja:"ぶどう",       en:"Grape"}},
+  {id:"blueberry", emoji:"🫐", star:2, color:"#4361ee", name:{ja:"ブルーベリー", en:"Blueberry"}},
+  {id:"cherry",    emoji:"🍒", star:2, color:"#e63946", name:{ja:"さくらんぼ",   en:"Cherry"}},
+  {id:"greenapple",emoji:"🍏", star:2, color:"#70e000", name:{ja:"青りんご",     en:"Green Apple"}},
+  {id:"strawberry",emoji:"🍓", star:3, color:"#ef476f", name:{ja:"いちご",       en:"Strawberry"}},
+  {id:"mango",     emoji:"🥭", star:3, color:"#fb8500", name:{ja:"マンゴー",     en:"Mango"}},
+  {id:"melon",     emoji:"🍈", star:3, color:"#95d5b2", name:{ja:"メロン",       en:"Melon"}},
+  {id:"pineapple", emoji:"🍍", star:3, color:"#ffb703", name:{ja:"パイナップル", en:"Pineapple"}},
+  {id:"avocado",   emoji:"🥑", star:3, color:"#588157", name:{ja:"アボカド",     en:"Avocado"}},
+  {id:"watermelon",emoji:"🍉", star:4, color:"#06d6a0", name:{ja:"スイカ",       en:"Watermelon"}, big:1.3},
+  {id:"coconut",   emoji:"🥥", star:4, color:"#b08968", name:{ja:"ココナッツ",   en:"Coconut"}},
+  {id:"goldapple", emoji:"🍎", star:5, color:"#ffd60a", name:{ja:"黄金りんご",   en:"Golden Apple"}, crown:true},
+  {id:"goldpine",  emoji:"🍍", star:5, color:"#ffd60a", name:{ja:"黄金パイナップル", en:"Golden Pineapple"}, crown:true},
+];
+/* 20 kinds total, ★1–5 */
+
+/* ---------------- upgrades (no cap, inflation) ----------------
+   Base costs ~1,600–2,400 with ×1.42 growth per level.
+   A normal 60s run earns roughly 700–1,000 coins, so one
+   upgrade takes about 2–3 runs; income upgrades keep pace. */
+const UPGRADES = [
+  {id:"blade", icon:"🔪", base:1800, growth:1.42,
+   name:{ja:"名刀・斬撃強化", en:"Master Blade"},
+   desc:{ja:lv=>"スコア倍率 ×"+(1+0.35*lv).toFixed(2)+" → ×"+(1+0.35*(lv+1)).toFixed(2),
+         en:lv=>"Score multiplier ×"+(1+0.35*lv).toFixed(2)+" → ×"+(1+0.35*(lv+1)).toFixed(2)}},
+  {id:"coin", icon:"🪙", base:2000, growth:1.42,
+   name:{ja:"コイン袋", en:"Coin Pouch"},
+   desc:{ja:lv=>"獲得コイン ×"+(1+0.40*lv).toFixed(2)+" → ×"+(1+0.40*(lv+1)).toFixed(2),
+         en:lv=>"Coins earned ×"+(1+0.40*lv).toFixed(2)+" → ×"+(1+0.40*(lv+1)).toFixed(2)}},
+  {id:"time", icon:"⏰", base:2400, growth:1.42,
+   name:{ja:"時間延長", en:"Extra Time"},
+   desc:{ja:lv=>"制限時間 "+(60+3*lv)+"秒 → "+(60+3*(lv+1))+"秒",
+         en:lv=>"Time limit "+(60+3*lv)+"s → "+(60+3*(lv+1))+"s"}},
+  {id:"rush", icon:"🌊", base:1600, growth:1.42,
+   name:{ja:"フルーツラッシュ", en:"Fruit Rush"},
+   desc:{ja:lv=>"果物の出現率 +"+(12*lv)+"% → +"+(12*(lv+1))+"%",
+         en:lv=>"Fruit spawn rate +"+(12*lv)+"% → +"+(12*(lv+1))+"%"}},
+  {id:"combo", icon:"🔥", base:1700, growth:1.42,
+   name:{ja:"コンボ維持", en:"Combo Keeper"},
+   desc:{ja:lv=>"コンボ受付 "+(1.4+0.35*lv).toFixed(2)+"秒／倍率の伸びUP",
+         en:lv=>"Combo window "+(1.4+0.35*lv).toFixed(2)+"s, faster multiplier growth"}},
+];
+
+/* ---------------- save / load ---------------- */
+const SAVE_KEY = "game14_fruit_slice_v1";
+let save = {coins:0, best:0, plays:0, totalSliced:0, lang:"ja", muted:false, buffUntil:0,
+            levels:{blade:0, coin:0, time:0, rush:0, combo:0}};
+try {
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (raw) {
+    const p = JSON.parse(raw);
+    save = Object.assign(save, p);
+    save.levels = Object.assign({blade:0,coin:0,time:0,rush:0,combo:0}, p.levels || {});
+  }
+} catch (e) { /* storage unavailable: play without saving */ }
+lang = (save.lang === "en") ? "en" : "ja";
+function persist() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
+}
+
+/* ---------------- helpers ---------------- */
+const $ = id => document.getElementById(id);
+function fmt(n) {
+  n = Math.floor(n);
+  if (n < 1000) return String(n);
+  const units = ["K","M","B","T","Qa","Qi","Sx"];
+  let v = n, u = -1;
+  while (v >= 1000 && u < units.length - 1) { v /= 1000; u++; }
+  return (v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2)).replace(/\.0+$/,"") + units[u];
+}
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lv = id => save.levels[id] || 0;
+const upgCost = u => Math.ceil(u.base * Math.pow(u.growth, lv(u.id)) / 10) * 10;
+const buffActive = () => Date.now() < (save.buffUntil || 0);
+
+/* derived stats */
+const scoreMultUpg = () => 1 + 0.35 * lv("blade");
+const coinMultUpg  = () => 1 + 0.40 * lv("coin");
+const timeLimit    = () => 60 + 3 * lv("time");
+const comboWindow  = () => 1.4 + 0.35 * lv("combo");
+const comboStep    = () => 0.08 + 0.012 * lv("combo");
+
+/* ---------------- audio (Web Audio, synthesized) ---------------- */
+let AC = null;
+function audio() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+  if (AC && AC.state === "suspended") AC.resume();
+  return AC;
+}
+function tone(freq, dur, type, vol, slideTo, delay) {
+  if (save.muted) return;
+  const ac = audio(); if (!ac) return;
+  const t0 = ac.currentTime + (delay || 0);
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type || "sine";
+  o.frequency.setValueAtTime(freq, t0);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), t0 + dur);
+  g.gain.setValueAtTime(vol || 0.15, t0);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(ac.destination);
+  o.start(t0); o.stop(t0 + dur + 0.02);
+}
+function noiseBurst(dur, freq, vol, type, slideTo) {
+  if (save.muted) return;
+  const ac = audio(); if (!ac) return;
+  const len = Math.max(1, Math.floor(ac.sampleRate * dur));
+  const buf = ac.createBuffer(1, len, ac.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const src = ac.createBufferSource(); src.buffer = buf;
+  const f = ac.createBiquadFilter(); f.type = type || "bandpass"; f.Q.value = 1.1;
+  f.frequency.setValueAtTime(freq, ac.currentTime);
+  if (slideTo) f.frequency.exponentialRampToValueAtTime(slideTo, ac.currentTime + dur);
+  const g = ac.createGain();
+  g.gain.setValueAtTime(vol || 0.2, ac.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur);
+  src.connect(f).connect(g).connect(ac.destination);
+  src.start();
+}
+const sfx = {
+  click: () => tone(660, 0.07, "triangle", 0.12, 880),
+  swoosh: () => noiseBurst(0.13, 2600, 0.10, "bandpass", 700),
+  slice: star => { noiseBurst(0.10, 3400, 0.16, "highpass"); tone(520 + star * 130 + Math.min(combo, 40) * 9, 0.14, "sine", 0.16, 900 + star * 160); },
+  rare: () => { [880, 1174, 1568].forEach((f, i) => tone(f, 0.16, "triangle", 0.14, null, i * 0.07)); },
+  comboUp: () => { [784, 1046].forEach((f, i) => tone(f, 0.13, "square", 0.07, null, i * 0.06)); },
+  miss: () => tone(190, 0.16, "sine", 0.08, 120),
+  bomb: () => { noiseBurst(0.7, 900, 0.5, "lowpass", 60); tone(160, 0.7, "sine", 0.4, 38); },
+  coin: () => { tone(1318, 0.1, "square", 0.08); tone(1760, 0.18, "square", 0.08, null, 0.08); },
+  buy: () => { [659, 880, 1318].forEach((f, i) => tone(f, 0.15, "triangle", 0.15, null, i * 0.08)); },
+  tick: () => tone(1046, 0.06, "square", 0.07),
+  fanfare: () => { [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.24, "triangle", 0.16, null, i * 0.11)); },
+  buff: () => { [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.2, "triangle", 0.15, null, i * 0.09)); },
+};
+
+/* ---------------- canvas setup ---------------- */
+const stage = $("stage"), canvas = $("game"), ctx = canvas.getContext("2d");
+let W = 360, H = 480, DPR = 1;
+function resize() {
+  const r = stage.getBoundingClientRect();
+  const oldW = W, oldH = H;
+  W = Math.max(260, r.width); H = Math.max(300, r.height);
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+  if (oldW && (oldW !== W || oldH !== H)) {
+    const sx = W / oldW, sy = H / oldH;
+    for (const f of fruits) { f.x *= sx; f.y *= sy; }
+  }
+}
+window.addEventListener("resize", resize);
+
+/* ---------------- game state ---------------- */
+let state = "menu";           // menu | playing | paused | dying | result
+let fruits = [], halves = [], particles = [], floaters = [], trail = [];
+let score = 0, runCoins = 0, combo = 0, maxCombo = 0, comboTimer = 0;
+let slicedCount = 0, timeLeft = 60, elapsed = 0, spawnTimer = 0, waveTimer = 0;
+let shake = 0, lastTickSec = -1, lastBombAt = -99, endReason = "time", lastResult = null;
+let decor = [];
+for (let i = 0; i < 9; i++) decor.push({e:["🍎","🍊","🍋","🍇","🍓","🍍","🍑","🥝","🍒"][i],
+  x:Math.random(), y:Math.random(), s:rand(24,44), ph:rand(0,6.28), sp:rand(.4,.9)});
+
+const comboMult = () => 1 + Math.min(combo, 60) * comboStep();
+
+/* ---------------- spawning ---------------- */
+function pickFruitDef(progress) {
+  const w1 = 52 - progress * 10, w2 = 28, w3 = 13 + progress * 5, w4 = 5 + progress * 3, w5 = 2 + progress * 2;
+  let roll = Math.random() * (w1 + w2 + w3 + w4 + w5), star = 1;
+  if ((roll -= w1) < 0) star = 1;
+  else if ((roll -= w2) < 0) star = 2;
+  else if ((roll -= w3) < 0) star = 3;
+  else if ((roll -= w4) < 0) star = 4;
+  else star = 5;
+  const pool = FRUITS.filter(f => f.star === star);
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+function launch(obj) {
+  const g = H * 2.2;
+  obj.x = rand(W * 0.14, W * 0.86);
+  obj.y = H + obj.r + 12;
+  obj.vx = (W / 2 - obj.x) * rand(0.25, 0.6) + rand(-W * 0.08, W * 0.08);
+  obj.vy = -Math.sqrt(2 * g * H * rand(0.74, 0.92));
+  obj.rot = rand(-0.4, 0.4); obj.vr = rand(-2.2, 2.2);
+  fruits.push(obj);
+}
+function spawnFruit(progress) {
+  const def = pickFruitDef(progress);
+  const baseR = clamp(W * 0.088, 27, 45);
+  launch({kind:"fruit", def, r: baseR * (def.big || 1) * rand(0.92, 1.08)});
+}
+function spawnBomb() {
+  const baseR = clamp(W * 0.088, 27, 45);
+  launch({kind:"bomb", def:null, r: baseR * 1.02});
+  lastBombAt = elapsed;
+}
+function spawnWave() {
+  const n = 3 + Math.floor(Math.random() * 3) + Math.floor(lv("rush") / 3);
+  for (let i = 0; i < n; i++) setTimeout(() => { if (state === "playing") spawnFruit(elapsed / timeLimit()); }, i * 130);
+  showBanner(t("wave"));
+  sfx.comboUp();
+}
+
+/* ---------------- effects ---------------- */
+function burst(x, y, color, n, speed, size) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, v = rand(speed * 0.3, speed);
+    particles.push({x, y, vx:Math.cos(a) * v, vy:Math.sin(a) * v - 60,
+      life:rand(0.4, 0.85), age:0, color, size:rand(size * 0.5, size)});
+  }
+}
+function floater(x, y, text, color, size) {
+  floaters.push({x, y, text, color, size:size || 20, age:0, life:0.95});
+}
+function showBanner(text) {
+  const b = $("banner");
+  b.textContent = text;
+  b.classList.remove("show"); void b.offsetWidth; b.classList.add("show");
+}
+let toastTimer = null;
+function toast(msg) {
+  const el = $("toast");
+  el.textContent = msg; el.classList.add("on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("on"), 2600);
+}
+
+/* ---------------- slicing ---------------- */
+function sliceFruit(f, dirX, dirY) {
+  const def = f.def;
+  combo++; maxCombo = Math.max(maxCombo, combo);
+  comboTimer = comboWindow();
+  slicedCount++;
+  const buff = buffActive();
+  const sGain = Math.round(STAR_SCORE[def.star] * comboMult() * scoreMultUpg() * (buff ? 1.5 : 1));
+  const cGain = Math.max(1, Math.round(STAR_COIN[def.star] * coinMultUpg() * (buff ? 2 : 1)));
+  score += sGain; runCoins += cGain;
+
+  /* two halves fly apart, perpendicular-ish to the swipe */
+  const ang = Math.atan2(dirY, dirX) + Math.PI / 2;
+  for (const side of [-1, 1]) {
+    halves.push({emoji:def.emoji, crown:def.crown, x:f.x, y:f.y, r:f.r, side,
+      vx:f.vx * 0.5 + Math.cos(ang) * side * rand(90, 170),
+      vy:f.vy * 0.35 + Math.sin(ang) * side * rand(40, 110) - 40,
+      rot:f.rot, vr:side * rand(3, 6), age:0, color:def.color});
+  }
+  burst(f.x, f.y, def.color, 14 + def.star * 5, 260 + def.star * 40, 7);
+  burst(f.x, f.y, "#ffffff", 6, 180, 4);
+  floater(f.x, f.y - f.r - 6, "+" + fmt(sGain), def.star >= 4 ? "#ff9f1c" : "#e63b2e", def.star >= 4 ? 30 : 21);
+  if (def.star >= 4) {
+    floater(f.x, f.y + f.r + 18, "★".repeat(def.star) + " " + def.name[lang] + " 🪙+" + fmt(cGain), "#b77900", 17);
+    shake = Math.max(shake, def.star === 5 ? 7 : 4);
+    sfx.rare();
+  }
+  if (combo > 0 && combo % 10 === 0) {
+    showBanner(t("comboBanner", combo));
+    const bonus = Math.round(combo * 2 * coinMultUpg() * (buff ? 2 : 1));
+    runCoins += bonus;
+    floater(W / 2, H * 0.34, "🪙 +" + fmt(bonus), "#b77900", 24);
+    sfx.comboUp();
+  }
+  sfx.slice(def.star);
+  popEl($("hudCombo")); popEl($("hudScore"));
+  updateHUD();
+}
+function sliceBomb(f) {
+  state = "dying"; endReason = "bomb";
+  shake = 16;
+  burst(f.x, f.y, "#ff8500", 46, 460, 10);
+  burst(f.x, f.y, "#333333", 30, 340, 9);
+  burst(f.x, f.y, "#ffd60a", 26, 520, 7);
+  floater(f.x, f.y - 30, "💥 BOOM!", "#e63946", 40);
+  sfx.bomb();
+  if (navigator.vibrate) { try { navigator.vibrate(180); } catch (e) {} }
+  setTimeout(() => finishGame("bomb"), 950);
+}
+function popEl(el) { el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); }
+
+function segDist(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len2 = dx * dx + dy * dy || 1;
+  let u = ((px - x1) * dx + (py - y1) * dy) / len2;
+  u = clamp(u, 0, 1);
+  const cx = x1 + u * dx, cy = y1 + u * dy;
+  return Math.hypot(px - cx, py - cy);
+}
+function swipeSegment(x1, y1, x2, y2) {
+  if (state !== "playing") return;
+  const dx = x2 - x1, dy = y2 - y1;
+  if (Math.hypot(dx, dy) < 4) return;
+  for (let i = fruits.length - 1; i >= 0; i--) {
+    const f = fruits[i];
+    if (segDist(f.x, f.y, x1, y1, x2, y2) < f.r * 0.98) {
+      fruits.splice(i, 1);
+      if (f.kind === "bomb") { sliceBomb(f); return; }
+      sliceFruit(f, dx, dy);
+    }
+  }
+}
+
+/* pointer input (touch + mouse, multi-touch) */
+const pointers = new Map();
+let lastSwoosh = 0;
+function canvasPos(e) {
+  const r = canvas.getBoundingClientRect();
+  return {x: e.clientX - r.left, y: e.clientY - r.top};
+}
+canvas.addEventListener("pointerdown", e => {
+  audio();
+  const p = canvasPos(e);
+  pointers.set(e.pointerId, p);
+  trail.push({x:p.x, y:p.y, t:performance.now()});
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  e.preventDefault();
+});
+canvas.addEventListener("pointermove", e => {
+  if (!pointers.has(e.pointerId)) return;
+  if (e.pointerType === "mouse" && e.buttons === 0) return;
+  const p = canvasPos(e), prev = pointers.get(e.pointerId);
+  pointers.set(e.pointerId, p);
+  trail.push({x:p.x, y:p.y, t:performance.now()});
+  const speed = Math.hypot(p.x - prev.x, p.y - prev.y);
+  if (state === "playing" && speed > 26 && performance.now() - lastSwoosh > 140) {
+    lastSwoosh = performance.now(); sfx.swoosh();
+  }
+  swipeSegment(prev.x, prev.y, p.x, p.y);
+  e.preventDefault();
+});
+const endPointer = e => pointers.delete(e.pointerId);
+canvas.addEventListener("pointerup", endPointer);
+canvas.addEventListener("pointercancel", endPointer);
+canvas.addEventListener("contextmenu", e => e.preventDefault());
+
+/* ---------------- game flow ---------------- */
+function startGame() {
+  audio(); sfx.click();
+  fruits = []; halves = []; particles = []; floaters = []; trail = [];
+  score = 0; runCoins = 0; combo = 0; maxCombo = 0; comboTimer = 0;
+  slicedCount = 0; elapsed = 0; timeLeft = timeLimit();
+  spawnTimer = 0.25; waveTimer = 11; shake = 0; lastTickSec = -1; lastBombAt = -99;
+  state = "playing";
+  document.body.classList.add("playing");
+  hideAllOverlays();
+  resize();
+  showBanner(t("go"));
+  updateHUD();
+}
+function finishGame(reason) {
+  if (state === "result") return;
+  endReason = reason;
+  state = "result";
+  document.body.classList.remove("playing");
+  const isRecord = score > save.best && score > 0;
+  if (isRecord) save.best = score;
+  save.coins += runCoins;
+  save.plays += 1;
+  save.totalSliced += slicedCount;
+  persist();
+  lastResult = {score, runCoins, slicedCount, maxCombo, reason, isRecord, buff: buffActive()};
+  resize();
+  renderResult(true);
+  $("resultOverlay").classList.add("on");
+  sfx.fanfare(); setTimeout(() => sfx.coin(), 350);
+  renderUpgrades(); updateHUD(); updateBuffUI();
+}
+function toMenu() {
+  state = "menu";
+  document.body.classList.remove("playing");
+  fruits = []; halves = []; floaters = [];
+  hideAllOverlays();
+  $("menuOverlay").classList.add("on");
+  resize(); updateHUD(); renderUpgrades();
+}
+function hideAllOverlays() {
+  document.querySelectorAll(".overlay").forEach(o => o.classList.remove("on"));
+}
+
+/* ---------------- update loop ---------------- */
+let lastTs = performance.now();
+function loop(ts) {
+  requestAnimationFrame(loop);
+  let dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+  const now = ts / 1000;
+
+  if (state === "playing") {
+    elapsed += dt; timeLeft -= dt;
+    const progress = clamp(elapsed / timeLimit(), 0, 1);
+
+    /* spawning: faster over time, boosted by Fruit Rush */
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) {
+      const base = (0.95 - progress * 0.38) / (1 + 0.12 * lv("rush"));
+      spawnTimer = base * rand(0.75, 1.25);
+      const bombChance = elapsed > 3.5 ? 0.085 + progress * 0.07 : 0;
+      if (Math.random() < bombChance && elapsed - lastBombAt > 2.2) spawnBomb();
+      else {
+        spawnFruit(progress);
+        if (Math.random() < 0.16 + progress * 0.18) spawnFruit(progress);
+      }
+    }
+    waveTimer -= dt;
+    if (waveTimer <= 0) { waveTimer = rand(11, 15); spawnWave(); }
+
+    /* combo decay */
+    if (combo > 0) {
+      comboTimer -= dt;
+      if (comboTimer <= 0) { combo = 0; updateHUD(); }
+    }
+    /* countdown ticks */
+    const sec = Math.ceil(timeLeft);
+    if (sec <= 5 && sec > 0 && sec !== lastTickSec) { lastTickSec = sec; sfx.tick(); }
+    if (timeLeft <= 0) {
+      timeLeft = 0;
+      for (const f of fruits) if (f.kind === "fruit") burst(f.x, f.y, f.def.color, 12, 240, 6);
+      fruits = [];
+      finishGame("time");
+    }
+    updateHUD();
+  }
+
+  if (state === "playing" || state === "dying" || state === "result" || state === "menu") {
+    stepPhysics(dt);
+  }
+  draw(now);
+}
+function stepPhysics(dt) {
+  const g = H * 2.2;
+  for (let i = fruits.length - 1; i >= 0; i--) {
+    const f = fruits[i];
+    f.vy += g * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.rot += f.vr * dt;
+    if (f.x < f.r * 0.6) { f.x = f.r * 0.6; f.vx = Math.abs(f.vx) * 0.8; }
+    if (f.x > W - f.r * 0.6) { f.x = W - f.r * 0.6; f.vx = -Math.abs(f.vx) * 0.8; }
+    if (f.y > H + f.r + 30 && f.vy > 0) {
+      fruits.splice(i, 1);
+      if (state === "playing" && f.kind === "fruit") {
+        if (combo >= 3) floater(clamp(f.x, 40, W - 40), H - 26, t("miss"), "#8a6a5a", 17);
+        if (combo > 0) { combo = 0; comboTimer = 0; sfx.miss(); updateHUD(); }
+      }
+    }
+  }
+  for (let i = halves.length - 1; i >= 0; i--) {
+    const h = halves[i];
+    h.age += dt; h.vy += g * 0.85 * dt; h.x += h.vx * dt; h.y += h.vy * dt; h.rot += h.vr * dt;
+    if (h.y > H + 70) halves.splice(i, 1);
+  }
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.age += dt; p.vy += 620 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.age >= p.life) particles.splice(i, 1);
+  }
+  for (let i = floaters.length - 1; i >= 0; i--) {
+    const f = floaters[i];
+    f.age += dt; f.y -= 52 * dt;
+    if (f.age >= f.life) floaters.splice(i, 1);
+  }
+  const cutoff = performance.now() - 130;
+  while (trail.length && trail[0].t < cutoff) trail.shift();
+  shake = Math.max(0, shake - dt * 46);
+}
+
+/* ---------------- drawing ---------------- */
+function draw(now) {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (shake > 0.2) ctx.translate(rand(-shake, shake), rand(-shake, shake));
+  drawBackground(now);
+
+  if (state === "menu") {
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for (const d of decor) {
+      const x = d.x * W + Math.sin(now * d.sp + d.ph) * 14;
+      const y = d.y * H + Math.cos(now * d.sp * 0.8 + d.ph) * 16;
+      ctx.globalAlpha = 0.34;
+      ctx.font = d.s + "px serif";
+      ctx.fillText(d.e, x, y);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  for (const h of halves) drawHalf(h);
+  for (const f of fruits) { if (f.kind === "bomb") drawBomb(f, now); else drawFruit(f, now); }
+
+  /* juice particles */
+  for (const p of particles) {
+    ctx.globalAlpha = clamp(1 - p.age / p.life, 0, 1);
+    ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  drawTrail();
+
+  /* floating score text */
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  for (const f of floaters) {
+    const a = clamp(1 - f.age / f.life, 0, 1);
+    ctx.globalAlpha = a;
+    ctx.font = "900 " + f.size + "px 'Hiragino Maru Gothic ProN',sans-serif";
+    ctx.lineWidth = 4; ctx.strokeStyle = "rgba(255,255,255,.92)";
+    ctx.strokeText(f.text, f.x, f.y);
+    ctx.fillStyle = f.color;
+    ctx.fillText(f.text, f.x, f.y);
+  }
+  ctx.globalAlpha = 1;
+}
+function drawBackground(now) {
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, "#5ec8f8"); sky.addColorStop(0.55, "#aee9ff"); sky.addColorStop(1, "#fff3c4");
+  ctx.fillStyle = sky; ctx.fillRect(-24, -24, W + 48, H + 48);
+
+  /* sun */
+  const sx = W - 56, sy = 58;
+  const sunG = ctx.createRadialGradient(sx, sy, 6, sx, sy, 62);
+  sunG.addColorStop(0, "rgba(255,236,150,.95)"); sunG.addColorStop(0.45, "rgba(255,209,102,.75)"); sunG.addColorStop(1, "rgba(255,209,102,0)");
+  ctx.fillStyle = sunG; ctx.beginPath(); ctx.arc(sx, sy, 62, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#ffd60a"; ctx.beginPath(); ctx.arc(sx, sy, 27, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#ffe873"; ctx.beginPath(); ctx.arc(sx - 6, sy - 6, 19, 0, Math.PI * 2); ctx.fill();
+
+  /* clouds */
+  ctx.fillStyle = "rgba(255,255,255,.92)";
+  const clouds = [[0.16,0.13,1],[0.55,0.07,0.75],[0.82,0.26,0.9],[0.3,0.34,0.6],[0.68,0.44,0.55]];
+  for (let i = 0; i < clouds.length; i++) {
+    const c = clouds[i];
+    const cx = ((c[0] * W + now * (7 + i * 2.4)) % (W + 170)) - 85;
+    const cy = c[1] * H, s = c[2];
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 42 * s, 17 * s, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx - 26 * s, cy + 5 * s, 27 * s, 13 * s, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + 27 * s, cy + 5 * s, 29 * s, 14 * s, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + 2 * s, cy - 11 * s, 27 * s, 15 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  /* hills + ground */
+  ctx.fillStyle = "#a7e8a0";
+  ctx.beginPath(); ctx.ellipse(W * 0.12, H + 26, W * 0.62, H * 0.17, 0, Math.PI, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#7fdc7a";
+  ctx.beginPath(); ctx.ellipse(W * 0.88, H + 34, W * 0.66, H * 0.19, 0, Math.PI, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#5ec95e"; ctx.fillRect(-24, H - 14, W + 48, 38);
+  ctx.fillStyle = "rgba(255,255,255,.5)";
+  for (let i = 0; i < 14; i++) {
+    const gx = ((i * 67) % Math.max(1, Math.floor(W)));
+    ctx.beginPath(); ctx.arc(gx, H - 8 + (i % 3) * 4, 2.4, 0, Math.PI * 2); ctx.fill();
+  }
+}
+function drawFruit(f, now) {
+  const def = f.def;
+  /* rarity glow disc behind the fruit */
+  const pulse = def.star >= 4 ? 1 + Math.sin(now * 7 + f.x) * 0.07 : 1;
+  const gr = f.r * 1.22 * pulse;
+  const g = ctx.createRadialGradient(f.x, f.y, f.r * 0.2, f.x, f.y, gr);
+  g.addColorStop(0, "rgba(255,255,255,.88)");
+  g.addColorStop(0.72, STAR_COLOR[def.star] + "cc");
+  g.addColorStop(1, STAR_COLOR[def.star] + "00");
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(f.x, f.y, gr, 0, Math.PI * 2); ctx.fill();
+  if (def.star === 5) {
+    ctx.strokeStyle = "rgba(255,183,3,.95)"; ctx.lineWidth = 3;
+    ctx.setLineDash([9, 7]); ctx.lineDashOffset = -now * 46;
+    ctx.beginPath(); ctx.arc(f.x, f.y, f.r * 1.12, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.save();
+  ctx.translate(f.x, f.y); ctx.rotate(f.rot);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.font = Math.round(f.r * 1.72) + "px serif";
+  ctx.fillText(def.emoji, 0, f.r * 0.05);
+  if (def.crown) {
+    ctx.font = Math.round(f.r * 0.78) + "px serif";
+    ctx.fillText("👑", f.r * 0.34, -f.r * 0.86);
+  }
+  ctx.restore();
+  if (def.star >= 3) {
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "900 " + Math.max(11, f.r * 0.36) + "px sans-serif";
+    ctx.lineWidth = 3.5; ctx.strokeStyle = "rgba(255,255,255,.95)";
+    const label = "★".repeat(def.star);
+    ctx.strokeText(label, f.x, f.y + f.r * 1.14);
+    ctx.fillStyle = def.star === 5 ? "#ff9f1c" : "#e36414";
+    ctx.fillText(label, f.x, f.y + f.r * 1.14);
+  }
+}
+function drawBomb(f, now) {
+  /* unmistakably a bomb: matte black body, flashing red warning ring, label */
+  const flash = (Math.sin(now * 11) + 1) / 2;
+  ctx.save();
+  ctx.translate(f.x, f.y);
+  ctx.strokeStyle = "rgba(230,57,70," + (0.55 + flash * 0.45) + ")";
+  ctx.lineWidth = 4.5;
+  ctx.setLineDash([11, 8]); ctx.lineDashOffset = now * 60;
+  ctx.beginPath(); ctx.arc(0, 0, f.r * 1.18, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([]);
+  const g = ctx.createRadialGradient(-f.r * 0.35, -f.r * 0.4, f.r * 0.15, 0, 0, f.r * 1.05);
+  g.addColorStop(0, "#5a5a6e"); g.addColorStop(0.55, "#23232e"); g.addColorStop(1, "#0c0c12");
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(0, 0, f.r, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#e63946"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(0, 0, f.r - 1.5, 0, Math.PI * 2); ctx.stroke();
+  ctx.rotate(f.rot * 0.35);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.font = Math.round(f.r * 1.3) + "px serif";
+  ctx.fillText("💣", 0, f.r * 0.04);
+  ctx.restore();
+  /* warning badge */
+  const bx = f.x + f.r * 0.92, by = f.y - f.r * 0.92;
+  ctx.fillStyle = flash > 0.5 ? "#e63946" : "#ffb703";
+  ctx.beginPath(); ctx.arc(bx, by, 13, 0, Math.PI * 2); ctx.fill();
+  ctx.lineWidth = 2.5; ctx.strokeStyle = "#fff"; ctx.stroke();
+  ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.font = "900 17px sans-serif";
+  ctx.fillText("!", bx, by + 1);
+}
+function drawHalf(h) {
+  ctx.save();
+  ctx.translate(h.x, h.y); ctx.rotate(h.rot);
+  ctx.globalAlpha = clamp(1 - Math.max(0, h.age - 0.55) / 0.5, 0, 1);
+  ctx.beginPath();
+  if (h.side < 0) ctx.rect(-h.r * 1.15, -h.r * 1.15, h.r * 1.15, h.r * 2.3);
+  else ctx.rect(0, -h.r * 1.15, h.r * 1.15, h.r * 2.3);
+  ctx.clip();
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.font = Math.round(h.r * 1.72) + "px serif";
+  ctx.fillText(h.emoji, 0, h.r * 0.05);
+  if (h.crown) { ctx.font = Math.round(h.r * 0.78) + "px serif"; ctx.fillText("👑", h.r * 0.34, -h.r * 0.86); }
+  ctx.restore();
+  /* juicy cut face */
+  ctx.save();
+  ctx.translate(h.x, h.y); ctx.rotate(h.rot);
+  ctx.globalAlpha = 0.85 * clamp(1 - Math.max(0, h.age - 0.55) / 0.5, 0, 1);
+  ctx.fillStyle = "#fff6e5";
+  ctx.beginPath(); ctx.ellipse(0, 0, h.r * 0.16, h.r * 0.78, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = h.color; ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+function drawTrail() {
+  if (trail.length < 2) return;
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 1; i < trail.length; i++) {
+      const a = trail[i - 1], b = trail[i];
+      const ageK = clamp(1 - (performance.now() - b.t) / 130, 0, 1);
+      const wdt = (pass === 0 ? 13 : 5.5) * ageK * (i / trail.length);
+      if (wdt < 0.4) continue;
+      ctx.strokeStyle = pass === 0 ? "rgba(72,202,228," + (0.35 * ageK) + ")" : "rgba(255,255,255," + (0.95 * ageK) + ")";
+      ctx.lineWidth = wdt;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+  }
+}
+
+/* ---------------- HUD / UI rendering ---------------- */
+function updateHUD() {
+  $("coinChip").textContent = "🪙 " + fmt(save.coins + (state === "playing" || state === "paused" || state === "dying" ? runCoins : 0));
+  $("bestChip").textContent = "🏆 " + fmt(Math.max(save.best, score));
+  $("timeVal").textContent = Math.max(0, Math.ceil(timeLeft));
+  $("hudTime").classList.toggle("danger", state === "playing" && timeLeft <= 10);
+  $("scoreVal").textContent = fmt(score);
+  $("comboVal").textContent = combo > 0 ? combo + " 🔥×" + comboMult().toFixed(1) : "×1.0";
+  $("comboBar").style.width = (combo > 0 ? clamp(comboTimer / comboWindow(), 0, 1) * 100 : 0) + "%";
+  $("slicedVal").textContent = fmt(slicedCount);
+  const pct = clamp(timeLeft / timeLimit(), 0, 1) * 100;
+  $("timeBar").style.width = pct + "%";
+  $("timeBar").classList.toggle("low", timeLeft <= 10);
+  $("menuBest").textContent = t("menuBest", fmt(save.best), fmt(save.coins));
+}
+function renderUpgrades() {
+  const grid = $("upgradeGrid");
+  grid.innerHTML = "";
+  for (const u of UPGRADES) {
+    const cost = upgCost(u);
+    const card = document.createElement("div");
+    card.className = "upg";
+    card.innerHTML =
+      '<div class="top"><span class="ic">' + u.icon + '</span>' +
+      '<span class="nm">' + u.name[lang] + '</span>' +
+      '<span class="lv">Lv ' + lv(u.id) + '</span></div>' +
+      '<div class="ds">' + u.desc[lang](lv(u.id)) + '</div>';
+    const btn = document.createElement("button");
+    btn.className = "buy";
+    btn.textContent = "🪙 " + fmt(cost) + (lang === "ja" ? " で強化" : " Upgrade");
+    btn.disabled = save.coins < cost;
+    btn.addEventListener("click", () => buyUpgrade(u));
+    card.appendChild(btn);
+    grid.appendChild(card);
+  }
+}
+function buyUpgrade(u) {
+  const cost = upgCost(u);
+  if (save.coins < cost) { toast(t("notEnough", fmt(cost - save.coins))); return; }
+  save.coins -= cost;
+  save.levels[u.id] = lv(u.id) + 1;
+  persist();
+  sfx.buy();
+  toast(t("bought", u.name[lang], lv(u.id)));
+  if (state !== "playing") timeLeft = timeLimit();
+  renderUpgrades(); updateHUD();
+}
+function renderCatalog() {
+  const grid = $("catalogGrid");
+  grid.innerHTML = "";
+  const sorted = FRUITS.slice().sort((a, b) => a.star - b.star);
+  for (const f of sorted) {
+    const d = document.createElement("div");
+    d.className = "cat";
+    d.innerHTML = '<div class="em">' + f.emoji + (f.crown ? "👑" : "") + '</div>' +
+      '<div class="nm">' + f.name[lang] + '</div>' +
+      '<div class="st">' + "★".repeat(f.star) + '<span style="color:#e8dcc8">' + "★".repeat(5 - f.star) + '</span></div>' +
+      '<div class="cn">🪙' + STAR_COIN[f.star] + " / " + fmt(STAR_SCORE[f.star]) + "pt</div>";
+    grid.appendChild(d);
+  }
+}
+function renderResult(animate) {
+  if (!lastResult) return;
+  const r = lastResult;
+  const rating = r.score >= 40000 ? 5 : r.score >= 26000 ? 4 : r.score >= 16000 ? 3 : r.score >= 8000 ? 2 : 1;
+  $("resultCrown").textContent = r.reason === "bomb" ? "💥" : rating >= 4 ? "👑" : rating >= 3 ? "🏆" : "🍓";
+  $("resultTitle").textContent =
+    r.reason === "bomb" ? t("resultBomb") :
+    r.reason === "quit" ? t("resultQuit") :
+    rating >= 5 ? t("resultGreat") : rating >= 3 ? t("resultGood") : rating >= 2 ? t("resultOk") : t("resultLow");
+  $("resultReason").textContent =
+    r.reason === "bomb" ? t("reasonBomb") : r.reason === "quit" ? t("reasonQuit") : t("reasonTime");
+  $("resultStars").innerHTML = "★".repeat(rating) + '<span class="off">' + "★".repeat(5 - rating) + "</span>";
+  $("newRecord").classList.toggle("on", r.isRecord);
+  $("rSliced").textContent = fmt(r.slicedCount) + " 🍎";
+  $("rCombo").textContent = fmt(r.maxCombo) + " 🔥";
+  $("rBest").textContent = fmt(save.best);
+  $("rPlays").textContent = fmt(save.plays);
+  $("rCoins").textContent = "🪙 +" + fmt(r.runCoins);
+  $("rCoinSub").textContent = (r.buff ? t("coinSubBuff") + " " : "") + t("coinSubPlain");
+
+  const scoreEl = $("resultScore");
+  if (animate && r.score > 0) {
+    const t0 = performance.now(), dur = 850;
+    const step = ts => {
+      const k = clamp((ts - t0) / dur, 0, 1);
+      scoreEl.textContent = fmt(r.score * (1 - Math.pow(1 - k, 3)));
+      if (k < 1 && state === "result") requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+    spawnConfetti(rating);
+  } else {
+    scoreEl.textContent = fmt(r.score);
+  }
+}
+function spawnConfetti(rating) {
+  const card = $("resultCard");
+  card.querySelectorAll(".confetti").forEach(c => c.remove());
+  const colors = ["#ff6b6b","#ffd166","#06d6a0","#4cc9f0","#f72585","#ff9f1c"];
+  const n = 26 + rating * 10;
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement("div");
+    c.className = "confetti";
+    c.style.left = Math.random() * 96 + "%";
+    c.style.background = colors[i % colors.length];
+    c.style.animationDuration = rand(1.4, 2.6) + "s";
+    c.style.animationDelay = rand(0, 0.7) + "s";
+    if (Math.random() < 0.4) c.style.borderRadius = "50%";
+    card.appendChild(c);
+    setTimeout(() => c.remove(), 3600);
+  }
+}
+
+/* ---------------- rewarded ad buff (simulated) ---------------- */
+let adTimer = null, wasBuff = buffActive();
+let modalReturn = null;
+function beginModal() {
+  modalReturn = state;
+  if (state === "playing") state = "paused";   // freeze gameplay behind modal
+  hideAllOverlays();
+}
+function endModal() {
+  const r = modalReturn; modalReturn = null;
+  if (r === "playing") state = "playing";
+  else if (r === "paused") { state = "paused"; $("pauseOverlay").classList.add("on"); }
+  else if (r === "menu") $("menuOverlay").classList.add("on");
+  else if (r === "result") $("resultOverlay").classList.add("on");
+}
+function updateBuffUI() {
+  const on = buffActive();
+  $("buffChip").classList.toggle("on", on);
+  $("rewardBtn").style.display = on ? "none" : "";   // hidden while buff is active
+  if (on) {
+    const ms = save.buffUntil - Date.now();
+    const s = Math.max(0, Math.ceil(ms / 1000));
+    $("buffTime").textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  }
+  if (wasBuff && !on) toast(t("buffEnd"));
+  wasBuff = on;
+}
+setInterval(updateBuffUI, 250);
+
+function openAd() {
+  if (buffActive()) return;
+  audio(); sfx.click();
+  beginModal();
+  $("adOverlay").classList.add("on");
+  const claim = $("adClaimBtn"), bar = $("adBar");
+  const total = 3000, t0 = Date.now();
+  claim.disabled = true;
+  clearInterval(adTimer);
+  const tickAd = () => {
+    const k = clamp((Date.now() - t0) / total, 0, 1);
+    bar.style.width = k * 100 + "%";
+    if (k >= 1) {
+      clearInterval(adTimer);
+      claim.disabled = false;
+      claim.textContent = t("adClaim");
+      sfx.coin();
+    } else {
+      claim.textContent = "⏳ " + t("adWait", Math.ceil((total - (Date.now() - t0)) / 1000));
+    }
+  };
+  tickAd();
+  adTimer = setInterval(tickAd, 100);
+}
+function closeAd(claimBuff) {
+  clearInterval(adTimer);
+  $("adOverlay").classList.remove("on");
+  if (claimBuff) {
+    save.buffUntil = Date.now() + 5 * 60 * 1000;   // 5-minute buff
+    persist();
+    wasBuff = true;
+    sfx.buff();
+    toast(t("buffGot"));
+    burst(W / 2, H * 0.4, "#ffd60a", 40, 380, 7);
+  }
+  endModal();
+  updateBuffUI();
+}
+
+/* ---------------- language ---------------- */
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.title = lang === "ja" ? "フルーツ斬り | Fruit Slice" : "Fruit Slice | フルーツ斬り";
+  document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+  $("langBtn").textContent = lang === "ja" ? "EN" : "日本語";
+  $("muteBtn").textContent = save.muted ? "🔇" : "🔊";
+  renderUpgrades(); renderCatalog(); updateHUD(); updateBuffUI();
+  if (lastResult && state === "result") renderResult(false);
+}
+
+/* ---------------- wiring ---------------- */
+$("menuStartBtn").addEventListener("click", startGame);
+$("startBtn").addEventListener("click", startGame);
+$("againBtn").addEventListener("click", startGame);
+$("pauseBtn").addEventListener("click", () => {
+  if (state !== "playing") return;
+  state = "paused"; sfx.click();
+  $("pauseOverlay").classList.add("on");
+});
+$("resumeBtn").addEventListener("click", () => {
+  if (state !== "paused") return;
+  state = "playing"; sfx.click();
+  $("pauseOverlay").classList.remove("on");
+});
+$("quitBtn").addEventListener("click", () => {
+  $("pauseOverlay").classList.remove("on");
+  state = "playing";            // finishGame guards on "result" only
+  finishGame("quit");
+});
+$("resultMenuBtn").addEventListener("click", () => { sfx.click(); toMenu(); });
+$("resultUpgradeBtn").addEventListener("click", () => {
+  sfx.click(); toMenu();
+  $("upgradePanel").classList.remove("hidden");
+  $("upgradePanel").scrollIntoView({behavior:"smooth", block:"nearest"});
+});
+$("upgradeToggleBtn").addEventListener("click", () => {
+  sfx.click();
+  $("upgradePanel").classList.toggle("hidden");
+  setTimeout(resize, 30);
+});
+$("catalogBtn").addEventListener("click", () => {
+  sfx.click(); renderCatalog();
+  beginModal(); $("catalogOverlay").classList.add("on");
+});
+$("catalogCloseBtn").addEventListener("click", () => {
+  sfx.click(); $("catalogOverlay").classList.remove("on");
+  endModal();
+});
+$("rewardBtn").addEventListener("click", openAd);
+$("adClaimBtn").addEventListener("click", () => { if (!$("adClaimBtn").disabled) closeAd(true); });
+$("adCloseBtn").addEventListener("click", () => { sfx.click(); closeAd(false); });
+$("langBtn").addEventListener("click", () => {
+  lang = lang === "ja" ? "en" : "ja";
+  save.lang = lang; persist(); sfx.click(); applyLang();
+});
+$("muteBtn").addEventListener("click", () => {
+  save.muted = !save.muted; persist();
+  $("muteBtn").textContent = save.muted ? "🔇" : "🔊";
+  if (!save.muted) sfx.click();
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && state === "playing") {
+    state = "paused";
+    $("pauseOverlay").classList.add("on");
+  }
+});
+
+/* ---------------- init ---------------- */
+timeLeft = timeLimit();
+resize();
+applyLang();
+updateBuffUI();
+requestAnimationFrame(loop);
+setTimeout(resize, 60);
+</script>
+</body>
+</html>

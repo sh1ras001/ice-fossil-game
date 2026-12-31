@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>寿司職人タップ | Sushi Chef Tap</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:linear-gradient(180deg,#fff3d6 0%,#ffe3ec 55%,#d9f2ff 100%);
+    color:#33302a;min-height:100dvh;
+    display:flex;justify-content:center;
+  }
+  #app{width:100%;max-width:480px;padding:10px 12px 28px}
+  header{display:flex;align-items:center;gap:8px;margin:2px 0 8px}
+  h1{font-size:24px;margin:0;letter-spacing:.02em;color:#8a3324;flex:1;line-height:1.15}
+  h1 small{display:block;font-size:11px;color:#8a7a5f;font-weight:600;letter-spacing:.08em}
+  .pill{background:#fff;border:2px solid #f2c94c;border-radius:999px;padding:6px 12px;font-weight:800;font-size:16px;color:#9a6b00;white-space:nowrap;box-shadow:0 2px 0 #e8d9ae}
+  .iconbtn{background:#fff;border:2px solid #e5d9c3;border-radius:999px;padding:7px 12px;font-weight:800;font-size:13px;cursor:pointer;color:#6b5b3e}
+  .iconbtn:active{transform:translateY(1px)}
+  #buffRow{display:flex;align-items:center;gap:8px;margin-bottom:8px;min-height:38px}
+  #adBtn{
+    flex:1;border:none;border-radius:14px;padding:11px 10px;cursor:pointer;
+    background:linear-gradient(90deg,#ff8a5c,#ff5c8a);color:#fff;font-weight:800;font-size:15px;
+    box-shadow:0 3px 0 #d94f70;font-family:inherit;
+  }
+  #adBtn:active{transform:translateY(2px);box-shadow:0 1px 0 #d94f70}
+  #buffChip{
+    display:none;flex:1;align-items:center;justify-content:center;gap:6px;
+    background:#fff7d6;border:2px dashed #f2c94c;color:#9a6b00;border-radius:14px;
+    padding:9px 10px;font-weight:800;font-size:15px;
+  }
+  .card{background:rgba(255,255,255,.92);border:2px solid #f0e2c8;border-radius:18px;padding:10px 12px;box-shadow:0 3px 10px rgba(138,90,40,.10)}
+  #orderCard{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  #orderLabel{font-size:11px;font-weight:800;color:#c05a3a;letter-spacing:.12em}
+  #orderName{font-size:23px;font-weight:900;line-height:1.15}
+  #orderStars{color:#f5a301;font-size:15px;letter-spacing:2px}
+  #orderPrice{margin-left:auto;text-align:right}
+  #orderPrice .lbl{font-size:11px;color:#8a7a5f;font-weight:700}
+  #orderPrice .val{font-size:20px;font-weight:900;color:#9a6b00}
+  #progressRow{display:flex;align-items:center;gap:8px;margin-bottom:8px;padding:8px 12px}
+  #slots{display:flex;gap:6px;flex:1}
+  .slot{width:34px;height:34px;border-radius:50%;background:#f3ead8;border:2px dashed #d9c9a8;display:flex;align-items:center;justify-content:center;font-size:16px;color:#b7a37c}
+  .slot.done{border-style:solid;border-color:#fff;color:#fff;font-weight:900;box-shadow:0 2px 5px rgba(0,0,0,.18)}
+  #fails{font-size:17px;letter-spacing:2px;white-space:nowrap}
+  #combo{font-weight:900;color:#e05a7a;font-size:15px;min-width:64px;text-align:right}
+  #canvasWrap{position:relative;border-radius:20px;overflow:hidden;border:3px solid #e8d3ac;box-shadow:0 6px 18px rgba(138,90,40,.16);background:#fff8ea;touch-action:manipulation;cursor:pointer}
+  canvas{display:block;width:100%;height:auto;aspect-ratio:360/330}
+  #hint{text-align:center;font-size:13px;color:#7a6a4f;font-weight:700;margin:8px 0}
+  #tapBtn{
+    width:100%;border:none;border-radius:18px;padding:17px;cursor:pointer;font-family:inherit;
+    background:linear-gradient(180deg,#ff7a59,#e64f35);color:#fff;font-size:23px;font-weight:900;letter-spacing:.06em;
+    box-shadow:0 5px 0 #b83a26;touch-action:manipulation;user-select:none;
+  }
+  #tapBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #b83a26}
+  #tapBtn:disabled{opacity:.55}
+  section h2{font-size:17px;margin:18px 2px 8px;color:#8a3324}
+  .upg{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.94);border:2px solid #f0e2c8;border-radius:16px;padding:10px 12px;margin-bottom:8px}
+  .upg .emo{font-size:30px;width:44px;height:44px;background:#fff3d6;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+  .upg .info{flex:1;min-width:0}
+  .upg .name{font-weight:900;font-size:15px}
+  .upg .name .lv{background:#ffe3ec;color:#c23a5e;border-radius:999px;padding:1px 8px;font-size:12px;margin-left:6px}
+  .upg .desc{font-size:12px;color:#8a7a5f;margin-top:2px;line-height:1.45}
+  .buy{border:none;border-radius:12px;padding:10px 12px;background:#3cb371;color:#fff;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 3px 0 #2a8a55;font-family:inherit;white-space:nowrap}
+  .buy:active{transform:translateY(2px);box-shadow:0 1px 0 #2a8a55}
+  .buy:disabled{background:#cfc7b4;box-shadow:0 3px 0 #b3a98f;cursor:default}
+  #stats{display:flex;gap:8px;margin-top:14px}
+  .stat{flex:1;text-align:center;padding:9px 4px}
+  .stat .v{font-size:17px;font-weight:900}
+  .stat .k{font-size:11px;color:#8a7a5f;font-weight:700;margin-top:2px}
+  footer{text-align:center;font-size:11px;color:#a08b66;margin-top:14px;line-height:1.6}
+  .overlay{position:fixed;inset:0;background:rgba(60,35,20,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+  .overlay.show{display:flex}
+  .modal{background:linear-gradient(180deg,#fffdf5,#fff3d6);border:3px solid #f2c94c;border-radius:24px;max-width:430px;width:100%;padding:22px 18px;text-align:center;max-height:92dvh;overflow:auto;box-shadow:0 14px 40px rgba(0,0,0,.3);animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes pop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
+  #resultTitle{font-size:27px;font-weight:900;color:#8a3324;margin:0}
+  #rankBadge{font-size:64px;font-weight:900;line-height:1.1;color:#f5a301;text-shadow:0 3px 0 #ffe1a0}
+  #resultLineup{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:12px 0}
+  .chip{border-radius:14px;padding:8px 10px;color:#fff;font-weight:800;font-size:13px;min-width:70px;box-shadow:0 2px 5px rgba(0,0,0,.18)}
+  .chip small{display:block;font-weight:700;opacity:.92;font-size:11px;margin-top:2px}
+  .chip .tokujo{background:#fff;color:#c98600;border-radius:999px;padding:0 7px;font-size:11px;margin-left:4px}
+  #resultCoins{font-size:36px;font-weight:900;color:#9a6b00;margin:6px 0 2px}
+  #resultSub{font-size:14px;color:#7a6a4f;font-weight:700;line-height:1.7;white-space:pre-line}
+  #newRecord{display:none;background:#ff5c8a;color:#fff;font-weight:900;border-radius:999px;padding:4px 16px;margin:8px auto 0;width:fit-content;animation:wiggle .5s ease-in-out infinite alternate}
+  @keyframes wiggle{from{transform:rotate(-2deg) scale(1)}to{transform:rotate(2deg) scale(1.06)}}
+  .bigbtn{width:100%;border:none;border-radius:16px;padding:15px;margin-top:16px;cursor:pointer;font-family:inherit;background:linear-gradient(180deg,#ff7a59,#e64f35);color:#fff;font-size:19px;font-weight:900;box-shadow:0 4px 0 #b83a26}
+  .bigbtn:active{transform:translateY(2px);box-shadow:0 2px 0 #b83a26}
+  #adBox{background:linear-gradient(135deg,#7ec8ff,#b18cff 55%,#ff8ac2);border-radius:18px;color:#fff;padding:30px 14px;margin:14px 0}
+  #adBox .adEmo{font-size:56px}
+  #adBox .adText{font-size:21px;font-weight:900;margin-top:6px}
+  #adBarWrap{background:rgba(255,255,255,.35);border-radius:999px;height:12px;overflow:hidden;margin-top:16px}
+  #adBar{background:#fff;height:100%;width:0%;border-radius:999px;transition:width .1s linear}
+  #adCount{font-weight:800;color:#7a6a4f}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1><span data-i18n="title">寿司職人タップ</span><small data-i18n="subtitle">注文どおりに、タイミングよく握ろう！ 全20種</small></h1>
+    <div class="pill">🪙 <span id="coinVal">0</span></div>
+    <button class="iconbtn" id="langBtn" type="button">EN</button>
+  </header>
+
+  <div id="buffRow">
+    <button id="adBtn" type="button" data-i18n="adBtn">▶ 広告を見て 5分間コイン×2</button>
+    <div id="buffChip">🔥 <span data-i18n="buffOn">コイン×2 バフ中</span> <span id="buffTime">5:00</span></div>
+  </div>
+
+  <div class="card" id="orderCard">
+    <div>
+      <div id="orderLabel" data-i18n="order">ご注文</div>
+      <div id="orderName">まぐろ</div>
+      <div id="orderStars">★★☆☆☆</div>
+    </div>
+    <div id="orderPrice">
+      <div class="lbl" data-i18n="price">お値段</div>
+      <div class="val">🪙 <span id="priceVal">0</span></div>
+    </div>
+  </div>
+
+  <div class="card" id="progressRow">
+    <div id="slots"></div>
+    <div id="fails" title="fails">🍣🍣🍣</div>
+    <div id="combo"></div>
+  </div>
+
+  <div id="canvasWrap"><canvas id="cv" width="720" height="660"></canvas></div>
+  <div id="hint" data-i18n="hint">針が緑ゾーンに入ったらタップ！ 金ゾーンで「特上」✨（スペースキーでもOK）</div>
+  <button id="tapBtn" type="button" data-i18n="tap">🍣 握る！</button>
+
+  <section>
+    <h2 data-i18n="upgrades">🔧 お店の強化（上限なし）</h2>
+    <div id="upgList"></div>
+  </section>
+
+  <div id="stats">
+    <div class="card stat"><div class="v" id="statBest">0</div><div class="k" data-i18n="best">最高売上（1回）</div></div>
+    <div class="card stat"><div class="v" id="statTotal">0</div><div class="k" data-i18n="totalMade">握った寿司</div></div>
+    <div class="card stat"><div class="v" id="statGreat">0</div><div class="k" data-i18n="totalGreat">特上の数</div></div>
+  </div>
+  <footer data-i18n="footer">5貫握ればリザルト／失敗3回で終了。データはこの端末に自動保存されます。</footer>
+</div>
+
+<div class="overlay" id="resultOverlay">
+  <div class="modal">
+    <div style="font-size:40px">🎉🍣🎊</div>
+    <h2 id="resultTitle">お会計！</h2>
+    <div id="rankBadge">S</div>
+    <div id="resultLineup"></div>
+    <div id="resultCoins">🪙 0</div>
+    <div id="newRecord">🏆 NEW RECORD!</div>
+    <div id="resultSub"></div>
+    <button class="bigbtn" id="againBtn" type="button" data-i18n="again">もう一回握る！</button>
+  </div>
+</div>
+
+<div class="overlay" id="adOverlay">
+  <div class="modal">
+    <h2 id="resultTitle2" style="font-size:20px;font-weight:900;color:#8a3324;margin:0" data-i18n="adTitle">リワード広告</h2>
+    <div id="adBox">
+      <div class="adEmo">🍣✨🪙</div>
+      <div class="adText" data-i18n="adText">コイン×2 バフをゲットしよう！</div>
+      <div id="adBarWrap"><div id="adBar"></div></div>
+    </div>
+    <div id="adCount">3</div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============ データ ============ */
+var SUSHI = [
+  {id:"tamago",  jp:"たまご",       en:"Egg",           star:1, price:22,  color:"#f7c948", color2:"#e8a90c", shape:"nigiri"},
+  {id:"kappa",   jp:"かっぱ巻き",   en:"Cucumber Roll", star:1, price:18,  color:"#3f9e4d", color2:"#7ed957", shape:"maki"},
+  {id:"kanpyo",  jp:"かんぴょう巻き",en:"Kanpyo Roll",  star:1, price:20,  color:"#b07a45", color2:"#d9a066", shape:"maki"},
+  {id:"inari",   jp:"いなり寿司",   en:"Inari",         star:1, price:24,  color:"#c97b3d", color2:"#a85f28", shape:"inari"},
+  {id:"maguro",  jp:"まぐろ",       en:"Tuna",          star:2, price:48,  color:"#e5484d", color2:"#c22f38", shape:"nigiri"},
+  {id:"salmon",  jp:"サーモン",     en:"Salmon",        star:2, price:52,  color:"#ff8a5c", color2:"#ffd9c4", shape:"nigiri"},
+  {id:"hamachi", jp:"はまち",       en:"Yellowtail",    star:2, price:55,  color:"#f6c9c0", color2:"#e89a8a", shape:"nigiri"},
+  {id:"ika",     jp:"いか",         en:"Squid",         star:2, price:46,  color:"#fdf6ec", color2:"#e5d5b8", shape:"nigiri"},
+  {id:"ebi",     jp:"えび",         en:"Shrimp",        star:3, price:95,  color:"#ff9e9e", color2:"#fff1f1", shape:"nigiri"},
+  {id:"hotate",  jp:"ほたて",       en:"Scallop",       star:3, price:105, color:"#fff3dd", color2:"#f0d9ae", shape:"nigiri"},
+  {id:"tai",     jp:"たい",         en:"Sea Bream",     star:3, price:98,  color:"#ffb7c5", color2:"#ff8fab", shape:"nigiri"},
+  {id:"aji",     jp:"あじ",         en:"Horse Mackerel",star:3, price:88,  color:"#9db8c9", color2:"#6e8fa3", shape:"nigiri"},
+  {id:"chutoro", jp:"中トロ",       en:"Medium Fatty Tuna",star:4,price:190,color:"#f26d7d", color2:"#ffd6db", shape:"nigiri"},
+  {id:"unagi",   jp:"うなぎ",       en:"Eel",           star:4, price:210, color:"#8a5a33", color2:"#5f3c1e", shape:"nigiri"},
+  {id:"ikura",   jp:"いくら軍艦",   en:"Salmon Roe",    star:4, price:200, color:"#ff7b33", color2:"#ffb37e", shape:"gunkan"},
+  {id:"kani",    jp:"かに",         en:"Crab",          star:4, price:185, color:"#f4f0e6", color2:"#e5484d", shape:"nigiri"},
+  {id:"otoro",   jp:"大トロ",       en:"Fatty Tuna",    star:5, price:380, color:"#f7a8b8", color2:"#fff0f3", shape:"nigiri"},
+  {id:"uni",     jp:"うに軍艦",     en:"Sea Urchin",    star:5, price:420, color:"#f59e0b", color2:"#fbbf24", shape:"gunkan"},
+  {id:"awabi",   jp:"あわび",       en:"Abalone",       star:5, price:400, color:"#e8dcc3", color2:"#b8a67e", shape:"nigiri"},
+  {id:"caviar",  jp:"キャビア軍艦", en:"Caviar",        star:5, price:460, color:"#2f3542", color2:"#57606f", shape:"gunkan"}
+];
+
+var UPGRADES = [
+  {id:"knife",   emo:"🔪", base:850,  growth:1.48,
+   jp:"名刀・柳刃", en:"Master Knife",
+   descJp:function(lv){return "コイン ×"+Math.pow(1.30,lv).toFixed(2)+"（1段ごとに×1.30）";},
+   descEn:function(lv){return "Coins x"+Math.pow(1.30,lv).toFixed(2)+" (+x1.30 per level)";}},
+  {id:"fresh",   emo:"🐟", base:1100, growth:1.48,
+   jp:"ネタの鮮度", en:"Freshness",
+   descJp:function(lv){return "成功ゾーンが広がる（現在 +"+freshBonus(lv).toFixed(1)+"°）";},
+   descEn:function(lv){return "Wider success zone (now +"+freshBonus(lv).toFixed(1)+"°)";}},
+  {id:"hands",   emo:"👐", base:1100, growth:1.48,
+   jp:"職人の手さばき", en:"Chef's Hands",
+   descJp:function(lv){return "針がゆっくり回る（現在 -"+Math.round(slowBonus(lv)*100)+"%）";},
+   descEn:function(lv){return "Slower needle (now -"+Math.round(slowBonus(lv)*100)+"%)";}},
+  {id:"shop",    emo:"🏮", base:1400, growth:1.48,
+   jp:"店構え・のれん", en:"Shop Front",
+   descJp:function(lv){return "コイン ×"+Math.pow(1.25,lv).toFixed(2)+"／高級ネタが出やすい";},
+   descEn:function(lv){return "Coins x"+Math.pow(1.25,lv).toFixed(2)+" / rarer sushi appear";}},
+  {id:"regular", emo:"😋", base:1800, growth:1.48,
+   jp:"常連さん", en:"Regulars",
+   descJp:function(lv){return "特上ボーナス ×"+greatMult(lv).toFixed(2)+"（基本×3.00）";},
+   descEn:function(lv){return "Premium bonus x"+greatMult(lv).toFixed(2)+" (base x3.00)";}}
+];
+
+var I18N = {
+  ja:{title:"寿司職人タップ",subtitle:"注文どおりに、タイミングよく握ろう！ 全20種",
+    adBtn:"▶ 広告を見て 5分間コイン×2",buffOn:"コイン×2 バフ中",order:"ご注文",price:"お値段",
+    hint:"針が緑ゾーンに入ったらタップ！ 金ゾーンで「特上」✨（スペースキーでもOK）",
+    tap:"🍣 握る！",upgrades:"🔧 お店の強化（上限なし）",best:"最高売上（1回）",
+    totalMade:"握った寿司",totalGreat:"特上の数",
+    footer:"5貫握ればリザルト／失敗3回で終了。データはこの端末に自動保存されます。",
+    again:"もう一回握る！",adTitle:"リワード広告",adText:"コイン×2 バフをゲットしよう！",
+    great:"特上！",good:"上手い！",miss:"あちゃー…",tokujo:"特上",
+    resultOk:"お会計！",resultOver:"閉店ガラガラ…",
+    rankLine:function(g,m,c){return "特上 "+g+" 貫 ／ 失敗 "+m+" 回 ／ 最大コンボ "+c;},
+    combo:function(c){return c>=2?("🔥"+c+"コンボ"):"";},
+    adWait:function(s){return "あと "+s+" 秒でバフ開始…";},
+    adDone:"バフ開始！ 5分間コイン×2 🎉"},
+  en:{title:"Sushi Chef Tap",subtitle:"Shape each order with perfect timing! 20 kinds",
+    adBtn:"▶ Watch ad: Coins x2 for 5 min",buffOn:"Coins x2 active",order:"ORDER",price:"Price",
+    hint:"Tap when the needle is in the green zone! Gold = Premium ✨ (Space works too)",
+    tap:"🍣 Shape it!",upgrades:"🔧 Shop Upgrades (no cap)",best:"Best run",
+    totalMade:"Sushi made",totalGreat:"Premium made",
+    footer:"Make 5 pieces for results / 3 misses ends the run. Progress auto-saves on this device.",
+    again:"Make more sushi!",adTitle:"Rewarded Ad",adText:"Get the Coins x2 buff!",
+    great:"PREMIUM!",good:"Nice!",miss:"Oops…",tokujo:"Premium",
+    resultOk:"The bill!",resultOver:"Shop closed…",
+    rankLine:function(g,m,c){return "Premium x"+g+" / Misses "+m+" / Max combo "+c;},
+    combo:function(c){return c>=2?("🔥"+c+" combo"):"";},
+    adWait:function(s){return "Buff starts in "+s+"s…";},
+    adDone:"Buff on! Coins x2 for 5 min 🎉"}
+};
+
+/* ============ 状態・保存 ============ */
+var SAVE_KEY = "sushi-chef-tap-v1";
+var state = {
+  coins:0, lang:"ja", buffUntil:0, best:0, totalMade:0, totalGreat:0,
+  upg:{knife:0,fresh:0,hands:0,shop:0,regular:0}
+};
+function save(){
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }catch(e){}
+}
+function load(){
+  try{
+    var raw = localStorage.getItem(SAVE_KEY);
+    if(raw){
+      var d = JSON.parse(raw);
+      if(d && typeof d === "object"){
+        state.coins = +d.coins || 0;
+        state.lang = d.lang === "en" ? "en" : "ja";
+        state.buffUntil = +d.buffUntil || 0;
+        state.best = +d.best || 0;
+        state.totalMade = +d.totalMade || 0;
+        state.totalGreat = +d.totalGreat || 0;
+        if(d.upg) for(var k in state.upg) state.upg[k] = Math.max(0, Math.floor(+d.upg[k] || 0));
+      }
+    }
+  }catch(e){}
+}
+
+/* ============ 計算 ============ */
+function freshBonus(lv){ return 34 * (1 - Math.exp(-lv * 0.09)); }
+function slowBonus(lv){ return 0.38 * (1 - Math.exp(-lv * 0.09)); }
+function greatMult(lv){ return 3 + 0.25 * lv; }
+function coinMult(){
+  return Math.pow(1.30, state.upg.knife) * Math.pow(1.25, state.upg.shop);
+}
+function buffActive(){ return Date.now() < state.buffUntil; }
+function upgCost(u){ return Math.ceil(u.base * Math.pow(u.growth, state.upg[u.id])); }
+function fmt(n){
+  n = Math.floor(n);
+  if(n < 1000) return "" + n;
+  var units = ["K","M","B","T"];
+  var v = n, i = -1;
+  while(v >= 1000 && i < units.length - 1){ v /= 1000; i++; }
+  var s = v >= 100 ? v.toFixed(0) : (v >= 10 ? v.toFixed(1) : v.toFixed(2));
+  if(s.indexOf(".") >= 0) s = s.replace(/0+$/,"").replace(/\.$/,"");
+  return s + units[i];
+}
+function t(){ return I18N[state.lang]; }
+function sushiName(s){ return state.lang === "en" ? s.en : s.jp; }
+
+/* ============ ゲーム進行 ============ */
+var run = null;         // {done:[], fails, combo, maxCombo, total, greats}
+var order = null;       // {sushi, zoneCenter, successW, greatW, speed, dir}
+var needle = -90;       // 度
+var phase = "playing";  // playing | feedback | over
+var feedback = null;    // {kind:'great'|'good'|'miss', text, until}
+var particles = [], floaters = [], shakeUntil = 0;
+
+function pickSushi(){
+  var shop = state.upg.shop;
+  var w = [35, 30, 20, 10, 5];
+  var shift = Math.min(22, shop * 1.2);
+  w[0] = Math.max(8, w[0] - shift);
+  w[2] += shift * 0.35; w[3] += shift * 0.4; w[4] += shift * 0.25;
+  var sum = w.reduce(function(a,b){return a+b;},0);
+  var r = Math.random() * sum, star = 1;
+  for(var i = 0; i < 5; i++){ r -= w[i]; if(r <= 0){ star = i + 1; break; } }
+  var pool = SUSHI.filter(function(s){ return s.star === star; });
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+function newOrder(){
+  var s = pickSushi();
+  var idx = run.done.length;
+  var successW = Math.max(30, 56 - s.star * 4) + freshBonus(state.upg.fresh);
+  var greatW = Math.max(9, 16 - s.star) + freshBonus(state.upg.fresh) / 3;
+  var speed = (135 + idx * 22 + s.star * 9) * (1 - slowBonus(state.upg.hands));
+  order = {
+    sushi:s, successW:successW, greatW:greatW, speed:speed,
+    zoneCenter: Math.random() * 360,
+    dir: Math.random() < 0.5 ? 1 : -1
+  };
+  renderOrder();
+}
+function startRun(){
+  run = {done:[], fails:0, combo:0, maxCombo:0, total:0, greats:0};
+  phase = "playing"; feedback = null; particles = []; floaters = [];
+  needle = Math.random() * 360;
+  newOrder(); renderProgress();
+}
+function angDiff(a, b){
+  var d = Math.abs(((a - b) % 360 + 360) % 360);
+  return d > 180 ? 360 - d : d;
+}
+function doTap(){
+  ensureAudio();
+  if(phase !== "playing" || !order) return;
+  var diff = angDiff(needle, order.zoneCenter);
+  var s = order.sushi;
+  if(diff <= order.successW / 2){
+    var isGreat = diff <= order.greatW / 2;
+    run.combo++; run.maxCombo = Math.max(run.maxCombo, run.combo);
+    var comboMult = 1 + (run.combo - 1) * 0.10;
+    var earned = s.price * comboMult * coinMult() * (buffActive() ? 2 : 1) * (isGreat ? greatMult(state.upg.regular) : 1);
+    earned = Math.round(earned);
+    state.coins += earned; run.total += earned;
+    state.totalMade++; if(isGreat){ run.greats++; state.totalGreat++; }
+    run.done.push({sushi:s, great:isGreat, earned:earned});
+    feedback = {kind:isGreat ? "great" : "good", text:isGreat ? t().great : t().good, sushi:s, great:isGreat};
+    floaters.push({x:180, y:120, vy:-0.55, text:"+" + fmt(earned) + " 🪙", color:isGreat ? "#c98600" : "#2a8a55", size:isGreat ? 27 : 21, until:performance.now() + 1100});
+    burst(180, 155, isGreat ? 70 : 30, isGreat);
+    playSound(isGreat ? "great" : "good");
+    phase = "feedback"; renderAll(); save();
+    setTimeout(function(){
+      feedback = null;
+      if(run.done.length >= 5){ finishRun(true); }
+      else { phase = "playing"; newOrder(); renderProgress(); }
+    }, 820);
+  } else {
+    run.fails++; run.combo = 0;
+    feedback = {kind:"miss", text:t().miss, sushi:s, great:false};
+    shakeUntil = performance.now() + 380;
+    burst(180, 155, 12, false);
+    playSound("miss");
+    phase = "feedback"; renderAll();
+    setTimeout(function(){
+      feedback = null;
+      if(run.fails >= 3){ finishRun(false); }
+      else {
+        phase = "playing";
+        order.zoneCenter = Math.random() * 360;
+        order.dir = Math.random() < 0.5 ? 1 : -1;
+        renderProgress();
+      }
+    }, 820);
+  }
+}
+function finishRun(completed){
+  phase = "over";
+  var isRecord = run.total > state.best;
+  if(isRecord) state.best = run.total;
+  save(); renderAll();
+  var rank;
+  if(completed && run.greats >= 4 && run.fails === 0) rank = "S";
+  else if(completed && run.greats >= 2) rank = "A";
+  else if(completed) rank = "B";
+  else if(run.done.length >= 3) rank = "C";
+  else rank = "D";
+  document.getElementById("resultTitle").textContent = completed ? t().resultOk : t().resultOver;
+  document.getElementById("rankBadge").textContent = rank;
+  document.getElementById("rankBadge").style.color =
+    rank === "S" ? "#f5a301" : rank === "A" ? "#ff5c8a" : rank === "B" ? "#3cb371" : "#9a8a6f";
+  var lu = document.getElementById("resultLineup");
+  lu.innerHTML = "";
+  run.done.forEach(function(d){
+    var chip = document.createElement("div");
+    chip.className = "chip";
+    chip.style.background = d.sushi.color;
+    if(d.sushi.id === "ika" || d.sushi.id === "hotate" || d.sushi.id === "kani") chip.style.color = "#6b5b3e";
+    chip.innerHTML = "";
+    var nameSpan = document.createElement("span");
+    nameSpan.textContent = "🍣 " + sushiName(d.sushi);
+    chip.appendChild(nameSpan);
+    if(d.great){
+      var b = document.createElement("span");
+      b.className = "tokujo"; b.textContent = "👑" + t().tokujo;
+      chip.appendChild(b);
+    }
+    var small = document.createElement("small");
+    small.textContent = "🪙 " + fmt(d.earned);
+    chip.appendChild(small);
+    lu.appendChild(chip);
+  });
+  document.getElementById("resultCoins").textContent = "🪙 " + fmt(run.total);
+  document.getElementById("newRecord").style.display = isRecord && run.total > 0 ? "block" : "none";
+  document.getElementById("resultSub").textContent =
+    t().rankLine(run.greats, run.fails, run.maxCombo) +
+    (buffActive() ? "\n🔥 " + t().buffOn : "");
+  document.getElementById("resultOverlay").classList.add("show");
+  burst(180, 140, 90, true);
+  playSound("fanfare");
+}
+
+/* ============ 描画 ============ */
+var cv = document.getElementById("cv");
+var ctx = cv.getContext("2d");
+var W = 360, H = 330;
+function burst(x, y, n, gold){
+  var colors = gold ? ["#f5b301","#ffd95c","#ff8ac2","#7ed957","#7ec8ff"]
+                    : ["#ff8a5c","#ffd95c","#7ed957","#ff8ac2"];
+  for(var i = 0; i < n; i++){
+    var a = Math.random() * Math.PI * 2, sp = 0.6 + Math.random() * 2.6;
+    particles.push({x:x, y:y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp - 1.6,
+      r:2 + Math.random() * 3.5, color:colors[i % colors.length],
+      life:1, decay:0.012 + Math.random() * 0.014, rect:Math.random() < 0.5, rot:Math.random()*6});
+  }
+}
+function rr(x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function drawSushi(cx, cy, s, scale, great){
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(scale, scale);
+  if(s.shape === "maki"){
+    ctx.fillStyle = "#2e4a34";
+    ctx.beginPath(); ctx.ellipse(0, 4, 52, 44, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fffdf5";
+    ctx.beginPath(); ctx.ellipse(0, 0, 46, 38, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = s.color;
+    ctx.beginPath(); ctx.ellipse(0, 0, 20, 16, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = s.color2;
+    ctx.beginPath(); ctx.ellipse(-5, -4, 8, 6, 0, 0, Math.PI * 2); ctx.fill();
+  } else if(s.shape === "inari"){
+    ctx.fillStyle = s.color2;
+    ctx.beginPath(); ctx.ellipse(0, 8, 54, 40, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = s.color;
+    ctx.beginPath(); ctx.ellipse(0, 0, 54, 42, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.45)"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.ellipse(0, -2, 40, 28, 0, Math.PI * 1.05, Math.PI * 1.75); ctx.stroke();
+    ctx.fillStyle = "#fffdf5";
+    ctx.beginPath(); ctx.ellipse(0, -14, 26, 10, 0, 0, Math.PI * 2); ctx.fill();
+  } else if(s.shape === "gunkan"){
+    ctx.fillStyle = "#2e4a34";
+    ctx.beginPath(); ctx.ellipse(0, 10, 56, 38, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fffdf5";
+    ctx.beginPath(); ctx.ellipse(0, -2, 50, 30, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#2e4a34";
+    ctx.beginPath(); ctx.ellipse(0, 6, 56, 36, 0, 0, Math.PI); ctx.fill();
+    for(var i = 0; i < 26; i++){
+      var a = (i / 26) * Math.PI * 2, rad = 8 + (i % 4) * 9;
+      var px = Math.cos(a) * rad * 1.25, py = -12 + Math.sin(a) * rad * 0.55;
+      ctx.fillStyle = i % 3 === 0 ? s.color2 : s.color;
+      ctx.beginPath(); ctx.arc(px, py, 7.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.55)";
+      ctx.beginPath(); ctx.arc(px - 2, py - 2, 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+  } else { /* nigiri */
+    ctx.fillStyle = "#f3e9d2";
+    ctx.beginPath(); ctx.ellipse(0, 22, 56, 30, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fffdf5";
+    ctx.beginPath(); ctx.ellipse(0, 16, 56, 32, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(220,205,175,.8)";
+    for(var j = 0; j < 7; j++){
+      ctx.beginPath(); ctx.ellipse(-36 + j * 12, 30 + (j % 2) * 6, 6, 4, 0.4, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = s.color;
+    rr(-62, -34, 124, 52, 24); ctx.fill();
+    ctx.strokeStyle = s.color2; ctx.lineWidth = 6; ctx.lineCap = "round";
+    for(var k = -2; k <= 2; k++){
+      ctx.beginPath();
+      ctx.moveTo(k * 24 - 8, -28);
+      ctx.quadraticCurveTo(k * 24, -6, k * 24 + 8, 12);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(255,255,255,.35)";
+    rr(-52, -30, 60, 12, 6); ctx.fill();
+  }
+  if(great){
+    ctx.font = "30px serif"; ctx.textAlign = "center";
+    ctx.fillText("👑", 44, -38);
+  }
+  ctx.restore();
+}
+function draw(now){
+  var dpr = Math.min(2, window.devicePixelRatio || 1);
+  var cw = cv.clientWidth || 360;
+  var targetW = Math.round(cw * dpr), targetH = Math.round(cw * (H / W) * dpr);
+  if(cv.width !== targetW || cv.height !== targetH){ cv.width = targetW; cv.height = targetH; }
+  ctx.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0);
+
+  /* 背景：のれん＋カウンター */
+  var g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#fff6e0"); g.addColorStop(0.62, "#ffe9d2"); g.addColorStop(1, "#f7cf9b");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  var noren = ["#e64f35","#f2a03d","#3cb371","#4a90d9","#ff8ac2"];
+  for(var i = 0; i < 5; i++){
+    ctx.fillStyle = noren[i];
+    rr(6 + i * 71, -8, 64, 46, 8); ctx.fill();
+  }
+  ctx.fillStyle = "rgba(255,255,255,.85)";
+  ctx.font = "bold 17px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("🍣", 180, 27);
+  ctx.fillStyle = "#c98d54"; ctx.fillRect(0, 282, W, 48);
+  ctx.fillStyle = "#b57a42"; ctx.fillRect(0, 282, W, 6);
+  ctx.strokeStyle = "rgba(140,90,40,.35)"; ctx.lineWidth = 2;
+  for(var lx = 30; lx < W; lx += 52){ ctx.beginPath(); ctx.moveTo(lx, 292); ctx.lineTo(lx - 8, 330); ctx.stroke(); }
+
+  var cx = 180, cy = 168;
+  var shakeX = now < shakeUntil ? (Math.random() - 0.5) * 9 : 0;
+  ctx.save(); ctx.translate(shakeX, 0);
+
+  /* ゲージ（静かな単色・発光なし） */
+  var R = 118;
+  ctx.lineWidth = 20; ctx.lineCap = "butt";
+  ctx.strokeStyle = "#e9dfc9";
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+  if(order){
+    var zc = order.zoneCenter * Math.PI / 180;
+    var sw = order.successW * Math.PI / 180, gw = order.greatW * Math.PI / 180;
+    ctx.strokeStyle = "#3cb371";
+    ctx.beginPath(); ctx.arc(cx, cy, R, zc - sw / 2, zc + sw / 2); ctx.stroke();
+    ctx.strokeStyle = "#f5b301";
+    ctx.beginPath(); ctx.arc(cx, cy, R, zc - gw / 2, zc + gw / 2); ctx.stroke();
+  }
+  /* 皿 */
+  ctx.fillStyle = "#d9e6f2";
+  ctx.beginPath(); ctx.ellipse(cx, cy + 8, 96, 88, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath(); ctx.ellipse(cx, cy, 96, 88, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#bcd2e8"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.ellipse(cx, cy, 78, 70, 0, 0, Math.PI * 2); ctx.stroke();
+  /* わさび・がり */
+  ctx.fillStyle = "#7ed957";
+  ctx.beginPath(); ctx.arc(cx - 62, cy + 44, 11, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#ffb7c5";
+  ctx.beginPath(); ctx.ellipse(cx + 62, cy + 46, 15, 9, 0.4, 0, Math.PI * 2); ctx.fill();
+
+  /* 寿司 */
+  var showSushi = feedback ? feedback.sushi : (order ? order.sushi : null);
+  if(showSushi){
+    var pop = feedback && feedback.kind !== "miss" ? 1.14 : 1;
+    if(feedback && feedback.kind === "miss") ctx.globalAlpha = 0.45;
+    drawSushi(cx, cy - 4, showSushi, pop, !!(feedback && feedback.great));
+    ctx.globalAlpha = 1;
+  }
+
+  /* 針（単色マーカー） */
+  var na = needle * Math.PI / 180;
+  var nx = cx + Math.cos(na) * R, ny = cy + Math.sin(na) * R;
+  ctx.fillStyle = "#33302a";
+  ctx.save(); ctx.translate(nx, ny); ctx.rotate(na + Math.PI / 2);
+  ctx.beginPath(); ctx.moveTo(0, -17); ctx.lineTo(11, 13); ctx.lineTo(-11, 13); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath(); ctx.arc(0, 2, 4.5, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+
+  /* フィードバック文字 */
+  if(feedback){
+    ctx.font = "900 40px sans-serif"; ctx.textAlign = "center";
+    ctx.lineWidth = 7; ctx.strokeStyle = "#ffffff";
+    ctx.strokeText(feedback.text, cx, 84);
+    ctx.fillStyle = feedback.kind === "great" ? "#c98600" : feedback.kind === "good" ? "#2a8a55" : "#c0392b";
+    ctx.fillText(feedback.text, cx, 84);
+  }
+  ctx.restore();
+
+  /* パーティクル */
+  particles = particles.filter(function(p){ return p.life > 0; });
+  particles.forEach(function(p){
+    p.x += p.vx; p.y += p.vy; p.vy += 0.07; p.life -= p.decay; p.rot += 0.08;
+    ctx.save(); ctx.globalAlpha = Math.max(0, p.life);
+    ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.color;
+    if(p.rect) ctx.fillRect(-p.r, -p.r * 0.6, p.r * 2, p.r * 1.2);
+    else { ctx.beginPath(); ctx.arc(0, 0, p.r, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+  });
+  /* 浮かぶ文字 */
+  floaters = floaters.filter(function(f){ return now < f.until; });
+  floaters.forEach(function(f){
+    f.y += f.vy;
+    ctx.font = "900 " + f.size + "px sans-serif"; ctx.textAlign = "center";
+    ctx.lineWidth = 5; ctx.strokeStyle = "#ffffff";
+    ctx.strokeText(f.text, f.x, f.y);
+    ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y);
+  });
+}
+var lastTs = 0;
+function loop(ts){
+  var dt = Math.min(0.05, (ts - lastTs) / 1000 || 0);
+  lastTs = ts;
+  if(phase === "playing" && order){
+    needle = (needle + order.dir * order.speed * dt) % 360;
+  }
+  draw(ts);
+  requestAnimationFrame(loop);
+}
+
+/* ============ 音 ============ */
+var audioCtx = null;
+function ensureAudio(){
+  try{
+    if(!audioCtx){
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(AC) audioCtx = new AC();
+    }
+    if(audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  }catch(e){}
+}
+function tone(freq, start, dur, type, vol){
+  if(!audioCtx) return;
+  try{
+    var o = audioCtx.createOscillator(), gn = audioCtx.createGain();
+    var t0 = audioCtx.currentTime + start;
+    o.type = type || "sine"; o.frequency.setValueAtTime(freq, t0);
+    gn.gain.setValueAtTime(vol || 0.16, t0);
+    gn.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    o.connect(gn); gn.connect(audioCtx.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  }catch(e){}
+}
+function playSound(kind){
+  ensureAudio(); if(!audioCtx) return;
+  if(kind === "good"){ tone(660, 0, 0.14, "sine", 0.18); tone(880, 0.09, 0.2, "sine", 0.18); }
+  else if(kind === "great"){ [784, 988, 1175, 1568].forEach(function(f, i){ tone(f, i * 0.09, 0.28, "triangle", 0.2); }); }
+  else if(kind === "miss"){ tone(196, 0, 0.3, "sawtooth", 0.08); tone(147, 0.12, 0.35, "sawtooth", 0.08); }
+  else if(kind === "coin"){ tone(1319, 0, 0.1, "square", 0.07); tone(1760, 0.07, 0.22, "square", 0.07); }
+  else if(kind === "fanfare"){ [523, 659, 784, 1047, 784, 1047].forEach(function(f, i){ tone(f, i * 0.13, 0.32, "triangle", 0.2); }); }
+}
+
+/* ============ UI描画 ============ */
+function renderOrder(){
+  if(!order) return;
+  document.getElementById("orderName").textContent = sushiName(order.sushi);
+  var stars = "";
+  for(var i = 1; i <= 5; i++) stars += i <= order.sushi.star ? "★" : "☆";
+  document.getElementById("orderStars").textContent = stars;
+  var est = Math.round(order.sushi.price * coinMult() * (buffActive() ? 2 : 1));
+  document.getElementById("priceVal").textContent = fmt(est);
+}
+function renderProgress(){
+  var slots = document.getElementById("slots");
+  slots.innerHTML = "";
+  for(var i = 0; i < 5; i++){
+    var d = document.createElement("div");
+    d.className = "slot";
+    if(run && run.done[i]){
+      d.classList.add("done");
+      d.style.background = run.done[i].sushi.color;
+      d.textContent = run.done[i].great ? "👑" : "🍣";
+      d.style.fontSize = "15px";
+    } else {
+      d.textContent = i + 1;
+    }
+    slots.appendChild(d);
+  }
+  var f = "";
+  for(var j = 0; j < 3; j++) f += (run && j < run.fails) ? "💔" : "🍣";
+  document.getElementById("fails").textContent = f;
+  document.getElementById("combo").textContent = run ? t().combo(run.combo) : "";
+}
+function renderUpgrades(){
+  var list = document.getElementById("upgList");
+  list.innerHTML = "";
+  UPGRADES.forEach(function(u){
+    var lv = state.upg[u.id], cost = upgCost(u);
+    var row = document.createElement("div"); row.className = "upg";
+    var emo = document.createElement("div"); emo.className = "emo"; emo.textContent = u.emo;
+    var info = document.createElement("div"); info.className = "info";
+    var name = document.createElement("div"); name.className = "name";
+    name.textContent = state.lang === "en" ? u.en : u.jp;
+    var lvSpan = document.createElement("span"); lvSpan.className = "lv"; lvSpan.textContent = "Lv." + lv;
+    name.appendChild(lvSpan);
+    var desc = document.createElement("div"); desc.className = "desc";
+    desc.textContent = state.lang === "en" ? u.descEn(lv) : u.descJp(lv);
+    info.appendChild(name); info.appendChild(desc);
+    var btn = document.createElement("button"); btn.className = "buy"; btn.type = "button";
+    btn.textContent = "🪙 " + fmt(cost);
+    btn.disabled = state.coins < cost;
+    btn.addEventListener("click", function(){
+      ensureAudio();
+      var c = upgCost(u);
+      if(state.coins < c) return;
+      state.coins -= c; state.upg[u.id]++;
+      playSound("coin"); burst(180, 120, 26, true);
+      save(); renderAll();
+    });
+    row.appendChild(emo); row.appendChild(info); row.appendChild(btn);
+    list.appendChild(row);
+  });
+}
+function renderBuff(){
+  var active = buffActive();
+  document.getElementById("adBtn").style.display = active ? "none" : "";
+  var chip = document.getElementById("buffChip");
+  chip.style.display = active ? "flex" : "none";
+  if(active){
+    var sec = Math.max(0, Math.ceil((state.buffUntil - Date.now()) / 1000));
+    var mm = Math.floor(sec / 60), ss = sec % 60;
+    document.getElementById("buffTime").textContent = mm + ":" + (ss < 10 ? "0" : "") + ss;
+  }
+}
+function renderAll(){
+  document.getElementById("coinVal").textContent = fmt(state.coins);
+  document.getElementById("statBest").textContent = "🪙 " + fmt(state.best);
+  document.getElementById("statTotal").textContent = fmt(state.totalMade);
+  document.getElementById("statGreat").textContent = fmt(state.totalGreat);
+  renderOrder(); renderProgress(); renderUpgrades(); renderBuff();
+}
+function applyLang(){
+  document.documentElement.lang = state.lang;
+  document.title = state.lang === "en" ? "Sushi Chef Tap" : "寿司職人タップ | Sushi Chef Tap";
+  var nodes = document.querySelectorAll("[data-i18n]");
+  nodes.forEach(function(el){
+    var key = el.getAttribute("data-i18n");
+    if(t()[key]) el.textContent = t()[key];
+  });
+  document.getElementById("langBtn").textContent = state.lang === "en" ? "日本語" : "EN";
+  renderAll();
+}
+
+/* ============ 広告（リワード・シミュレーション） ============ */
+var adTimer = null;
+document.getElementById("adBtn").addEventListener("click", function(){
+  ensureAudio();
+  if(buffActive()) return;
+  var overlay = document.getElementById("adOverlay");
+  var bar = document.getElementById("adBar");
+  var count = document.getElementById("adCount");
+  overlay.classList.add("show");
+  var started = Date.now(), dur = 3000;
+  count.textContent = t().adWait(3); bar.style.width = "0%";
+  if(adTimer) clearInterval(adTimer);
+  adTimer = setInterval(function(){
+    var el = Date.now() - started;
+    bar.style.width = Math.min(100, el / dur * 100) + "%";
+    var remain = Math.max(0, Math.ceil((dur - el) / 1000));
+    count.textContent = t().adWait(remain);
+    if(el >= dur){
+      clearInterval(adTimer); adTimer = null;
+      overlay.classList.remove("show");
+      state.buffUntil = Date.now() + 5 * 60 * 1000;
+      save(); renderAll();
+      floaters.push({x:180, y:90, vy:-0.4, text:t().adDone, color:"#c98600", size:19, until:performance.now() + 1600});
+      burst(180, 140, 60, true);
+      playSound("fanfare");
+    }
+  }, 100);
+});
+
+/* ============ 入力 ============ */
+document.getElementById("tapBtn").addEventListener("click", doTap);
+document.getElementById("canvasWrap").addEventListener("pointerdown", function(e){
+  e.preventDefault(); doTap();
+});
+document.addEventListener("keydown", function(e){
+  if(e.code === "Space" || e.key === " "){
+    e.preventDefault();
+    if(document.getElementById("adOverlay").classList.contains("show")) return;
+    if(document.getElementById("resultOverlay").classList.contains("show")){
+      document.getElementById("resultOverlay").classList.remove("show");
+      startRun(); renderAll(); return;
+    }
+    if(!e.repeat) doTap();
+  }
+});
+document.getElementById("againBtn").addEventListener("click", function(){
+  ensureAudio(); playSound("coin");
+  document.getElementById("resultOverlay").classList.remove("show");
+  startRun(); renderAll();
+});
+document.getElementById("langBtn").addEventListener("click", function(){
+  state.lang = state.lang === "en" ? "ja" : "en";
+  save(); applyLang();
+});
+
+/* バフ残り時間の更新（切れたらボタン再表示） */
+setInterval(function(){
+  var wasActive = document.getElementById("buffChip").style.display === "flex";
+  renderBuff();
+  if(wasActive && !buffActive()) renderOrder();
+}, 250);
+
+/* ============ 起動（開いてすぐ遊べる） ============ */
+load();
+startRun();
+applyLang();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>タワー積み上げ | Tower Stack</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+    background:linear-gradient(180deg,#bfe9ff 0%,#e8f7ff 45%,#fff6df 100%);
+    color:#24324a;min-height:100dvh;touch-action:manipulation;
+  }
+  .app{max-width:480px;margin:0 auto;padding:10px 12px 40px}
+  header{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .logo{font-size:26px;line-height:1}
+  h1{font-size:clamp(19px,5.4vw,24px);margin:0;letter-spacing:.02em;color:#173a63}
+  .sub{font-size:11px;color:#5b7290;font-weight:700;margin-top:1px}
+  .spacer{flex:1}
+  .pill{
+    background:#fff;border:2px solid #d7e9f7;border-radius:999px;padding:5px 11px;
+    font-weight:900;font-size:14px;white-space:nowrap;box-shadow:0 2px 0 #d7e9f7;
+  }
+  .pill small{display:block;font-size:9px;color:#7d93ab;letter-spacing:.08em;text-align:center}
+  .iconbtn{
+    border:2px solid #d7e9f7;background:#fff;border-radius:999px;min-width:40px;height:40px;
+    font-weight:900;font-size:13px;color:#24507f;cursor:pointer;box-shadow:0 2px 0 #d7e9f7;padding:0 10px;
+  }
+  .iconbtn:active{transform:translateY(2px);box-shadow:none}
+  .stage-wrap{display:flex;justify-content:center}
+  .stage{
+    position:relative;width:min(100%,calc((100dvh - 205px)*0.714));min-width:min(100%,300px);
+    aspect-ratio:400/560;border-radius:22px;overflow:hidden;background:#aee3ff;
+    border:3px solid #ffffff;box-shadow:0 10px 24px rgba(35,90,140,.22);cursor:pointer;user-select:none;
+  }
+  @media (max-height:640px){.stage{width:min(100%,calc((100dvh - 185px)*0.714))}}
+  canvas{display:block;width:100%;height:100%}
+  .hud{
+    position:absolute;top:10px;left:10px;display:flex;flex-direction:column;gap:6px;pointer-events:none;z-index:3;
+  }
+  .hud .chip{
+    background:rgba(255,255,255,.92);border-radius:999px;padding:5px 12px;font-weight:900;font-size:15px;
+    color:#173a63;box-shadow:0 2px 6px rgba(30,80,130,.18);width:max-content;
+  }
+  .hud .chip.combo{background:#ffcf3f;color:#6b4400;display:none}
+  #buffChip{
+    position:absolute;top:10px;right:10px;z-index:3;display:none;pointer-events:none;
+    background:#ff7a59;color:#fff;border-radius:999px;padding:6px 12px;font-weight:900;font-size:13px;
+    box-shadow:0 3px 8px rgba(200,70,30,.35);
+  }
+  .hint{
+    text-align:center;font-weight:800;font-size:13px;color:#33597f;margin:9px 2px 8px;line-height:1.5;
+  }
+  .hint b{color:#e2543e}
+  .controls{display:flex;gap:9px;align-items:stretch}
+  #dropBtn{
+    flex:1;border:none;border-radius:18px;padding:15px 10px;cursor:pointer;
+    background:linear-gradient(180deg,#ffb03a,#ff7a2f);color:#fff;
+    font-family:inherit;font-size:20px;font-weight:900;letter-spacing:.06em;
+    box-shadow:0 5px 0 #d95d16;transition:transform .05s;
+  }
+  #dropBtn:active{transform:translateY(4px);box-shadow:0 1px 0 #d95d16}
+  #buffBtn{
+    border:none;border-radius:18px;padding:10px 13px;cursor:pointer;max-width:44%;
+    background:linear-gradient(180deg,#7b61ff,#5a3ee0);color:#fff;font-family:inherit;
+    font-size:13px;font-weight:900;line-height:1.35;box-shadow:0 5px 0 #3f27a8;
+  }
+  #buffBtn:active{transform:translateY(4px);box-shadow:0 1px 0 #3f27a8}
+  #buffBtn .big{display:block;font-size:15px}
+  section{margin-top:22px}
+  h2{font-size:19px;margin:0 0 4px;color:#173a63}
+  .note{font-size:12px;color:#5b7290;font-weight:700;margin:0 0 12px;line-height:1.6}
+  .upgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media (max-width:380px){.upgrid{grid-template-columns:1fr}}
+  .up{
+    background:#fff;border:2.5px solid #e2eef8;border-radius:18px;padding:12px;
+    box-shadow:0 3px 0 #e2eef8;display:flex;flex-direction:column;gap:5px;
+  }
+  .up.afford{border-color:#ffc93f;box-shadow:0 3px 0 #f2b705}
+  .up .top{display:flex;align-items:center;gap:8px}
+  .up .ic{font-size:26px;line-height:1}
+  .up .nm{font-weight:900;font-size:15px;color:#173a63;flex:1;line-height:1.25}
+  .up .lv{background:#e8f3ff;color:#24507f;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:900;white-space:nowrap}
+  .up .ds{font-size:12px;color:#5b7290;font-weight:700;line-height:1.55;flex:1}
+  .up .ds b{color:#e2543e}
+  .up button{
+    border:none;border-radius:12px;padding:10px;font-family:inherit;font-size:15px;font-weight:900;cursor:pointer;
+    background:linear-gradient(180deg,#ffd23f,#ffb703);color:#6b4400;box-shadow:0 4px 0 #d99a06;
+  }
+  .up button:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #d99a06}
+  .up button:disabled{background:#e9eef3;color:#9db0c2;box-shadow:0 4px 0 #cfdae4;cursor:default}
+  .howto{
+    background:rgba(255,255,255,.75);border:2px dashed #bcd9ef;border-radius:18px;padding:14px 16px;
+    font-size:13px;line-height:1.9;font-weight:700;color:#33597f;
+  }
+  footer{text-align:center;font-size:11px;color:#8aa3ba;margin-top:20px;font-weight:700}
+  /* ---------- result ---------- */
+  #result{
+    position:absolute;inset:0;z-index:5;display:none;align-items:center;justify-content:center;
+    background:rgba(23,52,92,.42);padding:16px;
+  }
+  #result.show{display:flex}
+  .rcard{
+    background:linear-gradient(180deg,#fffdf4,#fff3d6);border:3px solid #ffc93f;border-radius:26px;
+    width:100%;max-width:340px;padding:20px 18px 18px;text-align:center;
+    box-shadow:0 16px 36px rgba(20,50,90,.35);animation:pop .38s cubic-bezier(.2,1.6,.4,1);
+    max-height:100%;overflow-y:auto;
+  }
+  @keyframes pop{from{transform:scale(.7) translateY(30px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
+  .trophy{font-size:56px;line-height:1.05}
+  .rtitle{font-size:15px;font-weight:900;color:#b97b06;letter-spacing:.14em;margin-top:2px}
+  .rheight{font-size:52px;font-weight:900;color:#173a63;line-height:1.1}
+  .rheight small{font-size:20px}
+  .record{
+    display:none;background:#ff5a4e;color:#fff;font-weight:900;border-radius:999px;
+    padding:4px 16px;font-size:14px;margin:4px auto 2px;width:max-content;transform:rotate(-2deg);
+  }
+  .record.show{display:block}
+  .rcoins{
+    background:#fff;border:2.5px solid #ffe08a;border-radius:16px;padding:9px;margin:12px 0 10px;
+    font-size:15px;font-weight:900;color:#8a5b00;
+  }
+  .rcoins .amt{font-size:30px;color:#e08a00}
+  .rstats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-bottom:14px}
+  .rstats div{background:#fff;border-radius:13px;padding:8px 2px;border:2px solid #f3e5c3}
+  .rstats .v{font-size:19px;font-weight:900;color:#173a63}
+  .rstats .k{font-size:10px;font-weight:900;color:#9a8a63;letter-spacing:.05em}
+  .rbtns{display:flex;flex-direction:column;gap:8px}
+  .rbtns button{
+    border:none;border-radius:15px;padding:14px;font-family:inherit;font-size:17px;font-weight:900;cursor:pointer;
+  }
+  #retryBtn{background:linear-gradient(180deg,#ffb03a,#ff7a2f);color:#fff;box-shadow:0 5px 0 #d95d16}
+  #retryBtn:active{transform:translateY(4px);box-shadow:0 1px 0 #d95d16}
+  #toUpBtn{background:#fff;color:#24507f;border:2.5px solid #bcd9ef;box-shadow:0 4px 0 #bcd9ef}
+  #toUpBtn:active{transform:translateY(3px);box-shadow:none}
+  /* ---------- ad modal / toast ---------- */
+  #adModal{
+    position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;
+    background:rgba(15,35,60,.62);padding:18px;
+  }
+  #adModal.show{display:flex}
+  .adcard{
+    background:#fff;border-radius:24px;max-width:360px;width:100%;padding:22px;text-align:center;
+    animation:pop .3s cubic-bezier(.2,1.6,.4,1);
+  }
+  .adlabel{font-size:11px;font-weight:900;color:#9db0c2;letter-spacing:.2em}
+  .adbox{
+    margin:14px 0;border-radius:18px;padding:34px 14px;color:#fff;
+    background:linear-gradient(135deg,#38b6ff,#7b61ff 60%,#ff6ba9);
+  }
+  .adbox .a1{font-size:34px}
+  .adbox .a2{font-size:21px;font-weight:900;margin-top:6px}
+  .adbox .a3{font-size:13px;font-weight:700;opacity:.92;margin-top:4px}
+  .adbar{height:10px;background:#e9eef3;border-radius:99px;overflow:hidden;margin:12px 0 16px}
+  .adbar i{display:block;height:100%;width:0;background:#ffb703;border-radius:99px;transition:width .1s linear}
+  .adbtns{display:flex;gap:9px}
+  .adbtns button{flex:1;border:none;border-radius:14px;padding:13px;font-family:inherit;font-size:15px;font-weight:900;cursor:pointer}
+  #adClaim{background:linear-gradient(180deg,#ffd23f,#ffb703);color:#6b4400;box-shadow:0 4px 0 #d99a06}
+  #adClaim:disabled{background:#e9eef3;color:#9db0c2;box-shadow:0 4px 0 #cfdae4;cursor:default}
+  #adCancel{background:#f1f5f9;color:#5b7290}
+  #toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,80px);z-index:60;
+    background:#173a63;color:#fff;font-weight:900;font-size:14px;border-radius:999px;padding:11px 20px;
+    transition:transform .3s cubic-bezier(.2,1.4,.4,1);max-width:92vw;text-align:center;pointer-events:none;
+    box-shadow:0 8px 20px rgba(15,40,75,.35);
+  }
+  #toast.show{transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">🏗️</div>
+    <div>
+      <h1 id="tTitle">タワー積み上げ</h1>
+      <div class="sub" id="tSub">ぴったり落として、どこまで高く？</div>
+    </div>
+    <div class="spacer"></div>
+    <div class="pill"><small id="tCoinsK">コイン</small><span id="coinDisp">🪙 0</span></div>
+    <button class="iconbtn" id="soundBtn" aria-label="sound">🔊</button>
+    <button class="iconbtn" id="langBtn">EN</button>
+  </header>
+
+  <div class="stage-wrap">
+    <div class="stage" id="stage">
+      <canvas id="cv"></canvas>
+      <div class="hud">
+        <div class="chip" id="heightChip">🏢 0<span id="tFloor">階</span></div>
+        <div class="chip combo" id="comboChip">🔥 ×2</div>
+        <div class="chip" id="runCoinChip">🪙 +0</div>
+      </div>
+      <div id="buffChip">⏱ <span id="buffChipTxt"></span> <span id="buffTime">5:00</span></div>
+
+      <div id="result">
+        <div class="rcard">
+          <div class="trophy" id="rTrophy">🏆</div>
+          <div class="rtitle" id="rTitle">タワー完成！</div>
+          <div class="rheight"><span id="rHeight">0</span><small id="rFloorUnit">階</small></div>
+          <div class="record" id="rRecord">🎉 NEW RECORD!</div>
+          <div class="rcoins"><span id="rCoinsK">獲得コイン</span><br>🪙 <span class="amt" id="rCoins">0</span></div>
+          <div class="rstats">
+            <div><div class="v" id="rPerfect">0</div><div class="k" id="rPerfectK">パーフェクト</div></div>
+            <div><div class="v" id="rCombo">0</div><div class="k" id="rComboK">最大コンボ</div></div>
+            <div><div class="v" id="rBest">0</div><div class="k" id="rBestK">ベスト</div></div>
+          </div>
+          <div class="rbtns">
+            <button id="retryBtn">🔁 もう一回！</button>
+            <button id="toUpBtn">⬆️ 強化する</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p class="hint" id="tHint">タップ／スペースでブロックを落とそう！<br>はみ出した分は<b>カット</b>、ぴったり合うと<b>ボーナス＆幅が回復</b>✨</p>
+
+  <div class="controls">
+    <button id="dropBtn">⬇️ おとす！</button>
+    <button id="buffBtn"><span class="big" id="buffBtnBig">🎬 広告を見てバフ</span><span id="buffBtnSmall">5分間 コイン×2</span></button>
+  </div>
+
+  <section id="upSection">
+    <h2 id="tUpTitle">⬆️ 強化（上限なし）</h2>
+    <p class="note" id="tUpNote">2〜3回遊べば1回強化できるくらい。強化を重ねるとコインの伸びがどんどん跳ね上がります🚀</p>
+    <div class="upgrid" id="upGrid"></div>
+  </section>
+
+  <section>
+    <h2 id="tHowTitle">📖 あそびかた</h2>
+    <div class="howto" id="tHow"></div>
+  </section>
+
+  <footer id="tFooter">タップ・クリック・スペースキーで落下 ／ 記録はこの端末に保存されます</footer>
+</div>
+
+<div id="adModal" role="dialog" aria-modal="true">
+  <div class="adcard">
+    <div class="adlabel">AD</div>
+    <div class="adbox">
+      <div class="a1">🎬🪙✨</div>
+      <div class="a2" id="adTitle">コイン×2 バフ</div>
+      <div class="a3" id="adSub">広告（プレースホルダー）を最後まで見ると、5分間コインが2倍！</div>
+    </div>
+    <div class="adbar"><i id="adBarFill"></i></div>
+    <div class="adbtns">
+      <button id="adCancel">やめる</button>
+      <button id="adClaim" disabled>あと 3 秒…</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ================= 基本 ================= */
+const $ = id => document.getElementById(id);
+const W = 400, H = 560, BH = 36, GROUND_Y = 502;
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp = (a,b,t)=>a+(b-a)*t;
+
+function fmt(n){
+  if(!isFinite(n)) return "∞";
+  const neg = n<0; n = Math.abs(n);
+  const units = ["","K","M","B","T","Qa","Qi","Sx","Sp","Oc","No","Dc"];
+  let u = 0;
+  while(n >= 1000 && u < units.length-1){ n/=1000; u++; }
+  let s;
+  if(u===0) s = String(Math.floor(n));
+  else s = (n>=100 ? n.toFixed(0) : n>=10 ? n.toFixed(1) : n.toFixed(2)).replace(/\.?0+$/,"");
+  return (neg?"-":"")+s+units[u];
+}
+function fmtX(n){ return "×"+(n>=1000?fmt(n):(Math.round(n*100)/100).toString()); }
+
+/* ================= セーブ ================= */
+const SAVE_KEY = "tower-stack-v1";
+let S = { coins:0, best:0, plays:0, lang:"ja", sound:true, buffUntil:0,
+          up:{gold:0,perfect:0,height:0,wide:0,slow:0} };
+try{
+  const raw = localStorage.getItem(SAVE_KEY);
+  if(raw){ const d = JSON.parse(raw);
+    if(d && typeof d==="object"){
+      S.coins = +d.coins||0; S.best = +d.best||0; S.plays = +d.plays||0;
+      S.lang = d.lang==="en"?"en":"ja"; S.sound = d.sound!==false;
+      S.buffUntil = +d.buffUntil||0;
+      if(d.up) for(const k in S.up) S.up[k] = Math.max(0, Math.floor(+d.up[k]||0));
+    }
+  }
+}catch(e){}
+function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
+
+/* ================= 言語 ================= */
+const T = {
+  ja:{
+    title:"タワー積み上げ", sub:"ぴったり落として、どこまで高く？", coinsK:"コイン", floor:"階",
+    hint:'タップ／スペースでブロックを落とそう！<br>はみ出した分は<b>カット</b>、ぴったり合うと<b>ボーナス＆幅が回復</b>✨',
+    drop:"⬇️ おとす！", buffBig:"🎬 広告を見てバフ", buffSmall:"5分間 コイン×2",
+    buffChip:"バフ中 コイン×2", buffOn:"🪙 バフ開始！5分間コイン×2", buffOff:"バフが終わりました",
+    upTitle:"⬆️ 強化（上限なし）",
+    upNote:"2〜3回遊べば1回強化できるくらい。強化を重ねるとコインの伸びがどんどん跳ね上がります🚀",
+    howTitle:"📖 あそびかた",
+    how:"① クレーンのブロックが左右に動くよ<br>② タイミングよくタップして落とそう<br>③ はみ出した部分は切り落とされて、塔はだんだん細くなる…<br>④ ぴったり合うと <b>PERFECT!</b> ボーナス＋幅が少し回復<br>⑤ 10階ごとに節目ボーナス。落とし損ねたら終了！<br>⑥ 高く積むほど1個あたりのコインも増えるよ🪙",
+    footer:"タップ・クリック・スペースキーで落下 ／ 記録はこの端末に保存されます",
+    rTitle:"タワー完成！", rCoinsK:"獲得コイン", rPerfectK:"パーフェクト", rComboK:"最大コンボ", rBestK:"ベスト",
+    retry:"🔁 もう一回！", toUp:"⬆️ 強化する", record:"🎉 NEW RECORD!",
+    adTitle:"コイン×2 バフ", adSub:"広告（プレースホルダー）を最後まで見ると、5分間コインが2倍！",
+    adCancel:"やめる", adWait:s=>"あと "+s+" 秒…", adClaim:"🎁 バフを受け取る",
+    milestone:n=>"🎉 "+n+"階ボーナス！", upgraded:n=>"⬆️ "+n+" を強化した！",
+    perfect:"PERFECT!", combo:n=>"🔥 "+n+"コンボ！",
+  },
+  en:{
+    title:"Tower Stack", sub:"Drop it flush — how tall can you build?", coinsK:"COINS", floor:"F",
+    hint:'Tap / press Space to drop the block!<br>Overhang gets <b>cut off</b> — land it flush for a <b>bonus + width back</b> ✨',
+    drop:"⬇️ DROP!", buffBig:"🎬 Watch ad for buff", buffSmall:"Coins ×2 for 5 min",
+    buffChip:"BUFF Coins ×2", buffOn:"🪙 Buff on! Coins ×2 for 5 min", buffOff:"Buff ended",
+    upTitle:"⬆️ Upgrades (no cap)",
+    upNote:"About one upgrade every 2–3 runs. Stack upgrades and your coin income skyrockets 🚀",
+    howTitle:"📖 How to play",
+    how:"① The crane block slides left and right<br>② Tap at the right moment to drop it<br>③ Any overhang is sliced off, so the tower keeps narrowing…<br>④ Land it flush for a <b>PERFECT!</b> bonus and some width back<br>⑤ Milestone bonus every 10 floors. Miss completely and it's over!<br>⑥ The taller the tower, the more coins each block pays 🪙",
+    footer:"Tap, click, or Space to drop / Progress is saved on this device",
+    rTitle:"TOWER COMPLETE!", rCoinsK:"Coins earned", rPerfectK:"Perfects", rComboK:"Max combo", rBestK:"Best",
+    retry:"🔁 Play again!", toUp:"⬆️ Upgrades", record:"🎉 NEW RECORD!",
+    adTitle:"Coins ×2 Buff", adSub:"Watch this ad (placeholder) to the end for 5 minutes of double coins!",
+    adCancel:"Cancel", adWait:s=>s+"s left…", adClaim:"🎁 Claim buff",
+    milestone:n=>"🎉 Floor "+n+" bonus!", upgraded:n=>"⬆️ "+n+" upgraded!",
+    perfect:"PERFECT!", combo:n=>"🔥 "+n+" combo!",
+  }
+};
+const t = ()=>T[S.lang];
+
+/* ================= 強化 ================= */
+const UPS = [
+  {key:"gold",    icon:"🪙", base:70,  growth:1.85,
+   name:{ja:"コイン倍率",en:"Coin Multiplier"},
+   desc:l=> S.lang==="ja"
+     ? "すべてのコイン獲得 <b>"+fmtX(Math.pow(1.55,l))+"</b> → <b>"+fmtX(Math.pow(1.55,l+1))+"</b>"
+     : "All coin gains <b>"+fmtX(Math.pow(1.55,l))+"</b> → <b>"+fmtX(Math.pow(1.55,l+1))+"</b>"},
+  {key:"perfect", icon:"⭐", base:90,  growth:1.90,
+   name:{ja:"パーフェクト報酬",en:"Perfect Bonus"},
+   desc:l=> S.lang==="ja"
+     ? "ぴったり着地のボーナス <b>"+fmt(5*Math.pow(2.1,l))+"</b> → <b>"+fmt(5*Math.pow(2.1,l+1))+"</b> コイン〜"
+     : "Flush-landing bonus <b>"+fmt(5*Math.pow(2.1,l))+"</b> → <b>"+fmt(5*Math.pow(2.1,l+1))+"</b> coins+"},
+  {key:"height",  icon:"🏙️", base:110, growth:1.90,
+   name:{ja:"高さボーナス",en:"Height Bonus"},
+   desc:l=> S.lang==="ja"
+     ? "節目＆終了時の高さボーナス <b>"+fmtX(Math.pow(1.75,l))+"</b> → <b>"+fmtX(Math.pow(1.75,l+1))+"</b>"
+     : "Milestone & final height bonus <b>"+fmtX(Math.pow(1.75,l))+"</b> → <b>"+fmtX(Math.pow(1.75,l+1))+"</b>"},
+  {key:"wide",    icon:"🧱", base:80,  growth:1.80,
+   name:{ja:"土台ワイド",en:"Wider Blocks"},
+   desc:l=> S.lang==="ja"
+     ? "開始幅 <b>"+initialWidth(l)+"</b> → <b>"+initialWidth(l+1)+"</b>、ぴったり判定 ±"+tolerance(l).toFixed(0)+"px、回復量UP"
+     : "Start width <b>"+initialWidth(l)+"</b> → <b>"+initialWidth(l+1)+"</b>, perfect window ±"+tolerance(l).toFixed(0)+"px, more width back"},
+  {key:"slow",    icon:"🐌", base:100, growth:1.80,
+   name:{ja:"スロークレーン",en:"Slow Crane"},
+   desc:l=> S.lang==="ja"
+     ? "ブロックの移動速度 <b>"+Math.round(slowFactor(l)*100)+"%</b> → <b>"+Math.round(slowFactor(l+1)*100)+"%</b>（狙いやすい）"
+     : "Block speed <b>"+Math.round(slowFactor(l)*100)+"%</b> → <b>"+Math.round(slowFactor(l+1)*100)+"%</b> (easier aim)"},
+];
+const upCost = u => Math.ceil(u.base * Math.pow(u.growth, S.up[u.key]));
+function initialWidth(l){ if(l===undefined) l=S.up.wide; return 190 + Math.min(80, l*10); }
+function tolerance(l){ if(l===undefined) l=S.up.wide; return 8 + Math.min(10, l*1.2); }
+function restoreAmt(){ return Math.min(22, 5 + S.up.wide*1.5); }
+function slowFactor(l){ if(l===undefined) l=S.up.slow; return Math.max(0.38, Math.pow(0.93,l)); }
+const buffActive = ()=> Date.now() < S.buffUntil;
+const coinMult = ()=> Math.pow(1.55,S.up.gold) * (buffActive()?2:1);
+
+/* ================= 音 ================= */
+let AC=null;
+function audio(){
+  if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+  if(AC && AC.state==="suspended") AC.resume();
+  return AC;
+}
+function tone(f0,f1,dur,type,vol,delay){
+  if(!S.sound) return; const ac=audio(); if(!ac) return;
+  const t0=ac.currentTime+(delay||0);
+  const o=ac.createOscillator(), g=ac.createGain();
+  o.type=type||"sine"; o.frequency.setValueAtTime(f0,t0);
+  o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t0+dur);
+  g.gain.setValueAtTime(vol||0.12,t0);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0+dur+0.02);
+}
+function thud(){
+  if(!S.sound) return; const ac=audio(); if(!ac) return;
+  const len=ac.sampleRate*0.09, buf=ac.createBuffer(1,len,ac.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*(1-i/len);
+  const src=ac.createBufferSource(); src.buffer=buf;
+  const f=ac.createBiquadFilter(); f.type="lowpass"; f.frequency.value=420;
+  const g=ac.createGain(); g.gain.value=0.22;
+  src.connect(f).connect(g).connect(ac.destination); src.start();
+  tone(150,60,0.14,"sine",0.16);
+}
+const sfx = {
+  place(){ thud(); },
+  perfect(c){ [660,880,1174,1568].slice(0,3+Math.min(1,c)).forEach((f,i)=>tone(f,f,0.16,"triangle",0.13,i*0.06)); },
+  cut(){ tone(340,110,0.22,"sawtooth",0.05); },
+  coin(){ tone(988,988,0.09,"square",0.05); tone(1318,1318,0.16,"square",0.05,0.07); },
+  collapse(){ tone(420,55,0.8,"sawtooth",0.10); thud(); setTimeout(thud,220); },
+  upgrade(){ [523,659,784,1046].forEach((f,i)=>tone(f,f,0.18,"triangle",0.12,i*0.07)); },
+  fanfare(){ [523,659,784,1046,784,1046,1318].forEach((f,i)=>tone(f,f,0.24,"triangle",0.13,i*0.11)); },
+  click(){ tone(620,620,0.06,"triangle",0.07); },
+};
+
+/* ================= ゲーム状態 ================= */
+const PALETTE = [
+  ["#ff8a5c","#e56a3a","#ffb08a"],["#ffd23f","#e8ac00","#ffe27a"],["#5ecb7a","#3da85a","#93e2a8"],
+  ["#4db6ff","#2b8fe0","#8fd2ff"],["#9b7bff","#7a55e8","#c0a8ff"],["#ff6ba9","#e84a8c","#ffa3c6"],
+  ["#3fd0c9","#22a8a2","#83e6e1"],["#ffab4a","#e8871e","#ffca85"],
+];
+const BASE = {x:88, w:224};
+let tower=[], moving=null, state="moving"; // moving | falling | wait | collapsing | result
+let height=0, combo=0, maxCombo=0, perfects=0, runCoins=0;
+let cam=0, camTarget=0, shake=0, wobble=0, wobbleT=0, waitT=0, collapseT=0, spawnSide=1;
+let pieces=[], particles=[], floaters=[], confetti=[];
+let resultShown=false, stageVisible=true, adOpen=false;
+
+function topRef(){ return height===0 ? BASE : tower[tower.length-1]; }
+function targetY(){ return GROUND_Y - (height+1)*BH; }
+function moveSpeed(){ return Math.min(395, 148 + height*7) * slowFactor(); }
+
+function spawnMoving(){
+  const w = height===0 ? initialWidth() : tower[tower.length-1].w;
+  spawnSide = -spawnSide;
+  moving = {
+    w:w, y:targetY()-96, vy:0,
+    x: spawnSide>0 ? 8 : W-w-8,
+    dir: spawnSide>0 ? 1 : -1,
+    color: height % PALETTE.length,
+  };
+  state = "moving";
+}
+function resetRun(){
+  tower=[]; height=0; combo=0; maxCombo=0; perfects=0; runCoins=0;
+  cam=0; camTarget=0; shake=0; wobble=0;
+  pieces=[]; particles=[]; floaters=[]; confetti=[];
+  resultShown=false; spawnSide=1;
+  $("result").classList.remove("show");
+  spawnMoving(); refreshHUD();
+}
+function award(amount, x, y, label, big){
+  runCoins += amount; S.coins += amount;
+  if(x!==undefined) floaters.push({x:x,y:y,txt:(label||"")+"🪙+"+fmt(amount),
+    t:0,life:1.15,big:!!big,color:big?"#e08a00":"#8a5b00"});
+  refreshCoins(); refreshHUD();
+}
+
+function drop(){
+  if(adOpen || resultShown) return;
+  if(state!=="moving" || !moving) return;
+  audio();
+  state="falling"; moving.vy=60;
+}
+
+function resolveLanding(){
+  const ref = topRef(), m = moving, ty = targetY();
+  const centerDiff = (m.x+m.w/2) - (ref.x+ref.w/2);
+  const isPerfect = Math.abs(centerDiff) <= tolerance();
+  let newX, newW;
+
+  if(isPerfect){
+    newW = Math.min(initialWidth(), m.w + restoreAmt());
+    newX = clamp(ref.x + ref.w/2 - newW/2, 4, W-newW-4);
+    combo++; maxCombo=Math.max(maxCombo,combo); perfects++;
+    tower.push({x:newX,w:newW,color:m.color}); height++;
+    burst(newX+newW/2, ty+6, 26, ["#ffd23f","#ff9f1c","#ffffff","#ff6ba9"], true);
+    floaters.push({x:W/2,y:ty-38,txt:t().perfect+(combo>=2?"  "+t().combo(combo):""),
+      t:0,life:1.25,big:true,color:"#e2543e"});
+    const bonus = (5 + combo*1.5) * Math.pow(2.1,S.up.perfect) * coinMult();
+    award(bonus, newX+newW/2, ty-14, "", true);
+    sfx.perfect(combo); sfx.coin();
+    wobble = 0;
+  }else{
+    const left = Math.max(m.x, ref.x), right = Math.min(m.x+m.w, ref.x+ref.w);
+    const overlap = right-left;
+    if(overlap <= 10){
+      // 完全ミス → 崩壊
+      pieces.push({x:m.x,y:ty,w:m.w,color:m.color,vx:m.dir*70,vy:-40,rot:0,vr:m.dir*2.6});
+      startCollapse();
+      return;
+    }
+    // はみ出しを切り落とす
+    if(m.x < ref.x) pieces.push({x:m.x,y:ty,w:ref.x-m.x,color:m.color,vx:-55,vy:0,rot:0,vr:-2.2});
+    if(m.x+m.w > ref.x+ref.w) pieces.push({x:ref.x+ref.w,y:ty,w:(m.x+m.w)-(ref.x+ref.w),color:m.color,vx:55,vy:0,rot:0,vr:2.2});
+    newX=left; newW=overlap;
+    combo=0;
+    tower.push({x:newX,w:newW,color:m.color}); height++;
+    const cutRatio = 1 - overlap/m.w;
+    wobble = clamp(cutRatio*7, 1.2, 6); wobbleT=0;
+    shake = Math.max(shake, cutRatio*5);
+    dust(newX+newW/2, ty+BH);
+    sfx.place(); if(cutRatio>0.04) sfx.cut();
+  }
+
+  // 通常コイン（高くなるほど増える）
+  const baseCoin = (1.5 + height*0.18) * coinMult();
+  award(baseCoin, newX+newW/2, ty-8);
+  if(!isPerfect) sfx.coin();
+
+  // 節目ボーナス
+  if(height % 10 === 0){
+    const mb = 8 * Math.pow(1.75,S.up.height) * coinMult();
+    floaters.push({x:W/2,y:ty-74,txt:t().milestone(height),t:0,life:1.6,big:true,color:"#7a55e8"});
+    award(mb, W/2, ty-44, "", true);
+    burst(W/2, ty, 40, ["#9b7bff","#4db6ff","#ffd23f","#5ecb7a"], true);
+    sfx.fanfare();
+  }
+
+  camTarget = Math.max(0,(height-6)*BH);
+  moving=null; state="wait"; waitT=0.16;
+  refreshHUD(); save();
+}
+
+function startCollapse(){
+  state="collapsing"; collapseT=1.05; moving=null;
+  shake=9; wobble=8; wobbleT=0; combo=0;
+  sfx.collapse(); refreshHUD();
+}
+
+function finishRun(){
+  state="result";
+  const settle = Math.pow(height,1.4) * 0.25 * Math.pow(1.75,S.up.height) * coinMult();
+  if(settle>0){ runCoins+=settle; S.coins+=settle; }
+  const isRecord = height > S.best && height>0;
+  if(height > S.best) S.best = height;
+  S.plays++; save(); refreshCoins(); renderUpgrades();
+  showResult(isRecord);
+}
+
+/* ================= エフェクト ================= */
+function burst(x,y,n,colors,stars){
+  for(let i=0;i<n;i++){
+    const a=Math.random()*Math.PI*2, sp=60+Math.random()*210;
+    particles.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-90,
+      r:stars?3+Math.random()*4:2+Math.random()*3,
+      c:colors[i%colors.length],t:0,life:0.65+Math.random()*0.55,star:!!stars,rot:Math.random()*6.28});
+  }
+}
+function dust(x,y){
+  for(let i=0;i<12;i++){
+    particles.push({x:x+(Math.random()-0.5)*70,y:y,vx:(Math.random()-0.5)*130,vy:-20-Math.random()*55,
+      r:3+Math.random()*5,c:"rgba(255,255,255,0.85)",t:0,life:0.5+Math.random()*0.3,star:false,rot:0});
+  }
+}
+function spawnConfetti(){
+  const cols=["#ff5a4e","#ffd23f","#5ecb7a","#4db6ff","#ff6ba9","#9b7bff"];
+  for(let i=0;i<150;i++){
+    confetti.push({x:Math.random()*W,y:-20-Math.random()*260,
+      vx:(Math.random()-0.5)*46,vy:75+Math.random()*130,
+      w:5+Math.random()*6,h:8+Math.random()*8,c:cols[i%cols.length],
+      rot:Math.random()*6.28,vr:(Math.random()-0.5)*7,t:0});
+  }
+}
+
+/* ================= 描画 ================= */
+const cv=$("cv"), ctx=cv.getContext("2d");
+function resize(){
+  const r=cv.getBoundingClientRect(), dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.max(1,Math.round(r.width*dpr));
+  cv.height=Math.max(1,Math.round(r.height*dpr));
+}
+window.addEventListener("resize",resize);
+
+function rr(x,y,w,h,r){
+  r=Math.min(r,w/2,h/2);
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+function drawBlock(x,y,w,colorIdx,floorIdx,alpha){
+  const c=PALETTE[colorIdx%PALETTE.length];
+  ctx.save(); if(alpha!==undefined) ctx.globalAlpha=alpha;
+  // 本体
+  ctx.fillStyle=c[0]; rr(x,y,w,BH,6); ctx.fill();
+  // 上面ハイライト帯
+  ctx.fillStyle=c[2]; rr(x,y,w,10,6); ctx.fill();
+  ctx.fillRect(x,y+6,w,4);
+  // 底の影帯
+  ctx.fillStyle=c[1]; ctx.fillRect(x,y+BH-6,w,6);
+  // 窓（決定的パターン）
+  const cols=Math.max(1,Math.floor((w-14)/26));
+  for(let i=0;i<cols;i++){
+    const seed=Math.sin((floorIdx+1)*37.7+i*91.3)*10000;
+    const lit=(seed-Math.floor(seed))>0.38;
+    const wx=x+10+i*((w-20)/Math.max(1,cols)) + (cols>1?2:Math.max(0,(w-34)/2));
+    ctx.fillStyle=lit?"rgba(255,246,190,0.95)":"rgba(255,255,255,0.45)";
+    rr(wx,y+15,13,12,3); ctx.fill();
+  }
+  ctx.restore();
+}
+const clouds=[];
+for(let i=0;i<9;i++) clouds.push({x:Math.random()*460-30,y:i*95+Math.random()*40,s:0.65+Math.random()*0.8,v:4+Math.random()*7});
+const bgBuildings=[];
+for(let i=0;i<14;i++) bgBuildings.push({x:i*34+((i*53)%13),w:26+((i*29)%16),h:70+((i*67)%130)});
+
+function draw(dt){
+  const sx=cv.width/W, sy=cv.height/H;
+  ctx.setTransform(sx,0,0,sy,0,0);
+  // 空
+  const sky=ctx.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,"#7fd0ff"); sky.addColorStop(0.55,"#bdeaff"); sky.addColorStop(1,"#fff3d6");
+  ctx.fillStyle=sky; ctx.fillRect(0,0,W,H);
+  // 太陽
+  ctx.fillStyle="#ffd93b"; ctx.beginPath(); ctx.arc(344,62,27,0,6.29); ctx.fill();
+  ctx.fillStyle="#ffe98a"; ctx.beginPath(); ctx.arc(344,62,20,0,6.29); ctx.fill();
+  // 雲（カメラでゆっくり流れる）
+  ctx.fillStyle="rgba(255,255,255,0.92)";
+  for(const cl of clouds){
+    cl.x += cl.v*dt; if(cl.x>470) cl.x=-80;
+    let cy=(cl.y + cam*0.35) % (H+110); if(cy<-60) cy+=H+110;
+    const s=cl.s;
+    ctx.beginPath();
+    ctx.arc(cl.x,cy,17*s,0,6.29); ctx.arc(cl.x+19*s,cy+3*s,13*s,0,6.29);
+    ctx.arc(cl.x-19*s,cy+4*s,12*s,0,6.29); ctx.arc(cl.x+2*s,cy-8*s,13*s,0,6.29);
+    ctx.fill();
+  }
+  // 遠景ビル（パララックス）
+  const par=(cam*0.45)%150;
+  ctx.fillStyle="rgba(140,190,230,0.55)";
+  for(const b of bgBuildings){
+    const by=H-46-b.h+par*0.4;
+    ctx.fillRect(b.x,by,b.w,b.h+60);
+  }
+  ctx.fillStyle="rgba(255,255,255,0.35)";
+  for(const b of bgBuildings){
+    const by=H-46-b.h+par*0.4;
+    for(let wy=by+12;wy<H-60;wy+=20) for(let wx=b.x+5;wx<b.x+b.w-7;wx+=12) ctx.fillRect(wx,wy,6,8);
+  }
+
+  ctx.save();
+  if(shake>0.2) ctx.translate((Math.random()-0.5)*shake,(Math.random()-0.5)*shake);
+  ctx.translate(0,cam);
+
+  // 地面と土台
+  if(GROUND_Y+cam < H+80){
+    ctx.fillStyle="#7ed37e"; ctx.fillRect(-20,GROUND_Y+24,W+40,H-GROUND_Y);
+    ctx.fillStyle="#5cb85c"; ctx.fillRect(-20,GROUND_Y+24,W+40,9);
+    // お花
+    const fc=["#ff6ba9","#ffd23f","#ffffff","#ff8a5c"];
+    for(let i=0;i<16;i++){
+      const fx=(i*67)%390+6, fy=GROUND_Y+42+((i*41)%26);
+      ctx.fillStyle=fc[i%4]; ctx.beginPath(); ctx.arc(fx,fy,3.4,0,6.29); ctx.fill();
+      ctx.fillStyle="#fff3a0"; ctx.beginPath(); ctx.arc(fx,fy,1.4,0,6.29); ctx.fill();
+    }
+    // 土台
+    ctx.fillStyle="#9aa7b8"; rr(BASE.x-8,GROUND_Y,BASE.w+16,26,7); ctx.fill();
+    ctx.fillStyle="#c3cedd"; rr(BASE.x-8,GROUND_Y,BASE.w+16,9,7); ctx.fill();
+    ctx.fillStyle="#7d8ca3";
+    for(let i=0;i<6;i++) ctx.fillRect(BASE.x+8+i*38,GROUND_Y+14,20,5);
+  }
+
+  // 塔（揺れは上ほど大きく）
+  const wob = wobble>0.05 ? Math.sin(wobbleT*16)*wobble : 0;
+  for(let i=0;i<tower.length;i++){
+    const b=tower[i], y=GROUND_Y-(i+1)*BH;
+    if(y+cam>H+50 || y+cam<-70) continue;
+    const off=wob*((i+1)/Math.max(1,tower.length));
+    drawBlock(b.x+off,y,b.w,b.color,i);
+  }
+
+  // ガイド線＋クレーン＋移動ブロック
+  if(moving && (state==="moving"||state==="falling")){
+    const m=moving, ty=targetY(), ref=topRef();
+    if(state==="moving"){
+      ctx.strokeStyle="rgba(255,255,255,0.75)"; ctx.lineWidth=2; ctx.setLineDash([6,7]);
+      ctx.beginPath();
+      ctx.moveTo(m.x+2,m.y+BH); ctx.lineTo(m.x+2,ty+BH);
+      ctx.moveTo(m.x+m.w-2,m.y+BH); ctx.lineTo(m.x+m.w-2,ty+BH);
+      ctx.stroke(); ctx.setLineDash([]);
+      // ぴったりゾーンの目印
+      ctx.fillStyle="rgba(255,210,63,0.55)";
+      ctx.fillRect(ref.x+ref.w/2-m.w/2,ty,m.w,5);
+    }
+    // クレーン（画面上部固定 → ワールド座標に換算）
+    const topWorld=-cam, trolleyX=m.x+m.w/2;
+    ctx.strokeStyle="#5b7290"; ctx.lineWidth=5;
+    ctx.beginPath(); ctx.moveTo(-6,topWorld+16); ctx.lineTo(W+6,topWorld+16); ctx.stroke();
+    ctx.fillStyle="#ffb703"; rr(trolleyX-17,topWorld+6,34,20,6); ctx.fill();
+    ctx.fillStyle="#e8871e"; ctx.beginPath(); ctx.arc(trolleyX,topWorld+16,5,0,6.29); ctx.fill();
+    if(state==="moving"){
+      ctx.strokeStyle="#5b7290"; ctx.lineWidth=2.5;
+      ctx.beginPath();
+      ctx.moveTo(trolleyX-m.w*0.32,topWorld+24); ctx.lineTo(m.x+8,m.y+2);
+      ctx.moveTo(trolleyX+m.w*0.32,topWorld+24); ctx.lineTo(m.x+m.w-8,m.y+2);
+      ctx.stroke();
+    }
+    drawBlock(m.x,m.y,m.w,m.color,height);
+  }
+
+  // 切り落としピース
+  for(const p of pieces){
+    ctx.save();
+    ctx.translate(p.x+p.w/2,p.y+BH/2); ctx.rotate(p.rot);
+    drawBlock(-p.w/2,-BH/2,p.w,p.color,3);
+    ctx.restore();
+  }
+
+  // パーティクル
+  for(const p of particles){
+    const a=clamp(1-p.t/p.life,0,1);
+    ctx.save(); ctx.globalAlpha=a; ctx.fillStyle=p.c;
+    if(p.star){
+      ctx.translate(p.x,p.y); ctx.rotate(p.rot+p.t*4);
+      ctx.beginPath();
+      for(let i=0;i<10;i++){
+        const r=i%2?p.r*0.45:p.r, a2=i*Math.PI/5-Math.PI/2;
+        i?ctx.lineTo(Math.cos(a2)*r,Math.sin(a2)*r):ctx.moveTo(Math.cos(a2)*r,Math.sin(a2)*r);
+      }
+      ctx.closePath(); ctx.fill();
+    }else{
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,6.29); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // 浮き文字
+  ctx.textAlign="center";
+  for(const f of floaters){
+    const a=clamp(1.4-f.t/f.life,0,1);
+    ctx.save(); ctx.globalAlpha=a;
+    ctx.font="900 "+(f.big?27:17)+"px 'Hiragino Maru Gothic ProN','Hiragino Sans',sans-serif";
+    ctx.lineWidth=5; ctx.strokeStyle="rgba(255,255,255,0.92)";
+    const yy=f.y-f.t*46;
+    ctx.strokeText(f.txt,f.x,yy);
+    ctx.fillStyle=f.color; ctx.fillText(f.txt,f.x,yy);
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // 紙吹雪（画面座標）
+  for(const c of confetti){
+    ctx.save(); ctx.translate(c.x,c.y); ctx.rotate(c.rot);
+    ctx.fillStyle=c.c; ctx.fillRect(-c.w/2,-c.h/2,c.w,c.h*Math.abs(Math.sin(c.t*5))+2);
+    ctx.restore();
+  }
+}
+
+/* ================= 更新 ================= */
+let lastTs=0;
+function loop(ts){
+  requestAnimationFrame(loop);
+  const rawDt=Math.min(0.05,(ts-lastTs)/1000||0.016); lastTs=ts;
+  const paused = adOpen || resultShown || document.hidden || !stageVisible;
+  const dt = paused ? 0 : rawDt;
+
+  if(dt>0){
+    cam = lerp(cam,camTarget,1-Math.pow(0.0018,dt));
+    if(Math.abs(cam-camTarget)<0.2) cam=camTarget;
+    shake = Math.max(0,shake-dt*26);
+    if(wobble>0){ wobbleT+=dt; wobble=Math.max(0,wobble-dt*4.5); }
+
+    if(state==="moving" && moving){
+      moving.x += moving.dir*moveSpeed()*dt;
+      if(moving.x<=8){ moving.x=8; moving.dir=1; }
+      if(moving.x>=W-moving.w-8){ moving.x=W-moving.w-8; moving.dir=-1; }
+      moving.y = targetY()-96;
+    }else if(state==="falling" && moving){
+      moving.vy += 1900*dt; moving.y += moving.vy*dt;
+      if(moving.y>=targetY()){ moving.y=targetY(); resolveLanding(); }
+    }else if(state==="wait"){
+      waitT-=dt; if(waitT<=0) spawnMoving();
+    }else if(state==="collapsing"){
+      collapseT-=dt;
+      if(collapseT<=0 && !resultShown) finishRun();
+    }
+    for(const p of pieces){ p.vy+=1500*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.rot+=p.vr*dt; }
+    pieces=pieces.filter(p=>p.y-cam<H+140);
+    for(const p of particles){ p.t+=dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=520*dt; }
+    particles=particles.filter(p=>p.t<p.life);
+    for(const f of floaters) f.t+=dt;
+    floaters=floaters.filter(f=>f.t<f.life);
+  }
+  // 紙吹雪はリザルト中も動かす
+  if(confetti.length && !adOpen){
+    const cdt=rawDt;
+    for(const c of confetti){ c.t+=cdt; c.x+=c.vx*cdt+Math.sin(c.t*3)*22*cdt; c.y+=c.vy*cdt; c.rot+=c.vr*cdt; }
+    confetti=confetti.filter(c=>c.y<H+30);
+  }
+  draw(paused?0:rawDt);
+}
+
+/* ================= UI ================= */
+function refreshCoins(){ $("coinDisp").textContent="🪙 "+fmt(S.coins); }
+function refreshHUD(){
+  $("heightChip").innerHTML="🏢 "+height+"<span>"+t().floor+"</span>";
+  const cc=$("comboChip");
+  if(combo>=2){ cc.style.display="block"; cc.textContent=t().combo(combo); }
+  else cc.style.display="none";
+  $("runCoinChip").textContent="🪙 +"+fmt(runCoins);
+}
+let toastTimer=null;
+function toast(msg){
+  const el=$("toast"); el.textContent=msg; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove("show"),2400);
+}
+function renderUpgrades(){
+  const grid=$("upGrid"); grid.innerHTML="";
+  for(const u of UPS){
+    const lv=S.up[u.key], cost=upCost(u), afford=S.coins>=cost;
+    const div=document.createElement("div");
+    div.className="up"+(afford?" afford":"");
+    div.innerHTML=
+      '<div class="top"><span class="ic">'+u.icon+'</span><span class="nm">'+u.name[S.lang]+'</span>'+
+      '<span class="lv">Lv.'+lv+'</span></div>'+
+      '<div class="ds">'+u.desc(lv)+'</div>';
+    const btn=document.createElement("button");
+    btn.textContent="🪙 "+fmt(cost);
+    btn.disabled=!afford;
+    btn.addEventListener("click",()=>{
+      const c=upCost(u);
+      if(S.coins<c) return;
+      S.coins-=c; S.up[u.key]++; save();
+      refreshCoins(); renderUpgrades();
+      toast(t().upgraded(u.name[S.lang]));
+      sfx.upgrade();
+      burst(W/2,targetY(),24,["#ffd23f","#5ecb7a","#4db6ff"],true);
+    });
+    div.appendChild(btn);
+    grid.appendChild(div);
+  }
+}
+function applyLang(){
+  const L=t();
+  document.documentElement.lang=S.lang;
+  document.title=L.title+" | Tower Stack";
+  $("tTitle").textContent=L.title; $("tSub").textContent=L.sub;
+  $("tCoinsK").textContent=L.coinsK; $("tHint").innerHTML=L.hint;
+  $("dropBtn").textContent=L.drop;
+  $("buffBtnBig").textContent=L.buffBig; $("buffBtnSmall").textContent=L.buffSmall;
+  $("buffChipTxt").textContent=L.buffChip;
+  $("tUpTitle").textContent=L.upTitle; $("tUpNote").textContent=L.upNote;
+  $("tHowTitle").textContent=L.howTitle; $("tHow").innerHTML=L.how;
+  $("tFooter").textContent=L.footer;
+  $("rTitle").textContent=L.rTitle; $("rFloorUnit").textContent=L.floor;
+  $("rCoinsK").textContent=L.rCoinsK; $("rPerfectK").textContent=L.rPerfectK;
+  $("rComboK").textContent=L.rComboK; $("rBestK").textContent=L.rBestK;
+  $("rRecord").textContent=L.record;
+  $("retryBtn").textContent=L.retry; $("toUpBtn").textContent=L.toUp;
+  $("adTitle").textContent=L.adTitle; $("adSub").textContent=L.adSub;
+  $("adCancel").textContent=L.adCancel;
+  $("langBtn").textContent=S.lang==="ja"?"EN":"日本語";
+  refreshHUD(); renderUpgrades(); updateBuffUI();
+}
+
+/* リザルト */
+let countAnim=null;
+function showResult(isRecord){
+  resultShown=true;
+  $("rTrophy").textContent = height>=30?"👑":height>=20?"🏆":height>=12?"🥇":height>=6?"🎖️":"🧱";
+  $("rHeight").textContent=height;
+  $("rRecord").classList.toggle("show",isRecord);
+  $("rPerfect").textContent=perfects;
+  $("rCombo").textContent=maxCombo;
+  $("rBest").textContent=S.best;
+  $("result").classList.add("show");
+  spawnConfetti();
+  sfx.fanfare();
+  const target=runCoins, t0=performance.now();
+  cancelAnimationFrame(countAnim);
+  const step=now=>{
+    const p=clamp((now-t0)/900,0,1), e=1-Math.pow(1-p,3);
+    $("rCoins").textContent=fmt(target*e);
+    if(p<1) countAnim=requestAnimationFrame(step);
+  };
+  countAnim=requestAnimationFrame(step);
+}
+
+/* ================= バフ（リワード広告プレースホルダー） ================= */
+let wasBuff=false;
+function updateBuffUI(){
+  const active=buffActive();
+  $("buffBtn").style.display=active?"none":"";
+  $("buffChip").style.display=active?"block":"none";
+  if(active){
+    const s=Math.max(0,Math.ceil((S.buffUntil-Date.now())/1000));
+    $("buffTime").textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+  }
+  if(wasBuff && !active){ toast(t().buffOff); }
+  wasBuff=active;
+}
+setInterval(updateBuffUI,500);
+
+let adTimer=null;
+$("buffBtn").addEventListener("click",()=>{
+  if(buffActive()) return;
+  audio(); sfx.click();
+  adOpen=true;
+  $("adModal").classList.add("show");
+  const claim=$("adClaim"), fill=$("adBarFill");
+  claim.disabled=true;
+  const t0=Date.now(), dur=3000;
+  clearInterval(adTimer);
+  adTimer=setInterval(()=>{
+    const p=clamp((Date.now()-t0)/dur,0,1);
+    fill.style.width=(p*100)+"%";
+    if(p<1) claim.textContent=t().adWait(Math.ceil((1-p)*3));
+    else{ clearInterval(adTimer); claim.disabled=false; claim.textContent=t().adClaim; sfx.coin(); }
+  },80);
+  claim.textContent=t().adWait(3); fill.style.width="0%";
+});
+function closeAd(){ adOpen=false; clearInterval(adTimer); $("adModal").classList.remove("show"); }
+$("adCancel").addEventListener("click",()=>{ sfx.click(); closeAd(); });
+$("adClaim").addEventListener("click",()=>{
+  S.buffUntil=Date.now()+5*60*1000; save();
+  closeAd(); updateBuffUI(); toast(t().buffOn); sfx.upgrade();
+});
+
+/* ================= 入力 ================= */
+$("stage").addEventListener("pointerdown",e=>{
+  if(resultShown) return;
+  e.preventDefault(); drop();
+});
+$("dropBtn").addEventListener("pointerdown",e=>{ e.preventDefault(); drop(); });
+window.addEventListener("keydown",e=>{
+  if(e.code==="Space"||e.code==="ArrowDown"){
+    e.preventDefault();
+    if(resultShown){ resetRun(); }
+    else if(!adOpen) drop();
+  }else if(e.code==="Enter" && resultShown){ resetRun(); }
+});
+$("retryBtn").addEventListener("click",()=>{ sfx.click(); resetRun(); });
+$("toUpBtn").addEventListener("click",()=>{
+  sfx.click();
+  $("result").classList.remove("show"); resultShown=false;
+  state="result"; // 次のタップ／スペースで再開できるよう待機
+  $("upSection").scrollIntoView({behavior:"smooth"});
+  toast(S.lang==="ja"?"⬆️ 強化したら画面をタップで再スタート":"⬆️ Tap the stage to play again after upgrading");
+});
+/* リザルトを閉じて強化を見た後、ステージタップで再開 */
+$("stage").addEventListener("pointerdown",()=>{
+  if(state==="result" && !resultShown && !adOpen) resetRun();
+});
+$("langBtn").addEventListener("click",()=>{
+  S.lang=S.lang==="ja"?"en":"ja"; save(); applyLang(); sfx.click();
+});
+$("soundBtn").addEventListener("click",()=>{
+  S.sound=!S.sound; save();
+  $("soundBtn").textContent=S.sound?"🔊":"🔇";
+  if(S.sound) sfx.click();
+});
+if("IntersectionObserver" in window){
+  new IntersectionObserver(es=>{ stageVisible=es[0].isIntersecting; },{threshold:0.3})
+    .observe($("stage"));
+}
+
+/* ================= 起動 ================= */
+$("soundBtn").textContent=S.sound?"🔊":"🔇";
+applyLang();
+refreshCoins();
+resetRun();
+resize();
+requestAnimationFrame(()=>{ resize(); requestAnimationFrame(loop); });
+updateBuffUI();
+</script>
+</body>
+</html>

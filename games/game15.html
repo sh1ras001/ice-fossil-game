@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>スロット牧場 / Slot Ranch</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+    background:linear-gradient(180deg,#7ed6ff 0%,#b8ecff 34%,#d9f7c4 62%,#8ee08a 100%);
+    color:#4a3520;min-height:100dvh;overflow-x:hidden;user-select:none;-webkit-user-select:none;
+  }
+  .cloud{position:fixed;background:#fff;border-radius:999px;opacity:.9;pointer-events:none;z-index:0;animation:drift linear infinite}
+  .cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+  .cloud::before{width:55%;height:180%;left:16%;top:-90%}
+  .cloud::after{width:40%;height:130%;right:14%;top:-60%}
+  @keyframes drift{from{transform:translateX(-30vw)}to{transform:translateX(120vw)}}
+  .sun{position:fixed;top:14px;right:16px;width:58px;height:58px;border-radius:50%;z-index:0;pointer-events:none;
+    background:radial-gradient(circle,#fff7ae 0 38%,#ffd93d 62%,#ffb703 100%);box-shadow:0 0 34px 12px rgba(255,217,61,.55);animation:sunpulse 3s ease-in-out infinite}
+  @keyframes sunpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+  .hills{position:fixed;left:0;right:0;bottom:0;height:120px;z-index:0;pointer-events:none;
+    background:radial-gradient(ellipse 70% 100% at 15% 115%,#6fce62 60%,transparent 61%),
+               radial-gradient(ellipse 80% 110% at 85% 118%,#57bd4e 60%,transparent 61%)}
+  #confetti{position:fixed;inset:0;pointer-events:none;z-index:60}
+  .wrap{position:relative;z-index:2;max-width:480px;margin:0 auto;padding:10px 12px 28px}
+  header{display:flex;align-items:center;gap:8px}
+  h1{font-size:26px;letter-spacing:.04em;color:#fff;flex:1;
+     text-shadow:2px 2px 0 #e07b39,-1px -1px 0 #e07b39,1px -1px 0 #e07b39,-1px 1px 0 #e07b39,0 4px 10px rgba(0,0,0,.18)}
+  h1 .sub{display:block;font-size:11px;letter-spacing:.28em;text-shadow:1px 1px 0 rgba(0,0,0,.25)}
+  .langbtn{border:3px solid #fff;background:#ff9f43;color:#fff;font-weight:900;border-radius:999px;
+    padding:7px 13px;font-size:14px;cursor:pointer;box-shadow:0 3px 0 #d97706}
+  .langbtn:active{transform:translateY(2px);box-shadow:0 1px 0 #d97706}
+  .stats{display:flex;gap:8px;margin:10px 0}
+  .stat{flex:1;background:rgba(255,255,255,.92);border:3px solid #ffd93d;border-radius:16px;padding:7px 6px;text-align:center;box-shadow:0 3px 0 rgba(180,120,0,.35)}
+  .stat .lab{font-size:10px;font-weight:800;color:#a16207;letter-spacing:.08em}
+  .stat .val{font-size:19px;font-weight:900;color:#7c4a03;line-height:1.25;white-space:nowrap}
+  .stat .val.small{font-size:15px}
+  #buffChip{display:none;margin:0 0 8px;background:linear-gradient(90deg,#ff5d8f,#ff9f43);color:#fff;font-weight:900;
+    text-align:center;border-radius:999px;padding:7px;font-size:14px;border:3px solid #fff;box-shadow:0 3px 10px rgba(255,93,143,.5)}
+  /* slot machine */
+  .machine{background:linear-gradient(180deg,#ff8fab,#ff5d8f 55%,#e63e73);border:4px solid #fff;border-radius:26px;
+    padding:14px 14px 16px;box-shadow:0 10px 24px rgba(160,30,70,.35),inset 0 2px 0 rgba(255,255,255,.6);position:relative}
+  .lights{display:flex;justify-content:space-between;padding:0 4px 10px}
+  .lights i{width:13px;height:13px;border-radius:50%;background:#ffe66d;box-shadow:0 0 9px 3px rgba(255,230,109,.9);animation:blink .55s steps(2) infinite}
+  .lights i:nth-child(even){animation-delay:.27s;background:#fff;box-shadow:0 0 9px 3px rgba(255,255,255,.9)}
+  @keyframes blink{50%{opacity:.25;box-shadow:none}}
+  .reels{display:flex;gap:10px;background:#7c2d4e;border-radius:18px;padding:10px;box-shadow:inset 0 4px 14px rgba(0,0,0,.45)}
+  .reel{flex:1;background:linear-gradient(180deg,#fffdf5,#fff3d6);border-radius:14px;aspect-ratio:.82;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;position:relative;
+    box-shadow:inset 0 0 0 3px #ffd93d,0 3px 0 rgba(0,0,0,.25)}
+  .reel .emo{font-size:clamp(52px,17vw,78px);line-height:1.1;filter:drop-shadow(0 4px 3px rgba(0,0,0,.18))}
+  .reel .nm{font-size:12px;font-weight:900;color:#7c4a03}
+  .reel .stars{font-size:11px;color:#f59e0b;letter-spacing:1px;min-height:14px}
+  .reel.spinning .emo{animation:reelblur .09s linear infinite}
+  @keyframes reelblur{0%{transform:translateY(-7px)}50%{transform:translateY(7px)}100%{transform:translateY(-7px)}}
+  .reel.land{animation:land .38s cubic-bezier(.2,2.2,.4,1)}
+  @keyframes land{0%{transform:scale(1.14)}100%{transform:scale(1)}}
+  .reel.win{box-shadow:inset 0 0 0 4px #ff5d8f,0 0 18px 5px rgba(255,217,61,.95);background:linear-gradient(180deg,#fffbe6,#ffe9a8)}
+  .result{min-height:34px;text-align:center;color:#fff;font-weight:900;font-size:17px;padding-top:10px;text-shadow:0 2px 3px rgba(0,0,0,.3)}
+  .result .gain{color:#ffe66d}
+  .spinrow{display:flex;gap:10px;margin-top:12px}
+  #spinBtn{flex:1;border:none;cursor:pointer;border-radius:999px;padding:16px 8px;font-size:23px;font-weight:900;color:#fff;letter-spacing:.06em;
+    background:linear-gradient(180deg,#ffd93d,#ff9f43);box-shadow:0 6px 0 #d97706,0 10px 18px rgba(0,0,0,.25);text-shadow:0 2px 2px rgba(160,80,0,.45);
+    font-family:inherit;touch-action:manipulation}
+  #spinBtn:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 #d97706}
+  #spinBtn:disabled{opacity:.65}
+  #autoBtn{border:3px solid #fff;cursor:pointer;border-radius:999px;padding:0 16px;font-size:14px;font-weight:900;color:#fff;
+    background:linear-gradient(180deg,#4cc9f0,#4361ee);box-shadow:0 5px 0 #2b3a9e;font-family:inherit;touch-action:manipulation}
+  #autoBtn.on{background:linear-gradient(180deg,#80ed99,#38b000);box-shadow:0 5px 0 #20700a}
+  #autoBtn:disabled{opacity:.55}
+  .hint{text-align:center;font-size:11px;color:#386641;font-weight:700;margin-top:8px}
+  /* ad */
+  #adBtn{width:100%;margin-top:12px;border:3px dashed #fff;cursor:pointer;border-radius:18px;padding:13px;
+    background:linear-gradient(90deg,#7209b7,#f72585);color:#fff;font-size:16px;font-weight:900;font-family:inherit;
+    box-shadow:0 5px 0 #4a0578;touch-action:manipulation}
+  #adBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #4a0578}
+  #adBtn small{display:block;font-size:11px;font-weight:700;opacity:.92;margin-top:2px}
+  /* panels */
+  .panel{background:rgba(255,255,255,.94);border:3px solid #ffd93d;border-radius:20px;padding:12px;margin-top:14px;box-shadow:0 5px 0 rgba(180,120,0,.3)}
+  .panel h2{font-size:17px;color:#b45309;margin-bottom:10px}
+  .upg{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:2px dashed #fde68a}
+  .upg:last-child{border-bottom:none;padding-bottom:2px}
+  .upg .ic{font-size:30px;width:46px;height:46px;flex:none;display:flex;align-items:center;justify-content:center;background:#fff7e0;border:2px solid #ffd93d;border-radius:14px}
+  .upg .info{flex:1;min-width:0}
+  .upg .t{font-weight:900;font-size:14px}
+  .upg .d{font-size:11px;color:#8a6d3b;font-weight:700}
+  .upg .lv{font-size:11px;font-weight:900;color:#e63e73}
+  .buy{flex:none;border:none;cursor:pointer;border-radius:14px;padding:10px 12px;font-weight:900;font-size:14px;color:#fff;font-family:inherit;
+    background:linear-gradient(180deg,#80ed99,#38b000);box-shadow:0 4px 0 #20700a;min-width:86px;touch-action:manipulation}
+  .buy:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #20700a}
+  .buy:disabled{background:linear-gradient(180deg,#d6ccc2,#b7a99a);box-shadow:0 4px 0 #8a7a68;opacity:.75}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+  .card{background:linear-gradient(180deg,#fffdf5,#eaffea);border:3px solid #b7e4a8;border-radius:16px;padding:8px 4px 7px;text-align:center;position:relative;overflow:hidden}
+  .card.r4{border-color:#c77dff;background:linear-gradient(180deg,#fdf4ff,#f3e8ff)}
+  .card.r5{border-color:#ffd93d;background:linear-gradient(180deg,#fffbe6,#ffe9a8);box-shadow:0 0 12px rgba(255,217,61,.75)}
+  .card.locked{filter:grayscale(1);opacity:.55}
+  .card .emo{font-size:38px;line-height:1.15}
+  .card.locked .emo{filter:brightness(0) opacity(.35)}
+  .card .nm{font-size:12px;font-weight:900}
+  .card .stars{font-size:10px;color:#f59e0b;letter-spacing:1px}
+  .card .meta{font-size:10px;font-weight:800;color:#52796f;line-height:1.5}
+  .card .badge{position:absolute;top:5px;right:5px;background:#ff5d8f;color:#fff;font-size:10px;font-weight:900;border-radius:999px;padding:2px 7px}
+  .card.pop{animation:pop .5s cubic-bezier(.2,2.4,.4,1)}
+  @keyframes pop{0%{transform:scale(.7) rotate(-4deg)}100%{transform:scale(1)}}
+  .fence{text-align:center;font-size:20px;letter-spacing:6px;margin-top:14px;opacity:.9}
+  /* jackpot overlay */
+  #jackpot{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(60,10,40,.45);pointer-events:none}
+  #jackpot.show{display:flex}
+  .jpbox{text-align:center;animation:jpzoom .55s cubic-bezier(.2,2.2,.4,1)}
+  @keyframes jpzoom{0%{transform:scale(.3) rotate(-8deg)}100%{transform:scale(1) rotate(-2deg)}}
+  .jpbox .big{font-size:clamp(44px,14vw,72px);font-weight:900;color:#ffe66d;letter-spacing:.03em;
+    text-shadow:3px 3px 0 #e63e73,-2px -2px 0 #e63e73,2px -2px 0 #e63e73,-2px 2px 0 #e63e73,0 8px 22px rgba(0,0,0,.4)}
+  .jpbox .emo{font-size:76px;animation:bounce .5s ease-in-out infinite alternate}
+  @keyframes bounce{from{transform:translateY(0)}to{transform:translateY(-16px)}}
+  .jpbox .amt{font-size:30px;font-weight:900;color:#fff;text-shadow:0 3px 6px rgba(0,0,0,.5)}
+  /* ad modal */
+  #adModal{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(20,10,40,.72);padding:18px}
+  #adModal.show{display:flex}
+  .adbox{background:#fff;border-radius:22px;padding:22px;max-width:360px;width:100%;text-align:center;border:4px solid #c77dff}
+  .adbox .adtag{font-size:10px;font-weight:900;letter-spacing:.3em;color:#999}
+  .adbox .ademo{font-size:72px;margin:10px 0;animation:bounce .6s ease-in-out infinite alternate}
+  .adbox h3{font-size:19px;margin-bottom:6px}
+  .adbox p{font-size:13px;color:#666;font-weight:700}
+  .bar{height:12px;background:#eee;border-radius:999px;overflow:hidden;margin:16px 0}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7209b7,#f72585);border-radius:999px;transition:width .2s linear}
+  #claimBtn{border:none;cursor:pointer;border-radius:999px;padding:13px 30px;font-size:16px;font-weight:900;color:#fff;font-family:inherit;
+    background:linear-gradient(180deg,#80ed99,#38b000);box-shadow:0 4px 0 #20700a}
+  #claimBtn:disabled{background:#ccc;box-shadow:0 4px 0 #999}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(80px);z-index:80;background:#333;color:#fff;
+    font-weight:800;font-size:14px;border-radius:999px;padding:11px 20px;transition:transform .35s cubic-bezier(.2,1.6,.4,1);
+    max-width:92vw;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.35)}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  .floatcoin{position:fixed;z-index:55;font-weight:900;color:#b45309;font-size:20px;pointer-events:none;
+    text-shadow:0 0 6px #fff,0 2px 2px rgba(255,255,255,.8);animation:floatup 1.15s ease-out forwards}
+  @keyframes floatup{0%{opacity:0;transform:translateY(10px) scale(.7)}20%{opacity:1;transform:translateY(0) scale(1.15)}100%{opacity:0;transform:translateY(-74px) scale(1)}}
+</style>
+</head>
+<body>
+<div class="sun"></div>
+<div class="cloud" style="width:90px;height:26px;top:70px;animation-duration:75s"></div>
+<div class="cloud" style="width:64px;height:20px;top:150px;animation-duration:105s;animation-delay:-40s"></div>
+<div class="hills"></div>
+<canvas id="confetti"></canvas>
+
+<div class="wrap">
+  <header>
+    <h1><span id="title">🎰 スロット牧場</span><span class="sub">SLOT RANCH</span></h1>
+    <button class="langbtn" id="langBtn">EN</button>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><div class="lab" id="labCoins">🪙 コイン</div><div class="val" id="coins">0</div></div>
+    <div class="stat"><div class="lab" id="labCps">🐾 毎秒</div><div class="val small" id="cps">0/s</div></div>
+    <div class="stat"><div class="lab" id="labColl">📖 図鑑</div><div class="val small" id="coll">0/15</div></div>
+  </div>
+  <div id="buffChip"></div>
+
+  <div class="machine">
+    <div class="lights" id="lights"></div>
+    <div class="reels" id="reels"></div>
+    <div class="result" id="result"></div>
+    <div class="spinrow">
+      <button id="spinBtn">🎰 まわす！</button>
+      <button id="autoBtn">🤖 AUTO</button>
+    </div>
+  </div>
+  <div class="hint" id="hint">タップ / スペースキーで回せるよ。同じ動物が揃うと大当たり！</div>
+
+  <button id="adBtn"></button>
+
+  <section class="panel">
+    <h2 id="upgTitle">🛠️ 強化</h2>
+    <div id="upgs"></div>
+  </section>
+
+  <section class="panel">
+    <h2 id="collTitle">🐮 牧場の動物たち</h2>
+    <div class="grid" id="grid"></div>
+  </section>
+  <div class="fence">🌻🌷🌻🌷🌻🌷🌻</div>
+</div>
+
+<div id="jackpot"><div class="jpbox">
+  <div class="emo" id="jpEmo">🦄</div>
+  <div class="big" id="jpBig">大当たり！</div>
+  <div class="amt" id="jpAmt"></div>
+</div></div>
+
+<div id="adModal"><div class="adbox">
+  <div class="adtag">AD</div>
+  <div class="ademo" id="adEmo">🌈</div>
+  <h3 id="adTitle"></h3>
+  <p id="adText"></p>
+  <div class="bar"><i id="adBar"></i></div>
+  <button id="claimBtn" disabled></button>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ============ data ============ */
+const ANIMALS = [
+  {e:"🐤", ja:"ひよこ",   en:"Chick",    star:1},
+  {e:"🐰", ja:"うさぎ",   en:"Rabbit",   star:1},
+  {e:"🐷", ja:"ぶた",     en:"Pig",      star:1},
+  {e:"🐑", ja:"ひつじ",   en:"Sheep",    star:2},
+  {e:"🐐", ja:"やぎ",     en:"Goat",     star:2},
+  {e:"🐔", ja:"にわとり", en:"Chicken",  star:2},
+  {e:"🐮", ja:"うし",     en:"Cow",      star:3},
+  {e:"🐴", ja:"うま",     en:"Horse",    star:3},
+  {e:"🦙", ja:"アルパカ", en:"Alpaca",   star:3},
+  {e:"🐼", ja:"パンダ",   en:"Panda",    star:4},
+  {e:"🐨", ja:"コアラ",   en:"Koala",    star:4},
+  {e:"🦁", ja:"ライオン", en:"Lion",     star:4},
+  {e:"🐯", ja:"トラ",     en:"Tiger",    star:5},
+  {e:"🦒", ja:"キリン",   en:"Giraffe",  star:5},
+  {e:"🦄", ja:"ユニコーン",en:"Unicorn", star:5},
+];
+const STAR_W   = {1:100, 2:52, 3:24, 4:9, 5:3.2};       // base reel weight
+const STAR_CPS = {1:1,   2:3,  3:9,  4:28, 5:90};        // base coins/sec each
+const STAR_VAL = {1:6,   2:14, 3:32, 4:80, 5:220};       // spin coin value
+
+const UPGRADES = [
+  {id:"spin", ic:"🪙", base:40,  growth:1.75,
+   ja:"コイン獲得アップ", en:"Coin Gain Up",
+   dja:"スロットのコイン ×1.6 / Lv", den:"Slot coins ×1.6 / Lv"},
+  {id:"idle", ic:"🌾", base:60,  growth:1.8,
+   ja:"牧場の生産アップ", en:"Ranch Production Up",
+   dja:"動物の毎秒コイン ×1.6 / Lv", den:"Animal coins/sec ×1.6 / Lv"},
+  {id:"luck", ic:"🍀", base:90,  growth:2.0,
+   ja:"ラックアップ", en:"Luck Up",
+   dja:"レア動物が出やすくなる", den:"Rare animals appear more often"},
+  {id:"jack", ic:"💎", base:150, growth:1.9,
+   ja:"大当たり倍率アップ", en:"Jackpot Multiplier Up",
+   dja:"3つ揃いの配当 ×1.8 / Lv", den:"Triple-match payout ×1.8 / Lv"},
+  {id:"auto", ic:"🤖", base:120, growth:1.85,
+   ja:"オート回転", en:"Auto Spin",
+   dja:"自動で回す（Lvで高速化）", den:"Spin automatically (faster per Lv)"},
+];
+
+const T = {
+  ja:{title:"🎰 スロット牧場", coins:"🪙 コイン", cps:"🐾 毎秒", coll:"📖 図鑑",
+      spin:"🎰 まわす！", spinning:"🎰 くるくる…",
+      hint:"タップ / スペースキーで回せるよ。同じ動物が揃うと大当たり！集めた動物は自動でコインを生むよ。",
+      upg:"🛠️ 強化（上限なし）", collT:"🐮 牧場の動物たち", lv:"Lv", owned:"匹",
+      ad:"📺 広告を見て 5分間コイン×2！", adSub:"スロットも放置も全部2倍（デモ広告）",
+      buff:"🔥 コイン×2 バフ中！ 残り",
+      pair:"ペア！", triple:"大当たり！", newAnimal:"🆕 新しい仲間！", levelup:"レベルアップ！",
+      ready:"スロットを回して動物を集めよう！",
+      autoNeed:"オート回転を強化で解放してね", autoOn:"オート回転 ON", autoOff:"オート回転 OFF",
+      adTitle:"🌈 レインボー牧場フェア開催中！", adText:"広告を最後まで見ると、5分間コインが2倍になります。",
+      claim:"🎁 バフを受け取る", wait:"あと {s} 秒…", buffGot:"🔥 5分間コイン×2 スタート！",
+      offline:"おかえり！ 留守の間に 🪙{n} たまったよ", bought:"強化したよ！",
+      perSec:"/秒", nextLv:"次Lvまであと{n}匹"},
+  en:{title:"🎰 Slot Ranch", coins:"🪙 Coins", cps:"🐾 Per sec", coll:"📖 Collection",
+      spin:"🎰 SPIN!", spinning:"🎰 Spinning…",
+      hint:"Tap or press Space to spin. Match animals for a jackpot! Collected animals earn coins automatically.",
+      upg:"🛠️ Upgrades (no cap)", collT:"🐮 Ranch Animals", lv:"Lv", owned:" owned",
+      ad:"📺 Watch ad: Coins ×2 for 5 min!", adSub:"Slot + idle, everything doubled (demo ad)",
+      buff:"🔥 Coins ×2 active! ",
+      pair:"Pair!", triple:"JACKPOT!", newAnimal:"🆕 New friend!", levelup:"Level up!",
+      ready:"Spin the slot to collect animals!",
+      autoNeed:"Unlock Auto Spin in upgrades first", autoOn:"Auto Spin ON", autoOff:"Auto Spin OFF",
+      adTitle:"🌈 Rainbow Ranch Fair is on!", adText:"Watch to the end to double your coins for 5 minutes.",
+      claim:"🎁 Claim boost", wait:"{s}s left…", buffGot:"🔥 Coins ×2 for 5 minutes!",
+      offline:"Welcome back! You earned 🪙{n} while away", bought:"Upgraded!",
+      perSec:"/s", nextLv:"{n} more to next Lv"},
+};
+
+/* ============ state ============ */
+const SAVE_KEY = "slot-ranch-v1";
+let S = {
+  coins: 60, copies: ANIMALS.map(()=>0),
+  upg: {spin:0, idle:0, luck:0, jack:0, auto:0},
+  lang: "ja", buffUntil: 0, spins: 0, jackpots: 0, lastSeen: Date.now(),
+};
+function save(){
+  try{ S.lastSeen = Date.now(); localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){}
+}
+function load(){
+  try{
+    const raw = localStorage.getItem(SAVE_KEY);
+    if(!raw) return;
+    const d = JSON.parse(raw);
+    if(typeof d.coins === "number") S.coins = d.coins;
+    if(Array.isArray(d.copies)) d.copies.forEach((v,i)=>{ if(i<ANIMALS.length && typeof v==="number") S.copies[i]=v; });
+    if(d.upg) for(const k in S.upg) if(typeof d.upg[k]==="number") S.upg[k]=d.upg[k];
+    if(d.lang==="en"||d.lang==="ja") S.lang=d.lang;
+    if(typeof d.buffUntil==="number") S.buffUntil=d.buffUntil;
+    if(typeof d.spins==="number") S.spins=d.spins;
+    if(typeof d.jackpots==="number") S.jackpots=d.jackpots;
+    if(typeof d.lastSeen==="number") S.lastSeen=d.lastSeen;
+  }catch(e){}
+}
+load();
+
+/* ============ helpers ============ */
+const $ = id => document.getElementById(id);
+const t = () => T[S.lang];
+const name = a => S.lang==="ja" ? a.ja : a.en;
+function fmt(n){
+  if(!isFinite(n)) return "∞";
+  const neg = n<0; n = Math.abs(n);
+  const units = ["","K","M","B","T","Qa","Qi","Sx","Sp"];
+  let u = 0;
+  while(n >= 1000 && u < units.length-1){ n/=1000; u++; }
+  let s;
+  if(u===0) s = String(Math.floor(n));
+  else s = (n>=100 ? n.toFixed(0) : n>=10 ? n.toFixed(1) : n.toFixed(2)).replace(/\.0+$/,"").replace(/(\.\d)0$/,"$1");
+  return (neg?"-":"") + s + units[u];
+}
+const buffOn = () => Date.now() < S.buffUntil;
+const buffMult = () => buffOn() ? 2 : 1;
+const levelOf = copies => copies<=0 ? 0 : 1 + Math.floor(Math.log2(copies));
+function animalCps(i){
+  const c = S.copies[i]; if(c<=0) return 0;
+  const a = ANIMALS[i];
+  // duplicates compound: each level (doubling copies) multiplies output further
+  return STAR_CPS[a.star] * (1 + (i%3)*0.25) * c * Math.pow(1.35, levelOf(c)-1);
+}
+function totalCps(){
+  let sum = 0;
+  for(let i=0;i<ANIMALS.length;i++) sum += animalCps(i);
+  return sum * Math.pow(1.6, S.upg.idle) * buffMult();
+}
+const upgCost = u => Math.ceil(u.base * Math.pow(u.growth, S.upg[u.id]));
+function pickAnimal(){
+  let total = 0; const ws = ANIMALS.map(a=>{
+    const w = STAR_W[a.star] * Math.pow(1 + S.upg.luck*0.45, a.star-1);
+    total += w; return w;
+  });
+  let r = Math.random()*total;
+  for(let i=0;i<ws.length;i++){ r -= ws[i]; if(r<=0) return i; }
+  return 0;
+}
+
+/* ============ audio ============ */
+let AC = null;
+function audio(){
+  if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+  if(AC && AC.state==="suspended") AC.resume();
+  return AC;
+}
+function tone(freq, dur, type, vol, delay, slideTo){
+  const ac = audio(); if(!ac) return;
+  const t0 = ac.currentTime + (delay||0);
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type||"sine"; o.frequency.setValueAtTime(freq, t0);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0+dur);
+  g.gain.setValueAtTime(vol||0.12, t0);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+  o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0+dur+0.02);
+}
+const sfx = {
+  tick(){ tone(900+Math.random()*500, .05, "square", .035); },
+  stop(){ tone(220, .12, "triangle", .16, 0, 140); },
+  coin(){ tone(1320,.09,"sine",.12); tone(1760,.16,"sine",.12,.07); },
+  pair(){ [660,880,1100].forEach((f,i)=>tone(f,.16,"triangle",.14,i*.09)); },
+  jackpot(){ [523,659,784,1047,1319,1568,2093].forEach((f,i)=>tone(f,.32,"triangle",.16,i*.11));
+             [262,330,392,523].forEach((f,i)=>tone(f,.5,"sine",.1,i*.11)); },
+  buy(){ tone(740,.1,"triangle",.14); tone(1180,.18,"triangle",.14,.08); },
+  newA(){ [880,1175,1568].forEach((f,i)=>tone(f,.2,"sine",.13,i*.1)); },
+};
+
+/* ============ confetti ============ */
+const cv = $("confetti"), cx = cv.getContext("2d");
+let parts = [], confettiRunning = false;
+function sizeCanvas(){ cv.width = innerWidth; cv.height = innerHeight; }
+addEventListener("resize", sizeCanvas); sizeCanvas();
+function confetti(n, big){
+  const colors = ["#ff5d8f","#ffd93d","#4cc9f0","#80ed99","#c77dff","#ff9f43"];
+  for(let i=0;i<n;i++){
+    parts.push({x:Math.random()*cv.width, y:-20-Math.random()*cv.height*0.35,
+      vx:(Math.random()-.5)*3.2, vy:2.4+Math.random()*3.6,
+      w:6+Math.random()*(big?11:7), h:8+Math.random()*8,
+      rot:Math.random()*Math.PI, vr:(Math.random()-.5)*.28,
+      c:colors[(Math.random()*colors.length)|0]});
+  }
+  if(!confettiRunning){ confettiRunning = true; requestAnimationFrame(confettiLoop); }
+}
+function confettiLoop(){
+  cx.clearRect(0,0,cv.width,cv.height);
+  parts = parts.filter(p=>p.y < cv.height+30);
+  for(const p of parts){
+    p.x+=p.vx; p.y+=p.vy; p.rot+=p.vr; p.vx*=0.995;
+    cx.save(); cx.translate(p.x,p.y); cx.rotate(p.rot);
+    cx.fillStyle=p.c; cx.fillRect(-p.w/2,-p.h/2,p.w,p.h); cx.restore();
+  }
+  if(parts.length) requestAnimationFrame(confettiLoop);
+  else { confettiRunning=false; cx.clearRect(0,0,cv.width,cv.height); }
+}
+
+/* ============ build UI ============ */
+$("lights").innerHTML = "<i></i>".repeat(9);
+const reelEls = [];
+for(let i=0;i<3;i++){
+  const d = document.createElement("div");
+  d.className = "reel";
+  d.innerHTML = '<div class="emo">❓</div><div class="stars"></div><div class="nm"></div>';
+  $("reels").appendChild(d); reelEls.push(d);
+}
+function setReel(i, ai){
+  const a = ANIMALS[ai], el = reelEls[i];
+  el.querySelector(".emo").textContent = a.e;
+  el.querySelector(".stars").textContent = "★".repeat(a.star);
+  el.querySelector(".nm").textContent = name(a);
+}
+[0,6,14].forEach((ai,i)=>setReel(i,ai));
+
+const upgEls = {};
+for(const u of UPGRADES){
+  const row = document.createElement("div"); row.className="upg";
+  row.innerHTML = '<div class="ic">'+u.ic+'</div><div class="info"><div class="t"></div><div class="d"></div></div><button class="buy"></button>';
+  row.querySelector(".buy").addEventListener("click", ()=>buyUpgrade(u));
+  $("upgs").appendChild(row); upgEls[u.id]=row;
+}
+const cardEls = [];
+ANIMALS.forEach((a,i)=>{
+  const d = document.createElement("div");
+  d.className = "card r"+a.star;
+  d.innerHTML = '<div class="badge" style="display:none"></div><div class="emo">'+a.e+'</div>'+
+    '<div class="nm"></div><div class="stars">'+"★".repeat(a.star)+'</div><div class="meta"></div>';
+  $("grid").appendChild(d); cardEls.push(d);
+});
+
+/* ============ render ============ */
+let autoOn = false;
+function render(){
+  const L = t();
+  document.documentElement.lang = S.lang;
+  $("title").textContent = L.title;
+  $("langBtn").textContent = S.lang==="ja" ? "EN" : "日本語";
+  $("labCoins").textContent = L.coins;
+  $("labCps").textContent = L.cps;
+  $("labColl").textContent = L.coll;
+  $("coins").textContent = "🪙 " + fmt(S.coins);
+  $("cps").textContent = fmt(totalCps()) + L.perSec;
+  const owned = S.copies.filter(c=>c>0).length;
+  $("coll").textContent = owned + "/" + ANIMALS.length;
+  $("hint").textContent = L.hint;
+  $("upgTitle").textContent = L.upg;
+  $("collTitle").textContent = L.collT;
+  if(!spinning) $("spinBtn").textContent = L.spin;
+  $("autoBtn").textContent = "🤖 AUTO" + (S.upg.auto>0 ? (autoOn?" ●":" ○") : " 🔒");
+  $("autoBtn").classList.toggle("on", autoOn);
+  // ad button / buff chip
+  const on = buffOn();
+  $("adBtn").style.display = on ? "none" : "";
+  $("adBtn").innerHTML = L.ad + "<small>" + L.adSub + "</small>";
+  const chip = $("buffChip");
+  if(on){
+    const sec = Math.ceil((S.buffUntil - Date.now())/1000);
+    chip.style.display = "block";
+    chip.textContent = L.buff + Math.floor(sec/60) + ":" + String(sec%60).padStart(2,"0");
+  } else chip.style.display = "none";
+  // upgrades
+  for(const u of UPGRADES){
+    const row = upgEls[u.id], cost = upgCost(u);
+    row.querySelector(".t").innerHTML =
+      (S.lang==="ja"?u.ja:u.en) + ' <span class="lv">' + L.lv + S.upg[u.id] + "</span>";
+    row.querySelector(".d").textContent = S.lang==="ja" ? u.dja : u.den;
+    const b = row.querySelector(".buy");
+    b.textContent = "🪙 " + fmt(cost);
+    b.disabled = S.coins < cost;
+  }
+  // collection
+  ANIMALS.forEach((a,i)=>{
+    const d = cardEls[i], c = S.copies[i];
+    d.classList.toggle("locked", c<=0);
+    d.querySelector(".nm").textContent = c>0 ? name(a) : "？？？";
+    const badge = d.querySelector(".badge");
+    if(c>0){ badge.style.display=""; badge.textContent = "×"+fmt(c); }
+    else badge.style.display="none";
+    if(c>0){
+      const lv = levelOf(c), nextAt = Math.pow(2, lv);
+      d.querySelector(".meta").innerHTML =
+        L.lv + lv + " ・ " + fmt(animalCps(i)*Math.pow(1.6,S.upg.idle)*buffMult()) + L.perSec +
+        "<br>" + L.nextLv.replace("{n}", fmt(nextAt-c));
+    } else {
+      d.querySelector(".meta").textContent = "★".repeat(a.star);
+    }
+  });
+}
+
+/* ============ toast / float ============ */
+let toastTimer = null;
+function toast(msg){
+  const el = $("toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>el.classList.remove("show"), 2600);
+}
+function floatText(txt, x, y){
+  const el = document.createElement("div");
+  el.className="floatcoin"; el.textContent=txt;
+  el.style.left = x+"px"; el.style.top = y+"px";
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(), 1200);
+}
+
+/* ============ spin ============ */
+let spinning = false;
+function spin(){
+  if(spinning) return;
+  audio();
+  spinning = true;
+  $("spinBtn").disabled = true;
+  $("spinBtn").textContent = t().spinning;
+  $("result").textContent = "";
+  reelEls.forEach(el=>el.classList.remove("win","land"));
+  const finals = [pickAnimal(), pickAnimal(), pickAnimal()];
+  const stopped = [false,false,false];
+  const iv = setInterval(()=>{
+    for(let i=0;i<3;i++) if(!stopped[i]) setReel(i, (Math.random()*ANIMALS.length)|0);
+    sfx.tick();
+  }, 75);
+  [620, 940, 1280].forEach((ms,i)=>{
+    setTimeout(()=>{
+      stopped[i] = true;
+      setReel(i, finals[i]);
+      reelEls[i].classList.add("land");
+      sfx.stop();
+      if(i===2){ clearInterval(iv); setTimeout(()=>finishSpin(finals), 180); }
+    }, ms);
+  });
+}
+function finishSpin(finals){
+  spinning = false;
+  $("spinBtn").disabled = false;
+  S.spins++;
+  const L = t();
+  // collect the 3 animals shown
+  const newOnes = [], leveled = [];
+  for(const ai of finals){
+    const before = S.copies[ai], lvBefore = levelOf(before);
+    S.copies[ai]++;
+    if(before===0 && !newOnes.includes(ai)) newOnes.push(ai);
+    else if(levelOf(S.copies[ai])>lvBefore && !leveled.includes(ai)) leveled.push(ai);
+    const card = cardEls[ai];
+    card.classList.remove("pop"); void card.offsetWidth; card.classList.add("pop");
+  }
+  // coin payout
+  const counts = {};
+  finals.forEach(ai=>counts[ai]=(counts[ai]||0)+1);
+  const maxSame = Math.max(...Object.values(counts));
+  let base = finals.reduce((s,ai)=>s+STAR_VAL[ANIMALS[ai].star], 0);
+  let mult = 1, label = "";
+  if(maxSame===3){
+    mult = 22 * Math.pow(1.8, S.upg.jack);
+    label = "🎉 " + L.triple;
+    S.jackpots++;
+  } else if(maxSame===2){
+    mult = 3.2;
+    label = "✨ " + L.pair;
+  }
+  const gain = Math.round(base * mult * Math.pow(1.6, S.upg.spin) * buffMult());
+  S.coins += gain;
+  // highlight matching reels
+  if(maxSame>=2){
+    const winAi = finals.find(ai=>counts[ai]===maxSame);
+    finals.forEach((ai,i)=>{ if(ai===winAi) reelEls[i].classList.add("win"); });
+  }
+  let msg = (label ? label+" " : "") + '<span class="gain">🪙 +' + fmt(gain) + "</span>";
+  if(newOnes.length) msg += "　" + L.newAnimal + " " + newOnes.map(ai=>ANIMALS[ai].e+name(ANIMALS[ai])).join(" ");
+  else if(leveled.length) msg += "　⬆️ " + leveled.map(ai=>ANIMALS[ai].e).join("") + " " + L.levelup;
+  $("result").innerHTML = msg;
+  const r = $("reels").getBoundingClientRect();
+  floatText("🪙 +" + fmt(gain), r.left + r.width/2 - 40, r.top - 6);
+  if(maxSame===3){
+    sfx.jackpot();
+    confetti(190, true);
+    $("jpEmo").textContent = ANIMALS[finals[0]].e.repeat(3);
+    $("jpBig").textContent = L.triple;
+    $("jpAmt").textContent = "🪙 +" + fmt(gain);
+    const jp = $("jackpot"); jp.classList.add("show");
+    setTimeout(()=>jp.classList.remove("show"), 2100);
+  } else if(maxSame===2){
+    sfx.pair(); confetti(55, false);
+  } else if(newOnes.length){
+    sfx.newA(); confetti(35, false);
+  } else {
+    sfx.coin();
+  }
+  render(); save();
+  if(autoOn) scheduleAuto();
+}
+
+/* ============ auto spin ============ */
+let autoTimer = null;
+function autoInterval(){ return Math.max(450, 2600 - S.upg.auto*260); }
+function scheduleAuto(){
+  clearTimeout(autoTimer);
+  if(!autoOn) return;
+  autoTimer = setTimeout(()=>{ if(autoOn && !spinning) spin(); else if(autoOn) scheduleAuto(); }, autoInterval());
+}
+$("autoBtn").addEventListener("click", ()=>{
+  audio();
+  if(S.upg.auto<=0){ toast(t().autoNeed); return; }
+  autoOn = !autoOn;
+  toast(autoOn ? t().autoOn : t().autoOff);
+  if(autoOn && !spinning) spin(); else scheduleAuto();
+  render();
+});
+
+/* ============ upgrades ============ */
+function buyUpgrade(u){
+  const cost = upgCost(u);
+  if(S.coins < cost) return;
+  audio();
+  S.coins -= cost;
+  S.upg[u.id]++;
+  sfx.buy();
+  toast(u.ic + " " + (S.lang==="ja"?u.ja:u.en) + " " + t().lv + S.upg[u.id] + "！");
+  render(); save();
+}
+
+/* ============ rewarded ad (demo) ============ */
+let adTimer = null;
+$("adBtn").addEventListener("click", ()=>{
+  audio();
+  const L = t();
+  $("adTitle").textContent = L.adTitle;
+  $("adText").textContent = L.adText;
+  $("adEmo").textContent = ["🌈","🦄","🌻","🐮","🎡"][(Math.random()*5)|0];
+  const claim = $("claimBtn");
+  claim.disabled = true;
+  let remain = 3;
+  const tickAd = ()=>{
+    claim.textContent = remain>0 ? L.wait.replace("{s}", remain) : L.claim;
+    $("adBar").style.width = ((3-remain)/3*100) + "%";
+    if(remain<=0){ claim.disabled=false; clearInterval(adTimer); return; }
+    remain--;
+  };
+  tickAd();
+  adTimer = setInterval(tickAd, 1000);
+  $("adModal").classList.add("show");
+});
+$("claimBtn").addEventListener("click", ()=>{
+  $("adModal").classList.remove("show");
+  S.buffUntil = Date.now() + 5*60*1000;
+  sfx.jackpot(); confetti(80, false);
+  toast(t().buffGot);
+  render(); save();
+});
+
+/* ============ input ============ */
+$("spinBtn").addEventListener("click", spin);
+addEventListener("keydown", e=>{
+  if(e.code==="Space" || e.key===" "){
+    e.preventDefault();
+    if(!e.repeat && !$("adModal").classList.contains("show")) spin();
+  }
+});
+$("langBtn").addEventListener("click", ()=>{
+  S.lang = S.lang==="ja" ? "en" : "ja";
+  $("result").textContent = "";
+  render(); save();
+});
+
+/* ============ idle tick + offline ============ */
+(function offline(){
+  const elapsed = (Date.now() - S.lastSeen)/1000;
+  if(elapsed > 120){
+    const gain = Math.floor(totalCps() * Math.min(elapsed, 8*3600) * 0.5);
+    if(gain > 0){
+      S.coins += gain;
+      setTimeout(()=>toast(t().offline.replace("{n}", fmt(gain))), 600);
+    }
+  }
+})();
+let lastTick = Date.now(), saveCounter = 0, wasBuff = buffOn();
+setInterval(()=>{
+  const now = Date.now(), dt = (now-lastTick)/1000;
+  lastTick = now;
+  S.coins += totalCps() * dt;
+  if(buffOn() !== wasBuff){ wasBuff = buffOn(); }
+  render();
+  if(++saveCounter >= 50){ saveCounter = 0; save(); }   // save every ~5s
+}, 100);
+addEventListener("beforeunload", save);
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden) save(); });
+
+$("result").textContent = t().ready;
+render();
+</script>
+</body>
+</html>

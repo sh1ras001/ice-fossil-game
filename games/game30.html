@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>もじ探し | Moji Hunt</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+  background:linear-gradient(180deg,#8fd8ff 0%,#c9f2ff 34%,#fff6d8 72%,#ffe3ec 100%);
+  min-height:100dvh;color:#33415c;overflow-x:hidden;
+}
+body::before,body::after{content:"";position:fixed;border-radius:50%;background:rgba(255,255,255,.75);pointer-events:none;z-index:0}
+body::before{width:220px;height:70px;top:26px;left:-60px;box-shadow:70px 14px 0 -8px rgba(255,255,255,.7),150px 4px 0 -18px rgba(255,255,255,.6)}
+body::after{width:180px;height:60px;top:110px;right:-70px;box-shadow:-70px 12px 0 -10px rgba(255,255,255,.65)}
+#app{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:10px 12px 34px}
+header{display:flex;align-items:center;gap:8px}
+.logo{flex:1;text-align:left;line-height:1}
+.logo h1{margin:2px 0 0;font-size:34px;letter-spacing:.04em;color:#ff5d8f;text-shadow:2px 2px 0 #fff,4px 4px 0 rgba(255,183,3,.55)}
+.logo p{margin:4px 0 0;font-size:12px;font-weight:700;color:#5b7aa6}
+.pill{display:inline-flex;align-items:center;gap:5px;background:#fff;border:3px solid #ffd166;border-radius:999px;padding:6px 11px;font-weight:900;font-size:16px;box-shadow:0 3px 0 rgba(0,0,0,.08);white-space:nowrap}
+.iconbtn{border:3px solid #fff;background:#fff;border-radius:999px;min-width:42px;height:42px;font-size:18px;font-weight:900;color:#33415c;box-shadow:0 3px 0 rgba(0,0,0,.1);cursor:pointer;padding:0 10px}
+.iconbtn:active{transform:translateY(2px);box-shadow:none}
+#buffChip{display:none;margin-top:9px;background:linear-gradient(90deg,#ff5d8f,#ffb703);color:#fff;font-weight:900;border-radius:999px;padding:8px 14px;text-align:center;box-shadow:0 4px 14px rgba(255,93,143,.4);animation:buffPulse 1.2s ease-in-out infinite alternate}
+@keyframes buffPulse{from{transform:scale(1)}to{transform:scale(1.02)}}
+#adBtn{width:100%;margin-top:10px;border:none;cursor:pointer;border-radius:18px;padding:13px 12px;font-size:16px;font-weight:900;color:#fff;background:linear-gradient(90deg,#7b2ff7,#ff5d8f);box-shadow:0 5px 0 #5a1fb8,0 10px 20px rgba(123,47,247,.3)}
+#adBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #5a1fb8}
+#adBtn small{display:block;font-size:12px;font-weight:700;opacity:.92;margin-top:2px}
+.card{background:rgba(255,255,255,.92);border:4px solid #fff;border-radius:26px;box-shadow:0 10px 28px rgba(51,65,92,.16);padding:12px;margin-top:12px}
+#hud{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center}
+.hudbox{background:#f2f8ff;border-radius:16px;padding:7px 4px}
+.hudbox .label{font-size:11px;font-weight:900;color:#7a93b8;letter-spacing:.08em}
+.hudbox .val{font-size:23px;font-weight:900;line-height:1.15}
+#comboVal{color:#ff7b00}
+#timebarWrap{height:16px;background:#e3edf9;border-radius:999px;overflow:hidden;margin-top:10px;border:2px solid #fff;box-shadow:inset 0 2px 5px rgba(0,0,0,.12)}
+#timebar{height:100%;width:100%;border-radius:999px;background:linear-gradient(90deg,#06d6a0,#8be04e);transition:width .12s linear}
+#timebar.low{background:linear-gradient(90deg,#ef476f,#ff8fa3);animation:lowBlink .45s steps(2) infinite}
+@keyframes lowBlink{50%{filter:brightness(1.35)}}
+#comboWrap{height:8px;background:#ffe8d6;border-radius:99px;overflow:hidden;margin-top:7px}
+#comboBar{height:100%;width:0;background:linear-gradient(90deg,#ffb703,#ff5d8f)}
+#targets{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px;min-height:36px}
+.chip{background:#fff;border:2.5px solid #a8dadc;color:#1d6f77;font-weight:900;font-size:17px;border-radius:999px;padding:4px 13px;box-shadow:0 2px 0 rgba(0,0,0,.07);transition:all .3s}
+.chip.done{background:#06d6a0;border-color:#06d6a0;color:#fff;text-decoration:line-through;transform:scale(.92);opacity:.75}
+#boardWrap{position:relative;margin-top:11px}
+#grid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;background:linear-gradient(145deg,#fff3b0,#ffe5ec);padding:9px;border-radius:22px;border:3px solid #ffd166;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:inset 0 3px 10px rgba(255,183,3,.25)}
+.cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:13px;font-size:clamp(20px,6.2vw,30px);font-weight:900;color:#33415c;box-shadow:0 2px 0 rgba(51,65,92,.14);transition:background .12s,transform .12s,color .12s;pointer-events:none}
+.cell.sel{background:#ffb703;color:#5c3d00;transform:scale(1.1);box-shadow:0 0 0 3px #ff8500,0 4px 10px rgba(255,133,0,.45);z-index:2}
+.cell.f0{background:#b8f1cc;color:#075e35}.cell.f1{background:#ffd6e8;color:#8a1042}
+.cell.f2{background:#bde0fe;color:#0b4f8a}.cell.f3{background:#fff0a6;color:#7a5200}
+.cell.f4{background:#e3c8ff;color:#4b1d8f}.cell.f5{background:#ffc9a3;color:#8a3b00}
+.cell.hint{animation:hintPulse .45s ease-in-out infinite alternate;box-shadow:0 0 0 4px #ff5d8f}
+@keyframes hintPulse{from{transform:scale(1)}to{transform:scale(1.14);background:#ffe0ec}}
+.cell.pop{animation:cellPop .45s ease}
+@keyframes cellPop{35%{transform:scale(1.28) rotate(-4deg)}70%{transform:scale(1.12) rotate(3deg)}}
+.shake{animation:shake .35s ease}
+@keyframes shake{20%{transform:translateX(-6px)}45%{transform:translateX(6px)}70%{transform:translateX(-4px)}}
+.floatPt{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:24px;color:#ff5d8f;text-shadow:2px 2px 0 #fff,-1px -1px 0 #fff;pointer-events:none;z-index:6;animation:floatUp 1s ease-out forwards;white-space:nowrap}
+.floatPt.coin{color:#e09f00;font-size:18px}
+@keyframes floatUp{to{transform:translate(-50%,-190%);opacity:0}}
+.spark{position:absolute;width:9px;height:9px;border-radius:3px;pointer-events:none;z-index:5;animation:burst .75s ease-out forwards}
+@keyframes burst{to{transform:translate(var(--dx),var(--dy)) rotate(320deg) scale(.2);opacity:0}}
+#banner{position:absolute;inset:0;display:none;align-items:center;justify-content:center;z-index:8;pointer-events:none}
+#banner span{background:rgba(255,255,255,.95);border:4px solid #ffb703;color:#ff5d8f;font-size:30px;font-weight:900;border-radius:22px;padding:12px 22px;box-shadow:0 12px 30px rgba(0,0,0,.2);animation:bannerIn .4s cubic-bezier(.2,1.6,.4,1);text-align:center}
+@keyframes bannerIn{from{transform:scale(.4) rotate(-6deg);opacity:0}}
+#controls{display:flex;gap:9px;margin-top:12px}
+#startBtn{flex:1;border:none;cursor:pointer;border-radius:20px;padding:16px;font-size:22px;font-weight:900;color:#fff;background:linear-gradient(180deg,#ff8fab,#ff5d8f);box-shadow:0 6px 0 #c9184a,0 12px 22px rgba(255,93,143,.35);letter-spacing:.05em}
+#startBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #c9184a}
+#startBtn:disabled{filter:grayscale(.35);opacity:.65}
+#hintBtn{border:none;cursor:pointer;border-radius:20px;padding:0 18px;font-size:17px;font-weight:900;color:#7a5200;background:linear-gradient(180deg,#ffe66d,#ffd166);box-shadow:0 6px 0 #d9a400}
+#hintBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #d9a400}
+#hintBtn:disabled{opacity:.55;filter:grayscale(.4)}
+#howto{text-align:center;font-size:13.5px;font-weight:700;color:#5b7aa6;margin:10px 4px 0;line-height:1.55}
+h2.sec{margin:4px 2px 10px;font-size:20px;color:#33415c}
+h2.sec small{font-size:12px;color:#7a93b8;font-weight:800}
+.up{display:flex;align-items:center;gap:11px;background:#f7fbff;border:2.5px solid #e0eefc;border-radius:19px;padding:10px 11px;margin-bottom:9px}
+.up .ic{font-size:30px;width:52px;height:52px;flex:none;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:16px;box-shadow:0 3px 0 rgba(0,0,0,.08)}
+.up .info{flex:1;min-width:0}
+.up .name{font-weight:900;font-size:16px}
+.up .name .lv{background:#118ab2;color:#fff;border-radius:99px;font-size:12px;padding:2px 8px;margin-left:5px;vertical-align:2px}
+.up .desc{font-size:12.5px;font-weight:700;color:#6b84a8;margin-top:2px;line-height:1.4}
+.buybtn{flex:none;border:none;cursor:pointer;border-radius:15px;padding:11px 13px;font-size:15px;font-weight:900;color:#fff;background:linear-gradient(180deg,#06d6a0,#049a72);box-shadow:0 4px 0 #03775a;min-width:92px}
+.buybtn:active{transform:translateY(3px);box-shadow:0 1px 0 #03775a}
+.buybtn:disabled{background:#c4d2e4;box-shadow:0 4px 0 #9db2cc;cursor:default}
+.overlay{position:fixed;inset:0;background:rgba(30,41,70,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px;overflow:hidden}
+.overlay.show{display:flex}
+.modal{position:relative;background:linear-gradient(180deg,#ffffff,#fff6e5);border:5px solid #ffd166;border-radius:30px;max-width:440px;width:100%;padding:24px 20px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.35);animation:modalIn .45s cubic-bezier(.2,1.5,.4,1);z-index:2;max-height:92dvh;overflow-y:auto}
+@keyframes modalIn{from{transform:scale(.6) translateY(50px);opacity:0}}
+.modal h2{margin:0;font-size:32px;color:#ff5d8f}
+#rankBadge{width:96px;height:96px;margin:12px auto 4px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:900;color:#fff;background:radial-gradient(circle at 32% 28%,#ffe66d,#ffb703 55%,#fb8500);box-shadow:0 8px 0 #d97706,0 16px 30px rgba(251,133,0,.45);animation:rankSpin .8s cubic-bezier(.2,1.4,.4,1)}
+@keyframes rankSpin{from{transform:rotate(-180deg) scale(.2);opacity:0}}
+#resScore{font-size:46px;font-weight:900;color:#118ab2;line-height:1.1}
+.resGrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:14px 0}
+.resGrid div{background:#f2f8ff;border-radius:15px;padding:9px 3px}
+.resGrid .l{font-size:11px;font-weight:900;color:#7a93b8}
+.resGrid .v{font-size:20px;font-weight:900}
+#resCoins{font-size:24px;font-weight:900;color:#e09f00;background:#fff8db;border:3px dashed #ffd166;border-radius:16px;padding:10px}
+.bigbtn{width:100%;border:none;cursor:pointer;border-radius:19px;padding:15px;font-size:20px;font-weight:900;color:#fff;background:linear-gradient(180deg,#ff8fab,#ff5d8f);box-shadow:0 6px 0 #c9184a;margin-top:15px}
+.bigbtn:active{transform:translateY(4px);box-shadow:0 2px 0 #c9184a}
+.ghostbtn{width:100%;border:3px solid #dbe7f5;cursor:pointer;border-radius:19px;padding:12px;font-size:16px;font-weight:900;color:#5b7aa6;background:#fff;margin-top:9px}
+.confetti{position:absolute;top:-20px;width:11px;height:16px;border-radius:3px;z-index:1;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110dvh) rotate(720deg);opacity:.15}}
+#adBox{font-size:64px;margin:8px 0;animation:adBounce .7s ease-in-out infinite alternate}
+@keyframes adBounce{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-12px) rotate(4deg)}}
+#adBarWrap{height:14px;background:#e3edf9;border-radius:99px;overflow:hidden;margin:14px 0 6px}
+#adBar{height:100%;width:0;background:linear-gradient(90deg,#7b2ff7,#ff5d8f)}
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,80px);background:#33415c;color:#fff;font-weight:900;border-radius:999px;padding:12px 20px;z-index:80;transition:transform .35s cubic-bezier(.2,1.4,.4,1);box-shadow:0 10px 26px rgba(0,0,0,.3);max-width:92vw;text-align:center;font-size:15px}
+#toast.show{transform:translate(-50%,0)}
+footer{text-align:center;font-size:12px;font-weight:700;color:#7a93b8;margin-top:16px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo"><h1 id="title">🔍 もじ探し</h1><p id="subtitle">なぞって見つけるワードサーチ</p></div>
+    <div class="pill">🪙 <span id="coinVal">0</span></div>
+    <button class="iconbtn" id="langBtn">EN</button>
+    <button class="iconbtn" id="soundBtn">🔊</button>
+  </header>
+
+  <div id="buffChip"></div>
+  <button id="adBtn"></button>
+
+  <div class="card">
+    <div id="hud">
+      <div class="hudbox"><div class="label" id="lbTime">TIME</div><div class="val" id="timeVal">60</div></div>
+      <div class="hudbox"><div class="label" id="lbScore">SCORE</div><div class="val" id="scoreVal">0</div></div>
+      <div class="hudbox"><div class="label" id="lbCombo">COMBO</div><div class="val" id="comboVal">×1.0</div></div>
+    </div>
+    <div id="timebarWrap"><div id="timebar"></div></div>
+    <div id="comboWrap"><div id="comboBar"></div></div>
+    <div id="targets"></div>
+    <div id="boardWrap">
+      <div id="grid"></div>
+      <div id="banner"><span id="bannerText"></span></div>
+    </div>
+    <div id="controls">
+      <button id="startBtn"></button>
+      <button id="hintBtn"></button>
+    </div>
+    <p id="howto"></p>
+  </div>
+
+  <div class="card">
+    <h2 class="sec"><span id="shopTitle"></span> <small id="shopSub"></small></h2>
+    <div id="shop"></div>
+  </div>
+  <footer id="bestLine"></footer>
+</div>
+
+<div class="overlay" id="resultOv">
+  <div class="modal">
+    <h2 id="resTitle"></h2>
+    <div id="rankBadge">S</div>
+    <div id="resScore">0</div>
+    <div class="resGrid">
+      <div><div class="l" id="resWordsL"></div><div class="v" id="resWords">0</div></div>
+      <div><div class="l" id="resComboL"></div><div class="v" id="resCombo">0</div></div>
+      <div><div class="l" id="resBoardL"></div><div class="v" id="resBoards">0</div></div>
+    </div>
+    <div id="resCoins"></div>
+    <button class="bigbtn" id="againBtn"></button>
+    <button class="ghostbtn" id="closeResBtn"></button>
+  </div>
+</div>
+
+<div class="overlay" id="adOv">
+  <div class="modal">
+    <h2 id="adTitle"></h2>
+    <div id="adBox">🎁</div>
+    <div id="adDesc" style="font-weight:800;color:#5b7aa6;line-height:1.6"></div>
+    <div id="adBarWrap"><div id="adBar"></div></div>
+    <div id="adCount" style="font-weight:900;color:#ff5d8f"></div>
+    <button class="bigbtn" id="adClaimBtn" disabled style="opacity:.5"></button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ============ data ============ */
+const N = 8;
+const WORDS = {
+  ja:["さくら","ねこ","いぬ","うみ","そら","ほし","つき","はな","やま","かわ","ゆき","あめ","かぜ","たいよう","ひまわり","りんご","みかん","ぶどう","すいか","もも","さかな","とり","ちょう","かえる","うさぎ","くま","ぱんだ","きりん","ぞう","らいおん","でんしゃ","くるま","ふね","ひこうき","じてんしゃ","がっこう","ともだち","おかし","けーき","ぷりん","あいす","らーめん","すし","ぱん","たまご","ぎゅうにゅう","ほん","えんぴつ","かさ","ぼうし","くつ","とけい","でんわ","かめら","ぎたー","ぴあの","うた","ゆめ","ひかり","にじ","もり","しま","はし","まち","いえ","まど","まくら","かぎ","てがみ","しゃしん","りょこう","うんどう","おんがく","えいが","げーむ"],
+  en:["CAT","DOG","SUN","SKY","SEA","STAR","MOON","RAIN","SNOW","WIND","TREE","FLOWER","APPLE","GRAPE","PEACH","LEMON","MELON","BERRY","HORSE","RABBIT","PANDA","TIGER","BEAR","FISH","BIRD","FROG","DUCK","CAKE","MILK","EGG","RICE","SOUP","PIZZA","HONEY","CANDY","MUSIC","PIANO","GUITAR","SONG","DREAM","LIGHT","RAINBOW","OCEAN","RIVER","MOUNT","ISLAND","BRIDGE","TRAIN","PLANE","SHIP","HOUSE","DOOR","KEY","BOOK","CLOCK","PHONE","CAMERA","HAPPY","SMILE","MAGIC","HEART","CLOUD","BEACH","FOREST","GARDEN","SUMMER","WINTER","SPRING"]
+};
+const FILL = { ja:"あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん", en:"ABCDEFGHIJKLMNOPQRSTUVWXYZ" };
+const I18N = {
+  ja:{title:"🔍 もじ探し",subtitle:"なぞって見つけるワードサーチ",time:"のこり",score:"スコア",combo:"コンボ",
+    start:"▶ スタート！",playing:"プレイ中…",again:"▶ もう1回！",hint:"💡 ヒント",
+    howto:"お題の言葉をグリッドの中で見つけて、指（マウス）でなぞろう！<br>タテ・ヨコ・ナナメ、逆向きもOK。全部見つけると +8秒＆次の盤面へ！<br>続けて見つけるとコンボ倍率アップ🔥",
+    shop:"🛠️ 強化ショップ",shopSub:"上限なし・どんどんインフレ！",
+    ad:"🎬 広告を見て5分間バフ！",adSub:"コイン×2 ・ スコア×1.5 ・ 制限時間+15秒",
+    buff:"🔥 バフ中！コイン×2 / スコア×1.5 / 時間+15秒　残り ",
+    adTitle:"🎬 リワード広告",adDesc:"広告視聴中…（デモ）<br>見終わると5分間バフが付きます！",adWait:"あと ",adSec:" 秒",adClaim:"🎁 バフを受け取る！",
+    buffOn:"🔥 バフ開始！5分間コイン×2！",buffOff:"バフが切れました",
+    resTitle:"🎉 タイムアップ！",resWords:"見つけた言葉",resCombo:"最大コンボ",resBoards:"クリア盤面",
+    resCoins:"🪙 ゲットしたコイン ",close:"とじる",best:"🏆 ベストスコア：",
+    clear:"🎊 全クリア！ +8秒",found:"みつけた！",needStart:"▶ スタートを押してね！",
+    noCoin:"🪙 コインが足りないよ",upgraded:"強化した！ ",hintReady:"💡 ヒントOK！",
+    up:{time:["⏰","タイムアップ",v=>"制限時間 +"+(v*4)+"秒（次 +4秒）"],
+        coin:["🪙","コインブースト",v=>"コイン ×"+fmt(1.5**v)+"（次 ×1.5）"],
+        score:["⭐","スコアブースト",v=>"スコア ×"+fmt(1.45**v)+"（次 ×1.45）"],
+        combo:["🔥","コンボマスター",v=>"コンボ1つで +"+Math.round((0.5+0.12*v)*100)+"%（次 +12%）"],
+        hint:["💡","ヒント名人",v=>"ヒント待ち "+hintCd(v).toFixed(0)+"秒"+(v>=3?"・2文字目も光る":"・Lv3で2文字目も光る")]} },
+  en:{title:"🔍 Moji Hunt",subtitle:"Trace the hidden words!",time:"TIME",score:"SCORE",combo:"COMBO",
+    start:"▶ START!",playing:"PLAYING…",again:"▶ PLAY AGAIN!",hint:"💡 HINT",
+    howto:"Find each target word in the grid and trace it with your finger (or mouse)!<br>Horizontal, vertical, diagonal — backwards counts too. Clear the board for +8s!<br>Chain finds quickly to raise your combo multiplier 🔥",
+    shop:"🛠️ Upgrades",shopSub:"No cap — infinite inflation!",
+    ad:"🎬 Watch ad: 5-min BUFF!",adSub:"Coins ×2 ・ Score ×1.5 ・ Time +15s",
+    buff:"🔥 BUFF ON! Coins ×2 / Score ×1.5 / +15s — left ",
+    adTitle:"🎬 Rewarded Ad",adDesc:"Watching ad… (demo)<br>Finish to get a 5-minute buff!",adWait:"",adSec:"s left",adClaim:"🎁 Claim buff!",
+    buffOn:"🔥 Buff started! Coins ×2 for 5 min!",buffOff:"Buff expired",
+    resTitle:"🎉 TIME UP!",resWords:"Words found",resCombo:"Max combo",resBoards:"Boards cleared",
+    resCoins:"🪙 Coins earned: ",close:"Close",best:"🏆 Best score: ",
+    clear:"🎊 BOARD CLEAR! +8s",found:"Found!",needStart:"Press ▶ START!",
+    noCoin:"🪙 Not enough coins",upgraded:"Upgraded! ",hintReady:"💡 Hint ready!",
+    up:{time:["⏰","Extra Time",v=>"Time limit +"+(v*4)+"s (next +4s)"],
+        coin:["🪙","Coin Boost",v=>"Coins ×"+fmt(1.5**v)+" (next ×1.5)"],
+        score:["⭐","Score Boost",v=>"Score ×"+fmt(1.45**v)+" (next ×1.45)"],
+        combo:["🔥","Combo Master",v=>"+"+Math.round((0.5+0.12*v)*100)+"% per combo (next +12%)"],
+        hint:["💡","Hint Master",v=>"Hint cooldown "+hintCd(v).toFixed(0)+"s"+(v>=3?" · lights 2 letters":" · Lv3 lights 2 letters")]} }
+};
+const UPS = [
+  {id:"time", base:300, growth:1.62},
+  {id:"coin", base:350, growth:1.68},
+  {id:"score",base:300, growth:1.65},
+  {id:"combo",base:280, growth:1.60},
+  {id:"hint", base:200, growth:1.58}
+];
+const COLORS = ["#06d6a0","#ff5d8f","#118ab2","#ffb703","#7b2ff7","#fb8500"];
+
+/* ============ state / storage ============ */
+const KEY = "moji-hunt-v1";
+let S = { coins:0, up:{time:0,coin:0,score:0,combo:0,hint:0}, lang:"ja", sound:true, buffUntil:0, best:0 };
+try { const raw = localStorage.getItem(KEY); if (raw) { const p = JSON.parse(raw); if (p && typeof p === "object") S = Object.assign(S, p, {up:Object.assign(S.up, p.up||{})}); } } catch(e){}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+const $ = id => document.getElementById(id);
+const t = () => I18N[S.lang];
+const buffOn = () => Date.now() < S.buffUntil;
+function hintCd(lv){ return Math.max(4, 16 * Math.pow(0.9, lv)); }
+function fmt(n){
+  n = Math.floor(n);
+  if (n < 1000) return ""+n;
+  const u = ["K","M","B","T","Qa","Qi","Sx"];
+  let i = -1; let v = n;
+  while (v >= 1000 && i < u.length-1){ v /= 1000; i++; }
+  return (v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2)).replace(/\.0+$/,"").replace(/(\.\d)0$/,"$1") + u[i];
+}
+const upCost = u => Math.ceil(u.base * Math.pow(u.growth, S.up[u.id]));
+const timeLimit = () => 60 + S.up.time*4 + (buffOn() ? 15 : 0);
+const coinMult = () => Math.pow(1.5, S.up.coin) * (buffOn() ? 2 : 1);
+const scoreMult = () => Math.pow(1.45, S.up.score) * (buffOn() ? 1.5 : 1);
+const comboStep = () => 0.5 + 0.12 * S.up.combo;
+
+/* ============ audio ============ */
+let AC = null;
+function audio(){ if (!AC){ try { AC = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} } if (AC && AC.state === "suspended") AC.resume(); return AC; }
+function tone(f, dur, type, vol, delay){
+  if (!S.sound) return; const ac = audio(); if (!ac) return;
+  const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + (delay||0);
+  o.type = type||"sine"; o.frequency.setValueAtTime(f, s);
+  g.gain.setValueAtTime(vol||0.12, s); g.gain.exponentialRampToValueAtTime(0.001, s + dur);
+  o.connect(g); g.connect(ac.destination); o.start(s); o.stop(s + dur + 0.02);
+}
+const sfx = {
+  click:()=>tone(700,.07,"triangle",.1),
+  tick:n=>tone(500+n*60,.05,"sine",.05),
+  found:c=>{ [523,659,784,1047].forEach((f,i)=>tone(f*Math.pow(1.06,Math.min(c,10)),.16,"triangle",.14,i*.06)); },
+  wrong:()=>tone(160,.18,"sawtooth",.07),
+  clear:()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,.22,"triangle",.15,i*.09)),
+  buy:()=>[880,1175,1568].forEach((f,i)=>tone(f,.14,"square",.07,i*.06)),
+  fanfare:()=>[523,523,523,659,784,1047,784,1047].forEach((f,i)=>tone(f,.26,"triangle",.16,i*.13)),
+  count:()=>tone(990,.09,"sine",.1)
+};
+
+/* ============ game vars ============ */
+let grid = [], targets = [], cellEls = [];
+let playing = false, score = 0, combo = 0, maxCombo = 0, comboExpires = 0;
+let timeLeft = 60, foundCount = 0, boardsCleared = 0, coinsThisRun = 0, foundColorIdx = 0;
+let selStart = null, selCells = [], hintReadyAt = 0, lastTickSec = -1, transitioning = false;
+const COMBO_WINDOW = 6000;
+
+/* ============ board generation ============ */
+function shuffle(a){ for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function newBoard(){
+  const pool = shuffle(WORDS[S.lang].slice());
+  const dirs = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+  for (let attempt=0; attempt<40; attempt++){
+    grid = Array.from({length:N*N}, ()=>"");
+    targets = [];
+    for (const word of pool){
+      if (targets.length >= 8) break;
+      const chars = [...word];
+      if (chars.length > N) continue;
+      let placed = false;
+      for (let tr=0; tr<160 && !placed; tr++){
+        const [dx,dy] = dirs[Math.floor(Math.random()*dirs.length)];
+        const x0 = Math.floor(Math.random()*N), y0 = Math.floor(Math.random()*N);
+        const xe = x0 + dx*(chars.length-1), ye = y0 + dy*(chars.length-1);
+        if (xe<0||xe>=N||ye<0||ye>=N) continue;
+        let ok = true; const cells = [];
+        for (let i=0;i<chars.length;i++){
+          const idx = (y0+dy*i)*N + (x0+dx*i);
+          if (grid[idx] && grid[idx] !== chars[i]){ ok=false; break; }
+          cells.push(idx);
+        }
+        if (!ok) continue;
+        cells.forEach((idx,i)=>grid[idx]=chars[i]);
+        targets.push({word, cells, done:false});
+        placed = true;
+      }
+    }
+    if (targets.length >= 7) break;
+  }
+  const fill = FILL[S.lang];
+  for (let i=0;i<N*N;i++) if (!grid[i]) grid[i] = fill[Math.floor(Math.random()*fill.length)];
+  renderGrid(); renderTargets();
+}
+function renderGrid(){
+  const g = $("grid"); g.innerHTML = ""; cellEls = [];
+  grid.forEach(ch=>{
+    const d = document.createElement("div");
+    d.className = "cell"; d.textContent = ch;
+    g.appendChild(d); cellEls.push(d);
+  });
+}
+function renderTargets(){
+  const box = $("targets"); box.innerHTML = "";
+  targets.forEach(tg=>{
+    const s = document.createElement("span");
+    s.className = "chip" + (tg.done ? " done" : "");
+    s.textContent = tg.word;
+    box.appendChild(s);
+  });
+}
+
+/* ============ HUD / static text ============ */
+function renderHUD(){
+  $("coinVal").textContent = fmt(S.coins);
+  $("scoreVal").textContent = fmt(score);
+  const mult = combo > 0 ? 1 + (combo-1)*comboStep() : 1;
+  $("comboVal").textContent = (combo>1 ? combo+"🔥 " : "") + "×" + mult.toFixed(1);
+  $("timeVal").textContent = Math.ceil(Math.max(0,timeLeft));
+  const total = Math.max(1, timeLimit());
+  const bar = $("timebar");
+  bar.style.width = Math.min(100, Math.max(0, timeLeft/total*100)) + "%";
+  bar.classList.toggle("low", playing && timeLeft <= 10);
+  const remain = comboExpires - Date.now();
+  $("comboBar").style.width = (playing && combo>0 && remain>0) ? (remain/COMBO_WINDOW*100)+"%" : "0%";
+  const hb = $("hintBtn");
+  const cd = Math.ceil((hintReadyAt - Date.now())/1000);
+  hb.disabled = !playing || cd > 0;
+  hb.textContent = t().hint + (playing && cd>0 ? " ("+cd+")" : "");
+}
+function renderShop(){
+  const box = $("shop"); box.innerHTML = "";
+  UPS.forEach(u=>{
+    const [icon,name,descFn] = t().up[u.id];
+    const lv = S.up[u.id], cost = upCost(u);
+    const row = document.createElement("div"); row.className = "up";
+    row.innerHTML = '<div class="ic">'+icon+'</div><div class="info"><div class="name">'+name+
+      '<span class="lv">Lv.'+lv+'</span></div><div class="desc">'+descFn(lv)+'</div></div>';
+    const btn = document.createElement("button");
+    btn.className = "buybtn"; btn.textContent = "🪙 " + fmt(cost);
+    btn.disabled = S.coins < cost;
+    btn.onclick = ()=>buy(u);
+    row.appendChild(btn); box.appendChild(row);
+  });
+}
+function renderStatic(){
+  const L = t();
+  document.documentElement.lang = S.lang;
+  $("title").textContent = L.title;
+  $("subtitle").textContent = L.subtitle;
+  $("lbTime").textContent = L.time; $("lbScore").textContent = L.score; $("lbCombo").textContent = L.combo;
+  $("startBtn").textContent = playing ? L.playing : L.start;
+  $("startBtn").disabled = playing;
+  $("howto").innerHTML = L.howto;
+  $("shopTitle").textContent = L.shop; $("shopSub").textContent = L.shopSub;
+  $("adBtn").innerHTML = L.ad + "<small>" + L.adSub + "</small>";
+  $("langBtn").textContent = S.lang === "ja" ? "EN" : "日本語";
+  $("soundBtn").textContent = S.sound ? "🔊" : "🔇";
+  $("bestLine").textContent = L.best + fmt(S.best);
+  renderShop(); renderHUD(); updateBuffUI();
+}
+let toastTimer = null;
+function toast(msg){
+  const el = $("toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>el.classList.remove("show"), 2200);
+}
+function buy(u){
+  const cost = upCost(u);
+  if (S.coins < cost){ toast(t().noCoin); sfx.wrong(); return; }
+  S.coins -= cost; S.up[u.id]++; save();
+  sfx.buy(); toast("⬆️ " + t().upgraded + t().up[u.id][1] + " Lv." + S.up[u.id]);
+  renderStatic();
+}
+
+/* ============ effects ============ */
+function cellCenter(idx){
+  const wrap = $("boardWrap").getBoundingClientRect();
+  const r = cellEls[idx].getBoundingClientRect();
+  return { x: r.left - wrap.left + r.width/2, y: r.top - wrap.top + r.height/2 };
+}
+function floatText(idx, text, cls){
+  const p = cellCenter(idx);
+  const el = document.createElement("div");
+  el.className = "floatPt" + (cls ? " "+cls : "");
+  el.textContent = text;
+  el.style.left = p.x+"px"; el.style.top = p.y+"px";
+  $("boardWrap").appendChild(el);
+  setTimeout(()=>el.remove(), 1050);
+}
+function burst(idx){
+  const p = cellCenter(idx), wrap = $("boardWrap");
+  for (let i=0;i<16;i++){
+    const s = document.createElement("span");
+    s.className = "spark";
+    const ang = Math.random()*Math.PI*2, dist = 42 + Math.random()*58;
+    s.style.left = p.x+"px"; s.style.top = p.y+"px";
+    s.style.background = COLORS[Math.floor(Math.random()*COLORS.length)];
+    s.style.setProperty("--dx", Math.cos(ang)*dist+"px");
+    s.style.setProperty("--dy", Math.sin(ang)*dist+"px");
+    wrap.appendChild(s); setTimeout(()=>s.remove(), 800);
+  }
+}
+function showBanner(text, ms){
+  $("bannerText").textContent = text;
+  $("banner").style.display = "flex";
+  setTimeout(()=>{ $("banner").style.display = "none"; }, ms||900);
+}
+function confettiRain(container){
+  container.querySelectorAll(".confetti").forEach(e=>e.remove());
+  for (let i=0;i<70;i++){
+    const c = document.createElement("span");
+    c.className = "confetti";
+    c.style.left = Math.random()*100+"%";
+    c.style.background = COLORS[i % COLORS.length];
+    c.style.animationDuration = (1.8 + Math.random()*2.2)+"s";
+    c.style.animationDelay = (Math.random()*0.7)+"s";
+    if (Math.random()<0.5) c.style.borderRadius = "50%";
+    container.appendChild(c);
+    setTimeout(()=>c.remove(), 5200);
+  }
+}
+
+/* ============ selection ============ */
+function pointerCell(e){
+  const r = $("grid").getBoundingClientRect();
+  const x = Math.floor((e.clientX - r.left) / r.width * N);
+  const y = Math.floor((e.clientY - r.top) / r.height * N);
+  return { x: Math.max(0,Math.min(N-1,x)), y: Math.max(0,Math.min(N-1,y)) };
+}
+function paintSel(){
+  cellEls.forEach((el,i)=>el.classList.toggle("sel", selCells.includes(i)));
+}
+function updateSel(e){
+  const c = pointerCell(e);
+  const dx = c.x - selStart.x, dy = c.y - selStart.y;
+  if (dx===0 && dy===0){ selCells = [selStart.y*N+selStart.x]; paintSel(); return; }
+  const ang = Math.atan2(dy, dx);
+  const oct = Math.round(ang / (Math.PI/4));
+  const dirx = Math.round(Math.cos(oct*Math.PI/4));
+  const diry = Math.round(Math.sin(oct*Math.PI/4));
+  let steps = Math.round((dx*dirx + dy*diry) / (dirx*dirx + diry*diry));
+  steps = Math.max(0, steps);
+  while (steps > 0){
+    const ex = selStart.x + dirx*steps, ey = selStart.y + diry*steps;
+    if (ex>=0 && ex<N && ey>=0 && ey<N) break;
+    steps--;
+  }
+  const prevLen = selCells.length;
+  selCells = [];
+  for (let i=0;i<=steps;i++) selCells.push((selStart.y+diry*i)*N + (selStart.x+dirx*i));
+  if (selCells.length !== prevLen) sfx.tick(selCells.length);
+  paintSel();
+}
+const gridEl = $("grid");
+gridEl.addEventListener("pointerdown", e=>{
+  audio();
+  if (!playing){ toast(t().needStart); return; }
+  if (transitioning) return;
+  e.preventDefault();
+  try { gridEl.setPointerCapture(e.pointerId); } catch(err){}
+  selStart = pointerCell(e);
+  selCells = [selStart.y*N+selStart.x];
+  paintSel(); sfx.tick(1);
+});
+gridEl.addEventListener("pointermove", e=>{
+  if (!playing || !selStart) return;
+  e.preventDefault(); updateSel(e);
+});
+function endSel(){
+  if (!selStart) return;
+  const cells = selCells.slice();
+  selStart = null; selCells = []; paintSel();
+  if (!playing || cells.length < 2) return;
+  const str = cells.map(i=>grid[i]).join("");
+  const rev = [...str].reverse().join("");
+  const hit = targets.find(tg=>!tg.done && (tg.word===str || tg.word===rev));
+  if (hit) onFound(hit, cells);
+  else if (cells.length >= 3){
+    sfx.wrong();
+    gridEl.classList.remove("shake"); void gridEl.offsetWidth; gridEl.classList.add("shake");
+  }
+}
+gridEl.addEventListener("pointerup", endSel);
+gridEl.addEventListener("pointercancel", endSel);
+
+function onFound(tg, cells){
+  tg.done = true; foundCount++;
+  const now = Date.now();
+  combo = (now < comboExpires) ? combo + 1 : 1;
+  maxCombo = Math.max(maxCombo, combo);
+  comboExpires = now + COMBO_WINDOW;
+  const mult = 1 + (combo-1)*comboStep();
+  const len = [...tg.word].length;
+  const pts = Math.round(100 * len * mult * scoreMult());
+  const coins = Math.max(1, Math.round(3 * len * mult * coinMult()));
+  score += pts; S.coins += coins; coinsThisRun += coins; save();
+  const cls = "f" + (foundColorIdx++ % 6);
+  cells.forEach(i=>{ cellEls[i].classList.add(cls,"pop"); setTimeout(()=>cellEls[i].classList.remove("pop"),480); });
+  const last = cells[cells.length-1];
+  floatText(last, "+" + fmt(pts) + (combo>1 ? "  "+combo+" COMBO🔥" : ""));
+  floatText(cells[0], "🪙+" + fmt(coins), "coin");
+  burst(last);
+  sfx.found(combo);
+  renderTargets(); renderHUD(); renderShop();
+  if (targets.every(x=>x.done)){
+    boardsCleared++;
+    timeLeft += 8;
+    transitioning = true;
+    showBanner(t().clear, 950);
+    sfx.clear();
+    confettiRain($("boardWrap"));
+    setTimeout(()=>{ if (playing){ newBoard(); } transitioning = false; }, 980);
+  }
+}
+
+/* ============ game flow ============ */
+function startGame(){
+  audio(); sfx.click();
+  score = 0; combo = 0; maxCombo = 0; comboExpires = 0;
+  foundCount = 0; boardsCleared = 0; coinsThisRun = 0; foundColorIdx = 0;
+  timeLeft = timeLimit(); lastTickSec = -1; transitioning = false;
+  hintReadyAt = 0;
+  playing = true;
+  $("resultOv").classList.remove("show");
+  newBoard(); renderStatic();
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+function endGame(){
+  playing = false; selStart = null; selCells = []; paintSel();
+  const bonus = Math.round(score / 100 * coinMult());
+  S.coins += bonus; coinsThisRun += bonus;
+  if (score > S.best) S.best = score;
+  save();
+  const L = t();
+  $("resTitle").textContent = L.resTitle;
+  $("rankBadge").textContent = foundCount>=18 ? "S" : foundCount>=13 ? "A" : foundCount>=9 ? "B" : foundCount>=5 ? "C" : "D";
+  $("resScore").textContent = fmt(score);
+  $("resWordsL").textContent = L.resWords; $("resWords").textContent = foundCount;
+  $("resComboL").textContent = L.resCombo; $("resCombo").textContent = maxCombo;
+  $("resBoardL").textContent = L.resBoards; $("resBoards").textContent = boardsCleared;
+  $("resCoins").textContent = L.resCoins + fmt(coinsThisRun) + " 🪙";
+  $("againBtn").textContent = L.again;
+  $("closeResBtn").textContent = L.close;
+  $("resultOv").classList.add("show");
+  confettiRain($("resultOv"));
+  sfx.fanfare();
+  renderStatic();
+}
+$("startBtn").onclick = startGame;
+$("againBtn").onclick = startGame;
+$("closeResBtn").onclick = ()=>{ sfx.click(); $("resultOv").classList.remove("show"); };
+$("hintBtn").onclick = ()=>{
+  if (!playing || Date.now() < hintReadyAt) return;
+  const rest = targets.filter(x=>!x.done);
+  if (!rest.length) return;
+  const tg = rest[Math.floor(Math.random()*rest.length)];
+  const count = S.up.hint >= 3 ? 2 : 1;
+  tg.cells.slice(0,count).forEach(i=>{
+    cellEls[i].classList.add("hint");
+    setTimeout(()=>cellEls[i].classList.remove("hint"), 1600);
+  });
+  hintReadyAt = Date.now() + hintCd(S.up.hint)*1000;
+  sfx.click(); renderHUD();
+};
+
+/* ============ rewarded ad buff ============ */
+let wasBuff = buffOn(), adTimer = null;
+function updateBuffUI(){
+  const on = buffOn();
+  $("adBtn").style.display = on ? "none" : "block";
+  const chip = $("buffChip");
+  if (on){
+    const sec = Math.max(0, Math.ceil((S.buffUntil - Date.now())/1000));
+    chip.style.display = "block";
+    chip.textContent = t().buff + Math.floor(sec/60) + ":" + String(sec%60).padStart(2,"0");
+  } else chip.style.display = "none";
+  if (wasBuff && !on) toast(t().buffOff);
+  wasBuff = on;
+}
+$("adBtn").onclick = ()=>{
+  audio(); sfx.click();
+  const L = t();
+  $("adTitle").textContent = L.adTitle;
+  $("adDesc").innerHTML = L.adDesc;
+  $("adClaimBtn").textContent = L.adClaim;
+  $("adClaimBtn").disabled = true; $("adClaimBtn").style.opacity = .5;
+  $("adOv").classList.add("show");
+  const total = 3000, t0 = Date.now();
+  clearInterval(adTimer);
+  adTimer = setInterval(()=>{
+    const p = Math.min(1, (Date.now()-t0)/total);
+    $("adBar").style.width = (p*100)+"%";
+    $("adCount").textContent = p<1 ? (L.adWait + Math.ceil((total-(Date.now()-t0))/1000) + L.adSec) : "✨ OK!";
+    if (p >= 1){
+      clearInterval(adTimer);
+      $("adClaimBtn").disabled = false; $("adClaimBtn").style.opacity = 1;
+      sfx.clear();
+    }
+  }, 60);
+};
+$("adClaimBtn").onclick = ()=>{
+  S.buffUntil = Date.now() + 5*60*1000; save();
+  $("adOv").classList.remove("show");
+  if (playing) timeLeft += 15;
+  toast(t().buffOn); sfx.fanfare();
+  confettiRain(document.body);
+  updateBuffUI(); renderHUD();
+};
+
+/* ============ toggles ============ */
+$("langBtn").onclick = ()=>{
+  S.lang = S.lang === "ja" ? "en" : "ja"; save(); sfx.click();
+  newBoard(); renderStatic();
+};
+$("soundBtn").onclick = ()=>{
+  S.sound = !S.sound; save(); renderStatic(); if (S.sound) sfx.click();
+};
+
+/* ============ main loop ============ */
+let lastFrame = Date.now();
+setInterval(()=>{
+  const now = Date.now(), dt = (now - lastFrame)/1000; lastFrame = now;
+  if (playing){
+    timeLeft -= dt;
+    const sec = Math.ceil(timeLeft);
+    if (sec !== lastTickSec){
+      lastTickSec = sec;
+      if (sec <= 5 && sec > 0) sfx.count();
+    }
+    if (combo > 0 && now >= comboExpires) combo = 0;
+    if (timeLeft <= 0){ timeLeft = 0; renderHUD(); endGame(); }
+  }
+  updateBuffUI();
+  renderHUD();
+}, 100);
+
+/* ============ init ============ */
+timeLeft = timeLimit();
+newBoard();
+renderStatic();
+</script>
+</body>
+</html>

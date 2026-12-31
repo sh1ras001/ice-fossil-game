@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>宝石ほりほり / Gem Dig</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--ink:#4a2c14;--paper:#fffaf0;--gold:#ffb300;--pink:#ff5d8f;--teal:#00b8a9;--purple:#7c4dff}
+html,body{margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Hiragino Maru Gothic ProN","Noto Sans JP",sans-serif;color:var(--ink);
+background:linear-gradient(180deg,#aee9ff 0%,#d8f7ff 22%,#fff3c4 55%,#ffe0b2 100%);min-height:100vh}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;
+background:radial-gradient(circle at 12% 8%,#fff 0 34px,transparent 35px),radial-gradient(circle at 88% 14%,#fff 0 26px,transparent 27px),radial-gradient(circle at 78% 4%,#fff8 0 18px,transparent 19px)}
+#app{position:relative;max-width:480px;margin:0 auto;padding:10px 12px 28px}
+header{display:flex;align-items:center;gap:8px}
+h1{flex:1;margin:4px 0;font-size:30px;letter-spacing:.02em;color:#6d3b00;text-shadow:0 2px 0 #fff,0 4px 0 #ffd54f}
+h1 .sub{display:block;font-size:12px;color:#8d6e00;text-shadow:none;font-weight:700}
+.iconBtn{border:3px solid #fff;background:#fff;border-radius:999px;padding:7px 12px;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 3px 0 #d7a94a;color:var(--ink)}
+.iconBtn:active{transform:translateY(2px);box-shadow:0 1px 0 #d7a94a}
+.topBar{display:flex;gap:8px;align-items:center;margin:8px 0}
+.coinBox{flex:1;background:linear-gradient(180deg,#fff8e1,#ffe082);border:3px solid #fff;border-radius:18px;padding:8px 12px;box-shadow:0 4px 0 #d7a94a;display:flex;align-items:center;gap:8px}
+.coinIcon{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff9c4,#ffd600 55%,#ff8f00);display:grid;place-items:center;font-weight:1000;color:#8d5a00;border:2px solid #ffb300;flex:none}
+#coins{font-size:22px;font-weight:1000}
+.coinLabel{font-size:11px;font-weight:800;color:#8d6e00}
+#buffChip{display:none;background:linear-gradient(90deg,#7c4dff,#ff5d8f);color:#fff;font-weight:1000;border-radius:999px;padding:9px 12px;font-size:13px;box-shadow:0 4px 0 #5e35b1;white-space:nowrap}
+#adBtn{width:100%;border:0;border-radius:18px;padding:12px;background:linear-gradient(90deg,#ff5d8f,#ff9800);color:#fff;font-size:16px;font-weight:1000;cursor:pointer;box-shadow:0 5px 0 #c2185b;margin:2px 0 10px}
+#adBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #c2185b}
+#adBtn small{display:block;font-size:11px;font-weight:800;opacity:.95;margin-top:2px}
+.stats{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:8px;margin-bottom:8px}
+.stat{background:var(--paper);border:3px solid #fff;border-radius:16px;padding:7px 6px;text-align:center;box-shadow:0 4px 0 #e0b96a}
+.stat .lab{font-size:11px;font-weight:900;color:#9c6b1e}
+.stat .val{font-size:20px;font-weight:1000;line-height:1.15;white-space:nowrap}
+.stat.hot{background:linear-gradient(180deg,#fff,#ffe0ec)}
+#multiVal{color:#d81b60}
+#cashVal{color:#00897b}
+.dangerWrap{background:#fff8;border-radius:14px;padding:7px 10px;margin-bottom:10px;border:2px solid #fff}
+.dangerTop{display:flex;justify-content:space-between;font-size:12px;font-weight:1000}
+.dangerBar{height:12px;background:#e8dcc3;border-radius:999px;overflow:hidden;margin-top:4px}
+#dangerFill{height:100%;width:12%;background:linear-gradient(90deg,#66bb6a,#ffee58,#ef5350);background-size:300px 100%;border-radius:999px;transition:width .35s}
+#boardWrap{position:relative;background:linear-gradient(180deg,#8d5a2b,#6d3f16);border:5px solid #fff;border-radius:24px;padding:10px;box-shadow:0 8px 0 #a9743a,0 14px 28px #7a4a1c33}
+#boardWrap.shake{animation:shake .5s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px) rotate(-1deg)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(5px)}}
+#board{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tile{position:relative;aspect-ratio:1;border:0;border-radius:16px;cursor:pointer;padding:2px;overflow:hidden;
+background:radial-gradient(circle at 28% 24%,#d99a55 0 12%,transparent 13%),radial-gradient(circle at 72% 68%,#a96a2e 0 10%,transparent 11%),linear-gradient(145deg,#c47f3d,#8d5524);
+box-shadow:inset 0 -6px 0 #6d3f16,inset 0 3px 0 #eab676,0 3px 0 #54300f;transition:transform .12s;color:var(--ink);font-family:inherit}
+.tile:hover:not(:disabled){transform:translateY(-2px) scale(1.03)}
+.tile:active:not(:disabled){transform:scale(.95)}
+.tile .dirt{font-size:clamp(20px,7vw,30px);filter:drop-shadow(0 2px 0 #0003)}
+.tile .hintBadge{position:absolute;top:3px;right:3px;background:#ff1744;color:#fff;border-radius:999px;font-size:11px;font-weight:1000;padding:1px 5px;animation:pulse .7s infinite alternate;z-index:2}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.22)}}
+.tile.sensed{outline:3px solid #ff1744;outline-offset:-3px}
+.tile.revealed{cursor:default;background:linear-gradient(180deg,#fff8e1,#ffe9b8);box-shadow:inset 0 0 0 3px #fff,0 3px 0 #c99a4b;animation:pop .32s}
+.tile.revealed.bombTile{background:linear-gradient(180deg,#ffcdd2,#ef9a9a)}
+.tile.revealed.dim{opacity:.72}
+@keyframes pop{0%{transform:scale(.6) rotate(-5deg)}60%{transform:scale(1.14) rotate(3deg)}100%{transform:scale(1)}}
+.tile .face{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:0;line-height:1.05}
+.tile .big{font-size:clamp(22px,8vw,34px)}
+.tile .nm{font-size:clamp(8px,2.5vw,10px);font-weight:1000;max-width:100%;white-space:nowrap;overflow:hidden}
+.tile .stars{font-size:clamp(8px,2.4vw,10px);color:#ff8f00;letter-spacing:-1px}
+.tile .amt{font-size:clamp(9px,2.8vw,12px);font-weight:1000;color:#2e7d32}
+.gemShape{width:clamp(24px,8vw,36px);height:clamp(24px,8vw,36px);clip-path:polygon(50% 0,92% 32%,72% 100%,28% 100%,8% 32%);position:relative;filter:drop-shadow(0 3px 2px #0004)}
+.gemShape::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,#fff9 0 22%,transparent 23% 55%,#0002 56%)}
+.floatTxt{position:absolute;z-index:5;font-weight:1000;font-size:20px;color:#2e7d32;text-shadow:0 2px 0 #fff;pointer-events:none;animation:floatUp 1s forwards;transform:translate(-50%,-50%)}
+@keyframes floatUp{to{transform:translate(-50%,-190%);opacity:0}}
+.spark{position:absolute;z-index:5;width:8px;height:8px;border-radius:50%;pointer-events:none;animation:sparkFly .65s forwards}
+@keyframes sparkFly{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+#cashBtn{width:100%;margin-top:12px;border:0;border-radius:20px;padding:15px;background:linear-gradient(180deg,#26d0a5,#009e7e);color:#fff;font-size:20px;font-weight:1000;cursor:pointer;box-shadow:0 6px 0 #00695c}
+#cashBtn:disabled{background:#bdbdbd;box-shadow:0 6px 0 #888;cursor:not-allowed}
+#cashBtn:not(:disabled){animation:cashPulse 1s infinite alternate}
+@keyframes cashPulse{from{filter:brightness(1)}to{filter:brightness(1.13)}}
+#cashBtn:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 #00695c}
+#hint{text-align:center;font-weight:900;font-size:13px;margin:8px 2px 2px;color:#6d4c00;min-height:18px}
+section.card{background:var(--paper);border:3px solid #fff;border-radius:22px;padding:13px;margin-top:14px;box-shadow:0 5px 0 #e0b96a}
+section.card h2{margin:0 0 4px;font-size:19px}
+section.card .note{font-size:12px;font-weight:700;color:#8d6e3a;margin-bottom:10px}
+.upg{display:flex;gap:10px;align-items:center;background:#fff;border:2px solid #ffe3a3;border-radius:16px;padding:9px;margin-bottom:8px}
+.upg .ic{font-size:30px;width:48px;height:48px;flex:none;display:grid;place-items:center;background:#fff3d6;border-radius:14px}
+.upg .info{flex:1;min-width:0}
+.upg .name{font-weight:1000;font-size:15px}
+.upg .lv{background:#7c4dff;color:#fff;border-radius:999px;font-size:11px;padding:1px 7px;margin-left:4px;vertical-align:2px}
+.upg .desc{font-size:12px;color:#7a5a22;font-weight:700;line-height:1.35}
+.buyBtn{flex:none;border:0;border-radius:14px;padding:10px 9px;background:linear-gradient(180deg,#ffb300,#fb8c00);color:#fff;font-weight:1000;font-size:14px;cursor:pointer;box-shadow:0 4px 0 #c25e00;min-width:78px}
+.buyBtn:disabled{background:#cfcfcf;box-shadow:0 4px 0 #999;cursor:not-allowed}
+.buyBtn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #c25e00}
+.buyBtn small{display:block;font-size:10px}
+.how{font-size:13px;font-weight:700;line-height:1.7;color:#6d4c1e}
+#record{font-size:12px;font-weight:800;color:#8d6e3a;text-align:center;margin-top:12px;line-height:1.6}
+.overlay{position:fixed;inset:0;background:#3e240099;display:none;place-items:center;z-index:50;padding:16px}
+.overlay.show{display:grid}
+.modal{position:relative;background:linear-gradient(180deg,#fffdf4,#fff0c2);border:5px solid #fff;border-radius:28px;max-width:400px;width:100%;padding:24px 18px 18px;text-align:center;box-shadow:0 16px 40px #0005;overflow:hidden;animation:modalIn .4s cubic-bezier(.2,1.6,.4,1)}
+@keyframes modalIn{from{transform:scale(.6) translateY(50px);opacity:0}}
+.modal .emoji{font-size:70px;line-height:1;animation:bounce 1s infinite alternate}
+@keyframes bounce{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-10px) rotate(4deg)}}
+.modal h2{margin:8px 0 2px;font-size:30px}
+.modal .bigNum{font-size:44px;font-weight:1000;color:#00897b;margin:8px 0;text-shadow:0 3px 0 #b2dfdb}
+.modal .bigNum.lose{color:#d32f2f;text-shadow:0 3px 0 #ffcdd2}
+.modal .detail{font-size:14px;font-weight:800;color:#7a5a22;line-height:1.8;white-space:pre-line}
+.modal .starsRow{font-size:26px;color:#ffb300;letter-spacing:4px;min-height:32px}
+.primaryBtn{width:100%;border:0;border-radius:18px;padding:15px;margin-top:14px;background:linear-gradient(180deg,#ff8a65,#f4511e);color:#fff;font-size:19px;font-weight:1000;cursor:pointer;box-shadow:0 6px 0 #bf360c}
+.primaryBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #bf360c}
+.confetti{position:absolute;top:-14px;width:10px;height:16px;border-radius:3px;pointer-events:none;animation:fall linear forwards;z-index:3}
+@keyframes fall{to{transform:translateY(560px) rotate(720deg);opacity:.85}}
+.adBox{background:linear-gradient(145deg,#263238,#455a64);color:#fff;border-radius:20px;padding:28px 12px;margin:12px 0}
+.adBox .adEmoji{font-size:56px}
+.adProgress{height:14px;background:#ffffff33;border-radius:999px;overflow:hidden;margin-top:14px}
+#adFill{height:100%;width:0;background:linear-gradient(90deg,#ffeb3b,#ff9800)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,80px);background:#4a2c14;color:#fff;font-weight:900;padding:11px 18px;border-radius:999px;z-index:80;transition:transform .3s;box-shadow:0 8px 20px #0004;max-width:92vw;text-align:center;font-size:14px}
+#toast.show{transform:translate(-50%,0)}
+@media(max-width:360px){h1{font-size:25px}.stat .val{font-size:17px}.upg .ic{width:40px;height:40px;font-size:24px}.buyBtn{min-width:68px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1><span id="title">💎 宝石ほりほり</span><span class="sub" id="subtitle">掘るほど倍率アップ！爆弾に気をつけて</span></h1>
+    <button class="iconBtn" id="soundBtn" aria-label="sound">🔊</button>
+    <button class="iconBtn" id="langBtn">EN</button>
+  </header>
+
+  <div class="topBar">
+    <div class="coinBox"><div class="coinIcon">C</div><div><div class="coinLabel" id="coinLabel">コイン</div><div id="coins">0</div></div></div>
+    <div id="buffChip">✨ <span id="buffTime">5:00</span></div>
+  </div>
+  <button id="adBtn">📺 <span id="adBtnTxt">広告を見て5分バフ！</span><small id="adBtnSub">コイン×2 ＋ 爆弾感知 ＋ 倍率アップ</small></button>
+
+  <div class="stats">
+    <div class="stat"><div class="lab" id="potLab">⛏️ 掘り出し</div><div class="val" id="potVal">0</div></div>
+    <div class="stat hot"><div class="lab" id="multiLab">🔥 倍率</div><div class="val" id="multiVal">×1.00</div></div>
+    <div class="stat"><div class="lab" id="cashLab">💰 引き上げ額</div><div class="val" id="cashVal">0</div></div>
+  </div>
+
+  <div class="dangerWrap">
+    <div class="dangerTop"><span id="dangerLab">💣 次に爆弾を引く危険度</span><span id="dangerPct">12%</span></div>
+    <div class="dangerBar"><div id="dangerFill"></div></div>
+  </div>
+
+  <div id="boardWrap"><div id="board"></div></div>
+
+  <button id="cashBtn" disabled>🏃 <span id="cashBtnTxt">引き上げる！</span> <span id="cashBtnAmt"></span></button>
+  <div id="hint"></div>
+
+  <section class="card">
+    <h2 id="upgTitle">⬆️ 強化（上限なし）</h2>
+    <div class="note" id="upgNote">2〜3回遊べば1回強化できるくらい。強化するほど収入が跳ね上がります！</div>
+    <div id="upgList"></div>
+  </section>
+
+  <section class="card">
+    <h2 id="howTitle">📖 あそびかた</h2>
+    <div class="how" id="howTxt"></div>
+  </section>
+  <div id="record"></div>
+</div>
+
+<div class="overlay" id="resultOverlay">
+  <div class="modal" id="resultModal">
+    <div class="emoji" id="resEmoji">🎉</div>
+    <h2 id="resTitle"></h2>
+    <div class="starsRow" id="resStars"></div>
+    <div class="bigNum" id="resNum">0</div>
+    <div class="detail" id="resDetail"></div>
+    <button class="primaryBtn" id="nextBtn"></button>
+  </div>
+</div>
+
+<div class="overlay" id="adOverlay">
+  <div class="modal">
+    <h2 id="adTitle">📺 広告（置き場）</h2>
+    <div class="adBox"><div class="adEmoji">💎✨⛏️</div><div id="adMsg" style="font-weight:900;margin-top:8px"></div>
+    <div class="adProgress"><div id="adFill"></div></div></div>
+    <div class="detail" id="adDetail"></div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ============ data ============ */
+const GEMS=[
+ // ja,en,colorA,colorB,star,base
+ ["クォーツ","Quartz","#e0f2f1","#80cbc4",1,8],["アンバー","Amber","#ffca28","#ff8f00",1,9],
+ ["アゲート","Agate","#ffab91","#d84315",1,8],["ジェイド","Jade","#69f0ae","#00a152",1,10],
+ ["ターコイズ","Turquoise","#4dd0e1","#00838f",2,15],["シトリン","Citrine","#ffee58","#f9a825",2,16],
+ ["ペリドット","Peridot","#c6ff00","#64dd17",2,15],["ガーネット","Garnet","#ef5350","#8e0000",2,17],
+ ["アメジスト","Amethyst","#ce93d8","#7b1fa2",2,18],["アクアマリン","Aquamarine","#81d4fa","#0288d1",3,30],
+ ["トパーズ","Topaz","#ffd54f","#ef6c00",3,32],["ムーンストーン","Moonstone","#e8eaf6","#7986cb",3,30],
+ ["パール","Pearl","#ffffff","#f8bbd0",3,34],["エメラルド","Emerald","#00e676","#00796b",4,60],
+ ["サファイア","Sapphire","#448aff","#0d47a1",4,64],["ルビー","Ruby","#ff5252","#b71c1c",4,68],
+ ["オパール","Opal","#f3e5f5","#4dd0e1",5,120],["ダイヤモンド","Diamond","#e1f5fe","#29b6f6",5,150]
+];
+const UPGRADES=[
+ {key:"power",icon:"⛏️",base:250,growth:1.45,ja:"掘りパワー",en:"Dig Power",
+  dja:l=>"全ての掘り出し +25%/Lv（現在 ×"+fmtMul(Math.pow(1.25,l))+"）",
+  den:l=>"All finds +25%/Lv (now ×"+fmtMul(Math.pow(1.25,l))+")"},
+ {key:"gem",icon:"🔍",base:300,growth:1.5,ja:"宝石鑑定",en:"Gem Appraisal",
+  dja:l=>"宝石の価値 +30%/Lv（現在 ×"+fmtMul(Math.pow(1.3,l))+"）",
+  den:l=>"Gem value +30%/Lv (now ×"+fmtMul(Math.pow(1.3,l))+")"},
+ {key:"multi",icon:"🔥",base:320,growth:1.5,ja:"倍率エンジン",en:"Multiplier Engine",
+  dja:l=>"1マス掘るごとの倍率 +"+(0.20+0.05*l).toFixed(2),
+  den:l=>"Multiplier gain per dig +"+(0.20+0.05*l).toFixed(2)},
+ {key:"luck",icon:"🍀",base:350,growth:1.55,ja:"幸運のお守り",en:"Lucky Charm",
+  dja:l=>"レア宝石が出やすく・6Lvごとに爆弾-1（現在 爆弾"+bombCountFor(l)+"個）",
+  den:l=>"Rarer gems; -1 bomb every 6 Lv (now "+bombCountFor(l)+" bombs)"},
+ {key:"sense",icon:"📡",base:400,growth:1.6,ja:"爆弾センサー",en:"Bomb Sensor",
+  dja:l=>"開始時に爆弾を見破る確率アップ（現在 "+Math.round(Math.min(.9,l*.18)*100)+"%）",
+  den:l=>"Chance to reveal a bomb at start (now "+Math.round(Math.min(.9,l*.18)*100)+"%)"}
+];
+const I18N={
+ ja:{title:"💎 宝石ほりほり",subtitle:"掘るほど倍率アップ！爆弾に気をつけて",coin:"コイン",
+  adBtn:"広告を見て5分バフ！",adSub:"コイン×2 ＋ 爆弾感知 ＋ 倍率アップ",
+  pot:"⛏️ 掘り出し",multi:"🔥 倍率",cash:"💰 引き上げ額",danger:"💣 次に爆弾を引く危険度",
+  cashBtn:"引き上げる！",hintStart:"マスをタップして掘ろう！掘るほど倍率が上がるよ",
+  hintGo:"もっと掘って倍率を上げる？それとも引き上げる？",
+  hintDanger:"⚠️ 危険度が高い！引き上げどきかも…",
+  upgTitle:"⬆️ 強化（上限なし）",upgNote:"2〜3回遊べば1回強化できるくらい。強化するほど収入が跳ね上がります！",
+  howTitle:"📖 あそびかた",
+  how:"① マスをタップして掘る（宝石★1〜5・コイン・岩）<br>② 掘るたびに倍率が上がる<br>③ 💣爆弾を当てたら掘り出しは全部パー！<br>④ 「引き上げる」で 掘り出し×倍率 をゲット<br>欲張るか、逃げるかはあなた次第！",
+  buy:"強化",need:"コイン不足",buffOn:"✨ バフ発動！5分間コイン×2＆爆弾感知",
+  buffEnd:"バフが切れたよ。また広告で付けられる！",upgDone:"強化した！",
+  adTitle:"📺 広告（置き場）",adMsg:"すごい宝石、掘ってみない？",adDetail:"広告が終わると5分バフが付きます…",
+  winTitle:"大成功！",winTitleBig:"💎 大・大・大成功！！",loseTitle:"ドカーン！爆弾だ…",
+  next:"⛏️ 次のラウンドへ",earned:"ゲット！",lost:"失った掘り出し",
+  resDetail:(d,g,m,s)=>"掘ったマス："+d+"　宝石："+g+"個\n倍率：×"+m.toFixed(2)+(s?"　最高：★"+s:""),
+  record:(r,e,b)=>"ラウンド "+r+" 回　累計獲得 "+e+"　最高引き上げ "+b,
+  sensed:"📡 センサーが爆弾を感知！⚠️のマスに注意",allClear:"全マス掘り尽くした！ボーナス×1.5！",
+  rock:"岩",coinTile:"コイン"},
+ en:{title:"💎 Gem Dig",subtitle:"Dig more, multiply more! Watch for bombs",coin:"Coins",
+  adBtn:"Watch ad: 5-min buff!",adSub:"Coins ×2 + Bomb sense + Faster multiplier",
+  pot:"⛏️ Loot",multi:"🔥 Multiplier",cash:"💰 Cash out",danger:"💣 Bomb risk on next dig",
+  cashBtn:"Cash out!",hintStart:"Tap a tile to dig! Each dig raises your multiplier",
+  hintGo:"Dig more for a bigger multiplier, or cash out?",
+  hintDanger:"⚠️ Risk is high! Maybe cash out now…",
+  upgTitle:"⬆️ Upgrades (no cap)",upgNote:"About one upgrade every 2–3 rounds. Income snowballs as you upgrade!",
+  howTitle:"📖 How to play",
+  how:"① Tap tiles to dig (gems ★1–5, coins, rocks)<br>② Every dig raises your multiplier<br>③ 💣 Hit a bomb and you lose all loot!<br>④ Cash out to bank loot × multiplier<br>Greed or safety — your call!",
+  buy:"Upgrade",need:"Not enough",buffOn:"✨ Buff on! 5 min of coins ×2 & bomb sense",
+  buffEnd:"Buff expired. Watch another ad to renew!",upgDone:"Upgraded!",
+  adTitle:"📺 Ad (placeholder)",adMsg:"Dig up amazing gems!",adDetail:"Your 5-min buff starts when the ad ends…",
+  winTitle:"Great haul!",winTitleBig:"💎 JACKPOT HAUL!!",loseTitle:"BOOM! A bomb…",
+  next:"⛏️ Next round",earned:"banked!",lost:"loot lost",
+  resDetail:(d,g,m,s)=>"Tiles dug: "+d+"　Gems: "+g+"\nMultiplier: ×"+m.toFixed(2)+(s?"　Best: ★"+s:""),
+  record:(r,e,b)=>"Rounds "+r+"　Total earned "+e+"　Best cash-out "+b,
+  sensed:"📡 Sensor found a bomb! Avoid the ⚠️ tile",allClear:"Cleared every safe tile! Bonus ×1.5!",
+  rock:"Rock",coinTile:"Coins"}
+};
+/* ============ state ============ */
+const SAVE_KEY="gem-dig-v1";
+let S={coins:50,up:{power:0,gem:0,multi:0,luck:0,sense:0},lang:"ja",sound:true,
+       buffUntil:0,rounds:0,totalEarned:0,best:0};
+try{const raw=localStorage.getItem(SAVE_KEY);if(raw){const p=JSON.parse(raw);if(p&&typeof p==="object")S=Object.assign(S,p);S.up=Object.assign({power:0,gem:0,multi:0,luck:0,sense:0},p.up||{});}}catch(e){}
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){}}
+let tiles=[],pot=0,multiplier=1,dug=0,gemsFound=0,bestStar=0,roundOver=false,buffWasOn=false;
+const $=id=>document.getElementById(id);
+const t=()=>I18N[S.lang];
+function fmt(n){n=Math.floor(n);const u=["","K","M","B","T","Qa","Qi","Sx","Sp","Oc","No","Dc"];
+ if(n<1000)return String(n);let i=0;while(n>=1000&&i<u.length-1){n/=1000;i++;}
+ return (n>=100?n.toFixed(0):n>=10?n.toFixed(1):n.toFixed(2)).replace(/\.0+$/,"").replace(/(\.\d)0$/,"$1")+u[i];}
+function fmtMul(n){return n<10?n.toFixed(2):fmt(n);}
+function totalLevels(){return Object.values(S.up).reduce((a,b)=>a+b,0);}
+function bombCountFor(luck){return Math.max(1,3-Math.floor(luck/6));}
+function buffOn(){return Date.now()<S.buffUntil;}
+function incomeScale(isGem){return Math.pow(1.25,S.up.power)*(isGem?Math.pow(1.3,S.up.gem):1)*Math.pow(1.14,totalLevels());}
+function cashAmount(){return Math.floor(pot*multiplier*(buffOn()?2:1));}
+function upgCost(u){return Math.floor(u.base*Math.pow(u.growth,S.up[u.key]));}
+/* ============ audio ============ */
+let AC=null;
+function beep(freq,dur,type,vol,when){if(!S.sound)return;
+ try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+  if(AC.state==="suspended")AC.resume();
+  const o=AC.createOscillator(),g=AC.createGain(),st=AC.currentTime+(when||0);
+  o.type=type||"sine";o.frequency.setValueAtTime(freq,st);
+  g.gain.setValueAtTime(vol||.15,st);g.gain.exponentialRampToValueAtTime(.001,st+dur);
+  o.connect(g);g.connect(AC.destination);o.start(st);o.stop(st+dur);}catch(e){}}
+function noiseBurst(){if(!S.sound)return;
+ try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+  const len=AC.sampleRate*.4,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+  const src=AC.createBufferSource(),g=AC.createGain(),f=AC.createBiquadFilter();
+  src.buffer=buf;f.type="lowpass";f.frequency.value=500;g.gain.value=.4;
+  src.connect(f);f.connect(g);g.connect(AC.destination);src.start();}catch(e){}}
+const sfx={
+ dig(){beep(180,.09,"triangle",.18);beep(90,.12,"sine",.15,.02);},
+ coin(){beep(990,.09,"square",.07);beep(1320,.14,"square",.07,.07);},
+ gem(star){const base=520+star*110;[0,4,7,12].slice(0,2+star).forEach((s,i)=>beep(base*Math.pow(2,s/12),.16,"sine",.14,i*.06));},
+ bomb(){noiseBurst();beep(70,.5,"sawtooth",.25);},
+ cash(){[523,659,784,1047,1319].forEach((f,i)=>beep(f,.22,"triangle",.16,i*.09));},
+ upg(){[440,660,880].forEach((f,i)=>beep(f,.15,"square",.08,i*.07));}
+};
+/* ============ round ============ */
+function pickGem(){const baseW=[50,30,13,5,2];
+ const w=baseW.map((x,i)=>x*(1+S.up.luck*.10*i));
+ let r=Math.random()*w.reduce((a,b)=>a+b,0),star=1;
+ for(let i=0;i<5;i++){r-=w[i];if(r<=0){star=i+1;break;}}
+ const pool=GEMS.map((g,idx)=>({g,idx})).filter(x=>x.g[4]===star);
+ return pool[Math.floor(Math.random()*pool.length)].idx;}
+function newRound(){pot=0;multiplier=1;dug=0;gemsFound=0;bestStar=0;roundOver=false;
+ const bombs=bombCountFor(S.up.luck),coins=6,rocks=4,gems=25-bombs-coins-rocks;
+ let types=[].concat(Array(bombs).fill("bomb"),Array(coins).fill("coin"),Array(rocks).fill("rock"),Array(gems).fill("gem"));
+ for(let i=types.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[types[i],types[j]]=[types[j],types[i]];}
+ tiles=types.map(type=>{
+   if(type==="gem"){const gi=pickGem();return{type,gem:gi,value:Math.max(1,Math.round(GEMS[gi][5]*incomeScale(true))),revealed:false,sensed:false};}
+   if(type==="coin"){const b=[5,8,10,15][Math.floor(Math.random()*4)];return{type,value:Math.max(1,Math.round(b*incomeScale(false))),revealed:false,sensed:false};}
+   if(type==="rock")return{type,value:Math.max(1,Math.round(2*incomeScale(false))),revealed:false,sensed:false};
+   return{type,value:0,revealed:false,sensed:false};});
+ // bomb sensor + buff sense
+ let marks=0;
+ if(Math.random()<Math.min(.9,S.up.sense*.18))marks++;
+ if(S.up.sense>=4&&Math.random()<(S.up.sense-3)*.12)marks++;
+ if(buffOn())marks++;
+ applySense(marks);
+ renderBoard();renderStatus();}
+function applySense(n){if(n<=0)return 0;let done=0;
+ const hidden=tiles.filter(x=>x.type==="bomb"&&!x.sensed&&!x.revealed);
+ for(let i=0;i<n&&hidden.length;i++){const idx=Math.floor(Math.random()*hidden.length);
+   hidden.splice(idx,1)[0].sensed=true;done++;}
+ if(done>0&&!roundOver)toast(t().sensed);
+ return done;}
+function dangerPct(){const unknown=tiles.filter(x=>!x.revealed&&!x.sensed);
+ const b=unknown.filter(x=>x.type==="bomb").length;
+ return unknown.length?Math.round(b/unknown.length*100):0;}
+/* ============ render ============ */
+function tileFace(tile){const L=S.lang;
+ if(tile.type==="bomb")return '<div class="face"><div class="big">💣</div></div>';
+ if(tile.type==="coin")return '<div class="face"><div class="big">🪙</div><div class="amt">+'+fmt(tile.value)+'</div></div>';
+ if(tile.type==="rock")return '<div class="face"><div class="big">🪨</div><div class="nm">'+t().rock+'</div><div class="amt">+'+fmt(tile.value)+'</div></div>';
+ const g=GEMS[tile.gem];
+ return '<div class="face"><div class="gemShape" style="background:linear-gradient(145deg,'+g[2]+','+g[3]+')"></div>'+
+  '<div class="nm">'+(L==="ja"?g[0]:g[1])+'</div><div class="stars">'+"★".repeat(g[4])+'</div>'+
+  '<div class="amt">+'+fmt(tile.value)+'</div></div>';}
+function renderBoard(){const bd=$("board");bd.innerHTML="";
+ tiles.forEach((tile,i)=>{const b=document.createElement("button");b.className="tile";
+  if(tile.revealed){b.classList.add("revealed");if(tile.type==="bomb")b.classList.add("bombTile");
+   if(roundOver&&tile.auto)b.classList.add("dim");b.innerHTML=tileFace(tile);b.disabled=true;}
+  else{b.innerHTML='<div class="face"><span class="dirt">⛏️</span></div>'+(tile.sensed?'<span class="hintBadge">⚠️</span>':"");
+   if(tile.sensed)b.classList.add("sensed");
+   b.disabled=roundOver;b.onclick=()=>dig(i,b);}
+  bd.appendChild(b);});}
+function renderStatus(){$("coins").textContent=fmt(S.coins);
+ $("potVal").textContent=fmt(pot);
+ $("multiVal").textContent="×"+multiplier.toFixed(2)+(buffOn()?" ✨":"");
+ $("cashVal").textContent=fmt(cashAmount());
+ const d=dangerPct();$("dangerPct").textContent=d+"%";$("dangerFill").style.width=d+"%";
+ const cb=$("cashBtn");cb.disabled=roundOver||pot<=0;
+ $("cashBtnAmt").textContent=pot>0?"("+fmt(cashAmount())+")":"";
+ $("hint").textContent=roundOver?"":(dug===0?t().hintStart:(d>=25?t().hintDanger:t().hintGo));
+ $("record").textContent=t().record(S.rounds,fmt(S.totalEarned),fmt(S.best));
+ renderUpgrades();updateBuffUI();}
+function renderUpgrades(){const list=$("upgList");list.innerHTML="";
+ UPGRADES.forEach(u=>{const cost=upgCost(u),lv=S.up[u.key];
+  const div=document.createElement("div");div.className="upg";
+  div.innerHTML='<div class="ic">'+u.icon+'</div><div class="info"><div class="name">'+
+   (S.lang==="ja"?u.ja:u.en)+'<span class="lv">Lv.'+lv+'</span></div><div class="desc">'+
+   (S.lang==="ja"?u.dja(lv):u.den(lv))+'</div></div>';
+  const btn=document.createElement("button");btn.className="buyBtn";
+  btn.innerHTML="🪙 "+fmt(cost)+"<small>"+(S.coins>=cost?t().buy:t().need)+"</small>";
+  btn.disabled=S.coins<cost;
+  btn.onclick=()=>{if(S.coins<cost)return;S.coins-=cost;S.up[u.key]++;save();sfx.upg();
+    toast(u.icon+" "+(S.lang==="ja"?u.ja:u.en)+" Lv."+S.up[u.key]+" — "+t().upgDone);renderStatus();};
+  div.appendChild(btn);list.appendChild(div);});}
+function applyLang(){const x=t();document.documentElement.lang=S.lang;
+ $("title").textContent=x.title;$("subtitle").textContent=x.subtitle;$("coinLabel").textContent=x.coin;
+ $("adBtnTxt").textContent=x.adBtn;$("adBtnSub").textContent=x.adSub;
+ $("potLab").textContent=x.pot;$("multiLab").textContent=x.multi;$("cashLab").textContent=x.cash;
+ $("dangerLab").textContent=x.danger;$("cashBtnTxt").textContent=x.cashBtn;
+ $("upgTitle").textContent=x.upgTitle;$("upgNote").textContent=x.upgNote;
+ $("howTitle").textContent=x.howTitle;$("howTxt").innerHTML=x.how;
+ $("adTitle").textContent=x.adTitle;$("adMsg").textContent=x.adMsg;$("adDetail").textContent=x.adDetail;
+ $("langBtn").textContent=S.lang==="ja"?"EN":"日本語";
+ $("soundBtn").textContent=S.sound?"🔊":"🔇";
+ renderBoard();renderStatus();}
+/* ============ effects ============ */
+let toastTimer=null;
+function toast(msg){const el=$("toast");el.textContent=msg;el.classList.add("show");
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2400);}
+function fxAt(btn,text,color){const wrap=$("boardWrap"),wr=wrap.getBoundingClientRect(),r=btn.getBoundingClientRect();
+ const cx=r.left-wr.left+r.width/2,cy=r.top-wr.top+r.height/2;
+ const f=document.createElement("div");f.className="floatTxt";f.textContent=text;f.style.color=color||"#2e7d32";
+ f.style.left=cx+"px";f.style.top=cy+"px";wrap.appendChild(f);setTimeout(()=>f.remove(),1000);
+ const colors=["#ffd600","#ff5d8f","#00b8a9","#7c4dff","#ff9800"];
+ for(let i=0;i<10;i++){const s=document.createElement("div");s.className="spark";
+  s.style.background=colors[i%colors.length];s.style.left=cx+"px";s.style.top=cy+"px";
+  const a=Math.random()*Math.PI*2,d=34+Math.random()*44;
+  s.style.setProperty("--dx",Math.cos(a)*d+"px");s.style.setProperty("--dy",Math.sin(a)*d-16+"px");
+  wrap.appendChild(s);setTimeout(()=>s.remove(),700);}}
+function confetti(container,n){const colors=["#ffd600","#ff5d8f","#00b8a9","#7c4dff","#ff9800","#40c4ff"];
+ for(let i=0;i<n;i++){const c=document.createElement("div");c.className="confetti";
+  c.style.left=Math.random()*100+"%";c.style.background=colors[i%colors.length];
+  c.style.animationDuration=(1.4+Math.random()*1.4)+"s";c.style.animationDelay=(Math.random()*.5)+"s";
+  if(i%3===0)c.style.borderRadius="50%";
+  container.appendChild(c);setTimeout(()=>c.remove(),3600);}}
+function countUp(el,target,prefix){const start=performance.now(),dur=900;
+ function step(now){const p=Math.min(1,(now-start)/dur),e=1-Math.pow(1-p,3);
+  el.textContent=prefix+fmt(target*e);if(p<1)requestAnimationFrame(step);}
+ requestAnimationFrame(step);}
+/* ============ gameplay ============ */
+function dig(i,btn){if(roundOver)return;const tile=tiles[i];if(tile.revealed)return;
+ tile.revealed=true;dug++;
+ if(tile.type==="bomb"){roundOver=true;sfx.bomb();
+  $("boardWrap").classList.remove("shake");void $("boardWrap").offsetWidth;$("boardWrap").classList.add("shake");
+  if(navigator.vibrate)try{navigator.vibrate(200);}catch(e){}
+  tiles.forEach(x=>{if(!x.revealed){x.revealed=true;x.auto=true;}});
+  renderBoard();renderStatus();
+  const lost=cashAmount();S.rounds++;save();
+  setTimeout(()=>showResult(false,lost),750);return;}
+ pot+=tile.value;
+ multiplier+=0.20+0.05*S.up.multi+(buffOn()?0.10:0);
+ if(tile.type==="gem"){gemsFound++;const st=GEMS[tile.gem][4];bestStar=Math.max(bestStar,st);
+  sfx.gem(st);fxAt(btn,"+"+fmt(tile.value)+" "+"★".repeat(st),st>=4?"#d81b60":"#6a1b9a");}
+ else if(tile.type==="coin"){sfx.coin();fxAt(btn,"+"+fmt(tile.value),"#ef6c00");}
+ else{sfx.dig();fxAt(btn,"+"+fmt(tile.value),"#795548");}
+ renderBoard();renderStatus();
+ const safeLeft=tiles.filter(x=>!x.revealed&&x.type!=="bomb").length;
+ if(safeLeft===0){toast(t().allClear);setTimeout(()=>cashOut(1.5),650);}}
+function cashOut(bonusMul){if(roundOver||pot<=0)return;roundOver=true;
+ const amount=Math.floor(cashAmount()*(bonusMul||1));
+ S.coins+=amount;S.rounds++;S.totalEarned+=amount;S.best=Math.max(S.best,amount);save();
+ tiles.forEach(x=>{if(!x.revealed){x.revealed=true;x.auto=true;}});
+ renderBoard();renderStatus();sfx.cash();
+ setTimeout(()=>showResult(true,amount),450);}
+function showResult(win,amount){const x=t(),modal=$("resultModal");
+ modal.querySelectorAll(".confetti").forEach(c=>c.remove());
+ $("resEmoji").textContent=win?(amount>=5000||bestStar>=5?"💎":"🎉"):"💥";
+ $("resTitle").textContent=win?((bestStar>=5||multiplier>=3)?x.winTitleBig:x.winTitle):x.loseTitle;
+ $("resStars").textContent=win?"★".repeat(Math.max(1,Math.min(5,Math.round(multiplier)))):"";
+ const num=$("resNum");num.className="bigNum"+(win?"":" lose");
+ $("resDetail").textContent=(win?x.earned:x.lost)+"\n"+x.resDetail(dug,gemsFound,multiplier,bestStar);
+ $("nextBtn").textContent=x.next;
+ $("resultOverlay").classList.add("show");
+ countUp(num,amount,win?"+":"-");
+ if(win)confetti(modal,bestStar>=5?110:70);}
+/* ============ buff / ad placeholder ============ */
+function updateBuffUI(){const on=buffOn();
+ $("buffChip").style.display=on?"block":"none";
+ $("adBtn").style.display=on?"none":"block";
+ if(on){const sec=Math.max(0,Math.ceil((S.buffUntil-Date.now())/1000));
+  $("buffTime").textContent=Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0");}
+ const expired=buffWasOn&&!on;buffWasOn=on;
+ if(expired){toast(t().buffEnd);renderStatus();}}
+setInterval(updateBuffUI,500);
+let adBusy=false;
+$("adBtn").onclick=()=>{if(adBusy||buffOn())return;adBusy=true;
+ $("adOverlay").classList.add("show");const fill=$("adFill");fill.style.width="0";
+ const start=performance.now(),dur=3000;
+ (function step(now){const p=Math.min(1,(now-start)/dur);fill.style.width=(p*100)+"%";
+   if(p<1)requestAnimationFrame(step);
+   else{$("adOverlay").classList.remove("show");adBusy=false;
+     S.buffUntil=Date.now()+5*60*1000;save();buffWasOn=true;
+     if(!roundOver)applySense(1);
+     toast(t().buffOn);sfx.cash();renderBoard();renderStatus();}})(start);};
+/* ============ wiring ============ */
+$("cashBtn").onclick=()=>cashOut(1);
+$("nextBtn").onclick=()=>{$("resultOverlay").classList.remove("show");newRound();
+ window.scrollTo({top:0,behavior:"smooth"});};
+$("langBtn").onclick=()=>{S.lang=S.lang==="ja"?"en":"ja";save();applyLang();};
+$("soundBtn").onclick=()=>{S.sound=!S.sound;save();$("soundBtn").textContent=S.sound?"🔊":"🔇";if(S.sound)sfx.coin();};
+buffWasOn=buffOn();
+newRound();applyLang();
+</script>
+</body>
+</html>

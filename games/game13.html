@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>隕石よけロケット | Meteor Dodge Rocket</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  :root{
+    --ink:#2b2350; --sub:#6f6a9a; --card:#ffffff; --line:#e7e2ff;
+    --pink:#ff5d8f; --orange:#ff9f43; --yellow:#ffd93d; --teal:#2ed3c6; --blue:#4d96ff; --purple:#9b5de5;
+  }
+  html{scroll-behavior:smooth}
+  body{
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:linear-gradient(180deg,#b8f1ff 0%,#d9e8ff 34%,#ffe3f1 72%,#fff3d6 100%);
+    color:var(--ink); min-height:100dvh; padding:10px 10px 28px;
+  }
+  .wrap{max-width:480px;margin:0 auto}
+  header{display:flex;align-items:center;gap:8px;margin:2px 2px 10px}
+  .logo{font-size:30px;line-height:1;filter:drop-shadow(0 3px 0 rgba(43,35,80,.15))}
+  h1{font-size:21px;font-weight:900;letter-spacing:.02em;line-height:1.15}
+  h1 small{display:block;font-size:11px;font-weight:700;color:var(--sub);letter-spacing:.08em}
+  .head-btns{margin-left:auto;display:flex;gap:6px}
+  .icon-btn{
+    border:2px solid #fff;background:rgba(255,255,255,.85);color:var(--ink);
+    border-radius:999px;padding:7px 12px;font-weight:900;font-size:13px;cursor:pointer;
+    box-shadow:0 3px 0 rgba(43,35,80,.14);font-family:inherit;
+  }
+  .icon-btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(43,35,80,.14)}
+  .hud{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;gap:6px;margin-bottom:8px}
+  .hud .cell{
+    background:rgba(255,255,255,.88);border:2px solid #fff;border-radius:16px;
+    padding:7px 6px 6px;text-align:center;box-shadow:0 4px 14px rgba(90,80,180,.14);
+  }
+  .hud .label{font-size:10px;font-weight:800;color:var(--sub);letter-spacing:.06em;white-space:nowrap}
+  .hud .val{font-size:17px;font-weight:900;line-height:1.25;white-space:nowrap}
+  .hud .val.coin{color:#e08a00}.hud .val.mult{color:var(--pink)}
+  #buffChip{
+    display:none;align-items:center;gap:6px;justify-content:center;margin:0 0 8px;
+    background:linear-gradient(90deg,#ff9f43,#ff5d8f);color:#fff;font-weight:900;font-size:14px;
+    border-radius:999px;padding:8px 14px;box-shadow:0 5px 16px rgba(255,93,143,.4);
+  }
+  #buffChip.on{display:flex}
+  #buffChip .pulse{width:9px;height:9px;border-radius:50%;background:#fff;animation:pulse 1s infinite}
+  @keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.5);opacity:.55}}
+  .stage{
+    position:relative;border-radius:26px;overflow:hidden;border:3px solid #fff;
+    box-shadow:0 14px 34px rgba(70,60,170,.32), inset 0 0 0 2px rgba(255,255,255,.35);
+    background:#2a2a72; touch-action:none; user-select:none;-webkit-user-select:none;
+  }
+  canvas{display:block;width:100%;height:min(64dvh,600px);min-height:430px}
+  .overlay{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:20px 18px;z-index:5;
+  }
+  .overlay.hidden{display:none}
+  #startOverlay{background:linear-gradient(180deg,rgba(42,42,114,.18),rgba(42,42,114,.44))}
+  .big-emoji{font-size:64px;line-height:1;animation:bob 1.6s ease-in-out infinite;filter:drop-shadow(0 8px 10px rgba(0,0,0,.3))}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-12px) rotate(4deg)}}
+  .overlay h2{color:#fff;font-size:30px;font-weight:900;text-shadow:0 3px 0 rgba(43,35,80,.55),0 8px 22px rgba(0,0,0,.35);margin:10px 0 6px;line-height:1.2}
+  .overlay p{color:#fff;font-weight:700;font-size:14px;line-height:1.65;text-shadow:0 2px 8px rgba(0,0,0,.5);max-width:330px}
+  .howto{display:flex;gap:6px;margin:14px 0 4px;flex-wrap:wrap;justify-content:center}
+  .howto span{background:rgba(255,255,255,.92);border-radius:999px;padding:6px 11px;font-size:12px;font-weight:900;color:var(--ink)}
+  .btn{
+    border:none;cursor:pointer;font-family:inherit;font-weight:900;color:#fff;border-radius:999px;
+    background:linear-gradient(180deg,#ffb03a,#ff7a45);padding:15px 42px;font-size:20px;margin-top:16px;
+    box-shadow:0 6px 0 #d1541e,0 14px 26px rgba(0,0,0,.3);letter-spacing:.04em;
+  }
+  .btn:active{transform:translateY(4px);box-shadow:0 2px 0 #d1541e}
+  .btn.sub{background:linear-gradient(180deg,#6ec3ff,#4d96ff);box-shadow:0 6px 0 #2b62c4,0 14px 26px rgba(0,0,0,.25);font-size:16px;padding:13px 28px}
+  .btn.sub:active{box-shadow:0 2px 0 #2b62c4}
+  /* result */
+  #resultOverlay{background:linear-gradient(180deg,rgba(43,35,80,.30),rgba(43,35,80,.58));justify-content:center}
+  .result-card{
+    width:100%;max-width:360px;background:linear-gradient(180deg,#fffdf4,#fff2fb);
+    border:3px solid #fff;border-radius:26px;padding:18px 16px 16px;position:relative;
+    box-shadow:0 20px 44px rgba(20,10,70,.45);animation:pop .45s cubic-bezier(.2,1.6,.4,1);
+    max-height:96%;overflow-y:auto;
+  }
+  @keyframes pop{from{transform:scale(.7) translateY(30px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
+  .result-card::before{
+    content:"";position:absolute;inset:0 0 auto 0;height:8px;border-radius:26px 26px 0 0;
+    background:linear-gradient(90deg,var(--pink),var(--orange),var(--yellow),var(--teal),var(--blue),var(--purple));
+  }
+  .result-title{font-size:15px;font-weight:900;color:var(--sub);letter-spacing:.14em;margin-top:4px}
+  .result-score{font-size:52px;font-weight:900;line-height:1.1;color:var(--ink);
+    background:linear-gradient(90deg,#ff5d8f,#ff9f43,#9b5de5);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .record-badge{
+    display:none;margin:2px auto 4px;width:fit-content;background:linear-gradient(90deg,#ffd93d,#ff9f43);
+    color:#7a4a00;font-weight:900;font-size:13px;border-radius:999px;padding:5px 16px;
+    box-shadow:0 4px 12px rgba(255,159,67,.5);animation:pulse 1s infinite;
+  }
+  .record-badge.on{display:block}
+  .result-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0 4px}
+  .result-grid .cell{background:#fff;border:2px solid var(--line);border-radius:16px;padding:9px 6px}
+  .result-grid .label{font-size:11px;font-weight:800;color:var(--sub)}
+  .result-grid .val{font-size:20px;font-weight:900;line-height:1.3}
+  .result-grid .val.gold{color:#e08a00}
+  .result-btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  .result-btns .btn{margin-top:12px}
+  /* buff / ad */
+  #buffBtn{
+    width:100%;margin-top:10px;border:none;cursor:pointer;font-family:inherit;color:#fff;font-weight:900;
+    background:linear-gradient(90deg,#9b5de5,#ff5d8f,#ff9f43);background-size:200% 100%;
+    border-radius:20px;padding:15px 14px;font-size:16px;line-height:1.4;
+    box-shadow:0 6px 0 #7a3fb8,0 12px 24px rgba(155,93,229,.35);animation:shine 3s linear infinite;
+  }
+  @keyframes shine{0%{background-position:0% 0}100%{background-position:200% 0}}
+  #buffBtn:active{transform:translateY(4px);box-shadow:0 2px 0 #7a3fb8}
+  #buffBtn small{display:block;font-size:12px;font-weight:700;opacity:.92}
+  #buffBtn.hidden{display:none}
+  /* shop */
+  .shop-head{display:flex;align-items:baseline;gap:8px;margin:20px 2px 4px}
+  .shop-head h2{font-size:19px;font-weight:900}
+  .shop-head p{font-size:12px;color:var(--sub);font-weight:700}
+  .shop{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .up{
+    background:var(--card);border:2px solid #fff;border-radius:20px;padding:12px 11px;
+    box-shadow:0 6px 18px rgba(90,80,180,.13);display:flex;flex-direction:column;gap:3px;position:relative;overflow:hidden;
+  }
+  .up::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--accent,#ffd93d)}
+  .up .icon{font-size:30px;line-height:1.15}
+  .up .name{font-weight:900;font-size:15px;line-height:1.25}
+  .up .lv{display:inline-block;width:fit-content;background:#efeaff;color:#6a3fd4;font-weight:900;font-size:11px;border-radius:999px;padding:2px 9px}
+  .up .desc{font-size:12px;color:var(--sub);font-weight:700;line-height:1.5;flex:1}
+  .up .now{font-size:12px;font-weight:900;color:var(--ink)}
+  .buy{
+    margin-top:7px;border:none;cursor:pointer;font-family:inherit;font-weight:900;font-size:15px;color:#fff;
+    background:linear-gradient(180deg,#3ed97e,#22b45e);border-radius:999px;padding:10px 8px;
+    box-shadow:0 4px 0 #178a45;
+  }
+  .buy:active{transform:translateY(3px);box-shadow:0 1px 0 #178a45}
+  .buy:disabled{background:linear-gradient(180deg,#cfcbe8,#b6b1d8);box-shadow:0 4px 0 #9791bd;cursor:not-allowed;color:#fff}
+  .foot{text-align:center;color:var(--sub);font-size:11px;font-weight:700;margin-top:18px;line-height:1.7}
+  /* ad modal */
+  #adModal{
+    position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:18px;
+    background:rgba(30,22,70,.72);backdrop-filter:blur(3px);
+  }
+  #adModal.on{display:flex}
+  .ad-card{width:100%;max-width:360px;background:#fff;border-radius:26px;padding:20px 18px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.45);animation:pop .35s cubic-bezier(.2,1.5,.4,1)}
+  .ad-tag{display:inline-block;background:#2b2350;color:#fff;font-size:11px;font-weight:900;letter-spacing:.12em;border-radius:6px;padding:3px 10px}
+  .ad-creative{
+    margin:14px 0;border-radius:20px;padding:26px 12px;color:#fff;overflow:hidden;position:relative;
+    background:linear-gradient(135deg,#4d96ff,#9b5de5 55%,#ff5d8f);
+  }
+  .ad-creative .big{font-size:58px;line-height:1.1;animation:bob 1.4s ease-in-out infinite;display:inline-block}
+  .ad-creative h3{font-size:21px;font-weight:900;text-shadow:0 2px 8px rgba(0,0,0,.3);margin-top:6px}
+  .ad-creative p{font-size:13px;font-weight:700;opacity:.95;margin-top:3px}
+  .ad-bar{height:12px;background:#efeaff;border-radius:999px;overflow:hidden;margin:6px 0 4px}
+  .ad-bar i{display:block;height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#2ed3c6,#4d96ff,#9b5de5);transition:width .12s linear}
+  .ad-count{font-size:13px;font-weight:900;color:var(--sub);min-height:20px}
+  #adClaim{width:100%;margin-top:10px}
+  #adClaim:disabled{background:linear-gradient(180deg,#cfcbe8,#b6b1d8);box-shadow:0 6px 0 #9791bd;cursor:not-allowed}
+  .ad-note{font-size:11px;color:var(--sub);font-weight:700;margin-top:10px;line-height:1.6}
+  #toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,80px);z-index:60;
+    background:#2b2350;color:#fff;font-weight:900;font-size:14px;border-radius:999px;padding:12px 22px;
+    box-shadow:0 12px 30px rgba(0,0,0,.35);transition:transform .35s cubic-bezier(.2,1.4,.4,1);pointer-events:none;
+    max-width:92vw;text-align:center;
+  }
+  #toast.on{transform:translate(-50%,0)}
+  @media (max-width:380px){
+    h1{font-size:18px}.hud .val{font-size:15px}.result-score{font-size:44px}
+    .shop{grid-template-columns:1fr 1fr}.up .name{font-size:14px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">🚀</div>
+    <h1><span data-i18n="title">隕石よけロケット</span><small data-i18n="subtitle">METEOR DODGE ROCKET</small></h1>
+    <div class="head-btns">
+      <button class="icon-btn" id="soundBtn" aria-label="sound">🔊</button>
+      <button class="icon-btn" id="langBtn">EN</button>
+    </div>
+  </header>
+
+  <div class="hud">
+    <div class="cell"><div class="label">🪙 <span data-i18n="coins">コイン</span></div><div class="val coin" id="coinVal">0</div></div>
+    <div class="cell"><div class="label" data-i18n="score">スコア</div><div class="val" id="scoreVal">0</div></div>
+    <div class="cell"><div class="label" data-i18n="mult">倍率</div><div class="val mult" id="multVal">×1.0</div></div>
+    <div class="cell"><div class="label" data-i18n="best">ベスト</div><div class="val" id="bestVal">0</div></div>
+  </div>
+
+  <div id="buffChip"><span class="pulse"></span><span id="buffChipText">コイン×2</span><span id="buffTime">5:00</span></div>
+
+  <div class="stage" id="stage">
+    <canvas id="game"></canvas>
+
+    <div class="overlay" id="startOverlay">
+      <div class="big-emoji">🚀</div>
+      <h2 data-i18n="startTitle">隕石をよけて<br>星を集めよう！</h2>
+      <p data-i18n="startDesc">長く生き残るほど速度と倍率がアップ。当たったらゲーム終了！</p>
+      <div class="howto">
+        <span data-i18n="how1">👆 ドラッグで移動</span>
+        <span data-i18n="how2">⬅️➡️ 矢印キー</span>
+        <span data-i18n="how3">⭐ 星＝コイン</span>
+      </div>
+      <button class="btn" id="startBtn" data-i18n="start">▶ スタート</button>
+    </div>
+
+    <div class="overlay hidden" id="resultOverlay">
+      <div class="result-card">
+        <div style="font-size:40px;line-height:1">💥🚀✨</div>
+        <div class="result-title" data-i18n="result">RESULT</div>
+        <div class="result-score" id="rScore">0</div>
+        <div class="record-badge" id="rRecord" data-i18n="newRecord">🏆 NEW RECORD!</div>
+        <div class="result-grid">
+          <div class="cell"><div class="label" data-i18n="survived">生存時間</div><div class="val" id="rTime">0s</div></div>
+          <div class="cell"><div class="label" data-i18n="starsGot">集めた星</div><div class="val" id="rStars">0 ⭐</div></div>
+          <div class="cell"><div class="label" data-i18n="maxMult">最大倍率</div><div class="val" id="rMult">×1.0</div></div>
+          <div class="cell"><div class="label" data-i18n="coinsGot">獲得コイン</div><div class="val gold" id="rCoins">+0 🪙</div></div>
+        </div>
+        <div class="result-btns">
+          <button class="btn" id="retryBtn" data-i18n="retry">↻ もう一回</button>
+          <button class="btn sub" id="toShopBtn" data-i18n="toShop">⬆ 強化する</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button id="buffBtn">
+    <span data-i18n="buffBtn">📺 広告を見て 5分間コイン×2！</span>
+    <small data-i18n="buffBtnSub">リワード広告（デモ）・星も生存ボーナスも2倍</small>
+  </button>
+
+  <div class="shop-head" id="shopHead">
+    <h2 data-i18n="shop">🛠️ ロケット強化</h2>
+    <p data-i18n="shopSub">上限なし・どんどんインフレ！</p>
+  </div>
+  <div class="shop" id="shop"></div>
+
+  <p class="foot" data-i18n="foot">ドラッグ / マウス / 矢印キー・A Dキーで移動。データはこの端末に自動保存されます。</p>
+</div>
+
+<div id="adModal" role="dialog" aria-modal="true">
+  <div class="ad-card">
+    <span class="ad-tag" data-i18n="adTag">REWARDED AD</span>
+    <div class="ad-creative">
+      <span class="big">🌟🚀🌟</span>
+      <h3 data-i18n="adTitle">コイン×2ブースト！</h3>
+      <p data-i18n="adDesc">5分間、獲得コインがすべて2倍</p>
+    </div>
+    <div class="ad-bar"><i id="adBarFill"></i></div>
+    <div class="ad-count" id="adCount"></div>
+    <button class="btn" id="adClaim" disabled data-i18n="adWait">再生中…</button>
+    <p class="ad-note" data-i18n="adNote">※これはデモ広告です。実際の広告は再生されません。</p>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ============ storage (try/catch) ============ */
+var store = {
+  get: function(k, d){ try{ var v = localStorage.getItem("meteorRocket13_" + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set: function(k, v){ try{ localStorage.setItem("meteorRocket13_" + k, JSON.stringify(v)); }catch(e){} }
+};
+
+/* ============ i18n ============ */
+var I18N = {
+  ja: {
+    title:"隕石よけロケット", subtitle:"METEOR DODGE ROCKET", coins:"コイン", score:"スコア", mult:"倍率", best:"ベスト",
+    startTitle:"隕石をよけて<br>星を集めよう！", startDesc:"長く生き残るほど速度と倍率がアップ。当たったらゲーム終了！",
+    how1:"👆 ドラッグで移動", how2:"⬅️➡️ 矢印キー", how3:"⭐ 星＝コイン", start:"▶ スタート",
+    result:"RESULT", newRecord:"🏆 NEW RECORD!", survived:"生存時間", starsGot:"集めた星", maxMult:"最大倍率",
+    coinsGot:"獲得コイン", retry:"↻ もう一回", toShop:"⬆ 強化する",
+    buffBtn:"📺 広告を見て 5分間コイン×2！", buffBtnSub:"リワード広告（デモ）・星も生存ボーナスも2倍",
+    shop:"🛠️ ロケット強化", shopSub:"上限なし・どんどんインフレ！",
+    foot:"ドラッグ / マウス / 矢印キー・A Dキーで移動。データはこの端末に自動保存されます。",
+    adTag:"REWARDED AD", adTitle:"コイン×2ブースト！", adDesc:"5分間、獲得コインがすべて2倍",
+    adWait:"再生中…", adClaim:"🎁 報酬を受け取る", adNote:"※これはデモ広告です。実際の広告は再生されません。",
+    adCount:function(s){ return "報酬まであと " + s + " 秒…"; }, adDone:"再生完了！",
+    buffChip:"コイン×2 ブースト中", buffGot:"🎉 5分間コイン×2スタート！", buffEnd:"コイン×2が終了しました",
+    bought:function(n,lv){ return n + " Lv." + lv + " に強化！"; }, notEnough:"コインが足りません 🪙",
+    shieldBreak:"シールドが守った！", lv:"Lv."
+  },
+  en: {
+    title:"Meteor Dodge Rocket", subtitle:"DODGE • COLLECT • SURVIVE", coins:"Coins", score:"Score", mult:"Multiplier", best:"Best",
+    startTitle:"Dodge meteors,<br>collect stars!", startDesc:"The longer you survive, the faster it gets and the higher your multiplier. One hit ends the run!",
+    how1:"👆 Drag to move", how2:"⬅️➡️ Arrow keys", how3:"⭐ Stars = coins", start:"▶ START",
+    result:"RESULT", newRecord:"🏆 NEW RECORD!", survived:"Survived", starsGot:"Stars", maxMult:"Max multiplier",
+    coinsGot:"Coins earned", retry:"↻ Play again", toShop:"⬆ Upgrades",
+    buffBtn:"📺 Watch ad: Coins ×2 for 5 min!", buffBtnSub:"Rewarded ad (demo) — stars & survival coins doubled",
+    shop:"🛠️ Rocket Upgrades", shopSub:"No level cap — go infinite!",
+    foot:"Move with drag / mouse / arrow keys / A D. Progress auto-saves on this device.",
+    adTag:"REWARDED AD", adTitle:"Coin ×2 Boost!", adDesc:"All coins doubled for 5 minutes",
+    adWait:"Playing…", adClaim:"🎁 Claim reward", adNote:"* Demo ad — no real ad is played.",
+    adCount:function(s){ return "Reward in " + s + "s…"; }, adDone:"Ad finished!",
+    buffChip:"Coin ×2 boost active", buffGot:"🎉 Coin ×2 for 5 minutes!", buffEnd:"Coin ×2 boost ended",
+    bought:function(n,lv){ return n + " upgraded to Lv." + lv + "!"; }, notEnough:"Not enough coins 🪙",
+    shieldBreak:"Shield saved you!", lv:"Lv."
+  }
+};
+
+/* ============ state ============ */
+var S = {
+  lang: store.get("lang", "ja"),
+  sound: store.get("sound", true),
+  coins: store.get("coins", 0),
+  best: store.get("best", 0),
+  bestTime: store.get("bestTime", 0),
+  runs: store.get("runs", 0),
+  buffEnd: store.get("buffEnd", 0),
+  up: store.get("up", {})
+};
+if (S.lang !== "ja" && S.lang !== "en") S.lang = "ja";
+function t(k){ return I18N[S.lang][k]; }
+function save(){
+  store.set("lang", S.lang); store.set("sound", S.sound);
+  store.set("coins", Math.floor(S.coins)); store.set("best", Math.floor(S.best));
+  store.set("bestTime", S.bestTime); store.set("runs", S.runs);
+  store.set("buffEnd", S.buffEnd); store.set("up", S.up);
+}
+
+/* ============ number format K/M/B/T ============ */
+function fmt(n){
+  n = Math.floor(n);
+  if (n < 1000) return String(n);
+  var units = ["K","M","B","T","Qa","Qi","Sx","Sp","Oc","No","Dc"];
+  var u = -1, v = n;
+  while (v >= 1000 && u < units.length - 1){ v /= 1000; u++; }
+  var s = v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2);
+  if (s.indexOf(".") >= 0) s = s.replace(/0+$/,"").replace(/\.$/,"");
+  return s + units[u];
+}
+function fmtTime(sec){
+  sec = Math.max(0, Math.ceil(sec));
+  return Math.floor(sec/60) + ":" + ("0" + (sec%60)).slice(-2);
+}
+
+/* ============ upgrades (no cap, inflation) ============ */
+var UPGRADES = [
+  { id:"star",     icon:"⭐", accent:"#ffd93d", base:200, growth:1.90,
+    name:{ja:"星の価値", en:"Star Value"},
+    desc:{ja:"星1個でもらえるコインが大きくアップ", en:"Each star gives far more coins"},
+    now:function(lv){ return "⭐ = 🪙" + fmt(starCoinBase(lv)); } },
+  { id:"mult",     icon:"✖️", accent:"#ff5d8f", base:300, growth:2.05,
+    name:{ja:"スコア倍率", en:"Score Multiplier"},
+    desc:{ja:"スコアとコインの倍率が全体的にアップ", en:"Boosts your overall multiplier"},
+    now:function(lv){ return "×" + multFactor(lv).toFixed(2); } },
+  { id:"magnet",   icon:"🧲", accent:"#4d96ff", base:250, growth:2.00,
+    name:{ja:"星マグネット", en:"Star Magnet"},
+    desc:{ja:"近くの星をロケットに引き寄せる", en:"Pulls nearby stars toward you"},
+    now:function(lv){ return "🧲 " + Math.round(magnetRadius(lv)) + "px"; } },
+  { id:"shield",   icon:"🛡️", accent:"#2ed3c6", base:450, growth:2.60,
+    name:{ja:"シールド", en:"Shield"},
+    desc:{ja:"スタート時に隕石を防ぐシールド+1", en:"+1 meteor-blocking shield per run"},
+    now:function(lv){ return "🛡️ ×" + lv; } },
+  { id:"speed",    icon:"💨", accent:"#9b5de5", base:180, growth:1.80,
+    name:{ja:"ロケット速度", en:"Rocket Speed"},
+    desc:{ja:"左右の動きがキビキビ速くなる", en:"Move left & right much faster"},
+    now:function(lv){ return "💨 ×" + (1 + lv*0.14).toFixed(2); } },
+  { id:"survival", icon:"⏱️", accent:"#ff9f43", base:220, growth:1.95,
+    name:{ja:"生存ボーナス", en:"Survival Bonus"},
+    desc:{ja:"生き残っている間、毎秒コインGET", en:"Earn coins every second you survive"},
+    now:function(lv){ return "🪙" + fmt(survivalPerSec(lv)) + "/s"; } }
+];
+function upLv(id){ return S.up[id] || 0; }
+function upCost(u){ return Math.ceil(u.base * Math.pow(u.growth, upLv(u.id))); }
+function starCoinBase(lv){ return Math.round(4 * Math.pow(1.62, lv)); }
+function multFactor(lv){ return Math.pow(1.28, lv); }
+function magnetRadius(lv){ return lv <= 0 ? 0 : 70 + lv * 38; }
+function survivalPerSec(lv){ return Math.round(1 * Math.pow(1.55, lv)); }
+function buffActive(){ return Date.now() < S.buffEnd; }
+function buffMul(){ return buffActive() ? 2 : 1; }
+
+/* ============ audio (Web Audio SFX) ============ */
+var AC = null;
+function audio(){
+  if (!AC){ try{ AC = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ AC = null; } }
+  if (AC && AC.state === "suspended") AC.resume();
+  return AC;
+}
+function tone(freq, dur, type, vol, slideTo, delay){
+  if (!S.sound) return;
+  var ac = audio(); if (!ac) return;
+  var t0 = ac.currentTime + (delay || 0);
+  var o = ac.createOscillator(), g = ac.createGain();
+  o.type = type || "sine"; o.frequency.setValueAtTime(freq, t0);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), t0 + dur);
+  g.gain.setValueAtTime(vol || 0.15, t0);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+}
+function noiseBurst(dur, vol){
+  if (!S.sound) return;
+  var ac = audio(); if (!ac) return;
+  var len = Math.floor(ac.sampleRate * dur);
+  var buf = ac.createBuffer(1, len, ac.sampleRate);
+  var d = buf.getChannelData(0);
+  for (var i = 0; i < len; i++) d[i] = (Math.random()*2 - 1) * (1 - i/len);
+  var src = ac.createBufferSource(); src.buffer = buf;
+  var f = ac.createBiquadFilter(); f.type = "lowpass";
+  f.frequency.setValueAtTime(900, ac.currentTime);
+  f.frequency.exponentialRampToValueAtTime(80, ac.currentTime + dur);
+  var g = ac.createGain(); g.gain.value = vol || 0.3;
+  src.connect(f); f.connect(g); g.connect(ac.destination); src.start();
+}
+var sfx = {
+  click: function(){ tone(660, .08, "triangle", .12, 880); },
+  start: function(){ tone(523,.12,"triangle",.16); tone(659,.12,"triangle",.16,null,.09); tone(784,.2,"triangle",.18,null,.18); },
+  star: function(combo){ var base = 880 * Math.pow(1.059, Math.min(combo,12)); tone(base,.14,"sine",.18,base*1.5); tone(base*2,.1,"sine",.07); },
+  shield: function(){ tone(300,.25,"square",.12,120); noiseBurst(.2,.18); },
+  boom: function(){ noiseBurst(.7,.4); tone(160,.7,"sawtooth",.2,40); },
+  buy: function(){ tone(784,.1,"triangle",.16); tone(988,.1,"triangle",.16,null,.08); tone(1319,.22,"triangle",.18,null,.16); },
+  deny: function(){ tone(220,.18,"square",.1,160); },
+  reward: function(){ [523,659,784,1047].forEach(function(f,i){ tone(f,.18,"triangle",.16,null,i*.1); }); }
+};
+
+/* ============ DOM ============ */
+var $ = function(id){ return document.getElementById(id); };
+var canvas = $("game"), ctx = canvas.getContext("2d");
+var W = 360, H = 520, DPR = 1;
+
+function resize(){
+  var r = canvas.getBoundingClientRect();
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = Math.max(280, r.width); H = Math.max(380, r.height);
+  canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  rocket.y = H - 78;
+  rocket.x = Math.min(Math.max(rocket.x || W/2, 34), W - 34);
+}
+window.addEventListener("resize", resize);
+
+/* ============ game state ============ */
+var G = null;
+var rocket = { x:180, y:440, vx:0, tilt:0, r:21 };
+var keys = {}, pointerX = null, pointerDown = false;
+var bgStars = [], planets = [];
+for (var i = 0; i < 90; i++) bgStars.push({ x:Math.random(), y:Math.random(), r:Math.random()*1.8+0.6, s:Math.random()*0.7+0.3, tw:Math.random()*6.28 });
+planets = [
+  { x:.14, y:.16, r:26, c1:"#ffd6e8", c2:"#ff8fb8", ring:true },
+  { x:.86, y:.30, r:18, c1:"#c8f4ff", c2:"#5ec8e8", ring:false },
+  { x:.78, y:.08, r:12, c1:"#fff0c2", c2:"#ffb84d", ring:false }
+];
+
+function newGame(){
+  return {
+    state:"ready", time:0, score:0, runCoins:0, stars:0, combo:0, comboT:0,
+    maxMult:1, shields:upLv("shield"), invuln:0, shake:0, flash:0,
+    meteors:[], starsArr:[], particles:[], floaters:[],
+    meteorT:0.4, starT:0.7, survivalAcc:0, resultShown:false
+  };
+}
+G = newGame();
+
+function currentMult(){
+  return (1 + G.time / 11) * multFactor(upLv("mult"));
+}
+function fallSpeed(){
+  return Math.min(560, 185 + G.time * 6.5);
+}
+
+function startGame(){
+  audio(); sfx.start();
+  var keepParticles = G.particles;
+  G = newGame(); G.state = "playing"; G.particles = keepParticles;
+  rocket.x = W/2; rocket.vx = 0; pointerX = null;
+  S.runs++; save();
+  $("startOverlay").classList.add("hidden");
+  $("resultOverlay").classList.add("hidden");
+  burst(rocket.x, rocket.y + 30, 26, ["#ffd93d","#ff9f43","#ffffff","#2ed3c6"], 190);
+  updateHUD();
+}
+
+/* ============ effects ============ */
+function burst(x, y, n, colors, power){
+  for (var i = 0; i < n; i++){
+    var a = Math.random() * Math.PI * 2, sp = (Math.random()*0.8 + 0.25) * (power || 160);
+    G.particles.push({
+      x:x, y:y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp - 40,
+      life:0, max:0.45 + Math.random()*0.6, r:2 + Math.random()*4,
+      c:colors[(Math.random()*colors.length)|0], grav:260, shape:Math.random()<0.3?"star":"dot"
+    });
+  }
+  if (G.particles.length > 420) G.particles.splice(0, G.particles.length - 420);
+}
+function floater(x, y, text, color, size){
+  G.floaters.push({ x:x, y:y, text:text, color:color || "#ffd93d", size:size || 17, life:0 });
+  if (G.floaters.length > 24) G.floaters.shift();
+}
+function confetti(){
+  var colors = ["#ff5d8f","#ff9f43","#ffd93d","#2ed3c6","#4d96ff","#9b5de5"];
+  for (var i = 0; i < 90; i++){
+    G.particles.push({
+      x:Math.random()*W, y:-10 - Math.random()*H*0.35,
+      vx:(Math.random()-0.5)*70, vy:70 + Math.random()*130,
+      life:0, max:1.8 + Math.random()*1.4, r:3 + Math.random()*4,
+      c:colors[(Math.random()*colors.length)|0], grav:60, shape:"rect", rot:Math.random()*6.28
+    });
+  }
+}
+
+/* ============ spawning ============ */
+function spawnMeteor(){
+  var r = 15 + Math.random()*17;
+  var verts = [], n = 9;
+  for (var i = 0; i < n; i++) verts.push(0.78 + Math.random()*0.34);
+  G.meteors.push({
+    x: r + Math.random()*(W - r*2), y:-r - 8, r:r,
+    vx:(Math.random()-0.5) * (30 + G.time*1.2),
+    vy: fallSpeed() * (0.82 + Math.random()*0.45),
+    rot:Math.random()*6.28, vr:(Math.random()-0.5)*2.4,
+    verts:verts, trailT:0, hue: Math.random()
+  });
+}
+function spawnStar(){
+  G.starsArr.push({
+    x: 26 + Math.random()*(W-52), y:-24, r:14,
+    vy: 118 + Math.random()*55 + G.time*1.1,
+    vx:(Math.random()-0.5)*36, phase:Math.random()*6.28, spin:0
+  });
+}
+
+/* ============ update ============ */
+function update(dt){
+  // background drift always
+  var bgSpeed = G.state === "playing" ? 0.05 + Math.min(0.16, G.time*0.002) : 0.018;
+  bgStars.forEach(function(s){ s.y += bgSpeed * s.s * dt * 3; if (s.y > 1.02){ s.y = -0.02; s.x = Math.random(); } });
+
+  // particles & floaters always animate (result confetti etc.)
+  G.particles = G.particles.filter(function(p){
+    p.life += dt; p.x += p.vx*dt; p.y += p.vy*dt; p.vy += (p.grav||0)*dt;
+    p.vx *= (1 - 1.6*dt); if (p.rot !== undefined) p.rot += dt*7;
+    return p.life < p.max && p.y < H + 30;
+  });
+  G.floaters = G.floaters.filter(function(f){ f.life += dt; f.y -= 52*dt; return f.life < 1.05; });
+  if (G.shake > 0) G.shake = Math.max(0, G.shake - dt*26);
+  if (G.flash > 0) G.flash = Math.max(0, G.flash - dt*2.2);
+
+  if (G.state === "ready"){
+    rocket.x = W/2 + Math.sin(performance.now()/900) * 26;
+    rocket.y = H - 78 + Math.sin(performance.now()/520) * 6;
+    rocket.tilt = Math.cos(performance.now()/900) * 0.12;
+    if (Math.random() < dt*22) exhaust();
+    return;
+  }
+  if (G.state !== "playing") return;
+
+  G.time += dt;
+  var mult = currentMult();
+  G.maxMult = Math.max(G.maxMult, mult);
+  G.score += dt * 14 * mult;
+  if (G.invuln > 0) G.invuln -= dt;
+  if (G.comboT > 0){ G.comboT -= dt; if (G.comboT <= 0) G.combo = 0; }
+
+  /* survival coins */
+  G.survivalAcc += dt;
+  if (G.survivalAcc >= 1){
+    G.survivalAcc -= 1;
+    var gain = survivalPerSec(upLv("survival")) * (1 + G.time/45) * buffMul();
+    addCoins(gain);
+  }
+
+  /* rocket movement */
+  var maxSpeed = 460 * (1 + upLv("speed")*0.14);
+  var keyDir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+  if (keyDir !== 0){
+    rocket.vx += keyDir * 3200 * dt;
+    pointerX = null;
+  } else if (pointerX !== null){
+    var dx = pointerX - rocket.x;
+    var desired = Math.max(-maxSpeed*1.7, Math.min(maxSpeed*1.7, dx * 14));
+    rocket.vx += (desired - rocket.vx) * Math.min(1, dt*16);
+  } else {
+    rocket.vx *= Math.max(0, 1 - dt*7);
+  }
+  rocket.vx = Math.max(-maxSpeed*1.7, Math.min(maxSpeed*1.7, rocket.vx));
+  rocket.x += rocket.vx * dt;
+  if (rocket.x < 32){ rocket.x = 32; rocket.vx = Math.max(0, rocket.vx); }
+  if (rocket.x > W - 32){ rocket.x = W - 32; rocket.vx = Math.min(0, rocket.vx); }
+  rocket.y = H - 78 + Math.sin(G.time*5.2) * 3.5;
+  rocket.tilt += ((Math.max(-0.42, Math.min(0.42, rocket.vx/950))) - rocket.tilt) * Math.min(1, dt*10);
+  exhaust();
+
+  /* spawning: faster & denser over time */
+  G.meteorT -= dt;
+  if (G.meteorT <= 0){
+    spawnMeteor();
+    if (G.time > 42 && Math.random() < 0.35) spawnMeteor();
+    G.meteorT = Math.max(0.30, 0.88 - G.time*0.010) * (0.75 + Math.random()*0.55);
+  }
+  G.starT -= dt;
+  if (G.starT <= 0){
+    spawnStar();
+    G.starT = 0.95 * (0.7 + Math.random()*0.7);
+  }
+
+  /* meteors */
+  var i, m;
+  for (i = G.meteors.length - 1; i >= 0; i--){
+    m = G.meteors[i];
+    m.x += m.vx*dt; m.y += m.vy*dt; m.rot += m.vr*dt;
+    if (m.x < m.r){ m.x = m.r; m.vx = Math.abs(m.vx); }
+    if (m.x > W - m.r){ m.x = W - m.r; m.vx = -Math.abs(m.vx); }
+    m.trailT -= dt;
+    if (m.trailT <= 0){
+      m.trailT = 0.035;
+      G.particles.push({ x:m.x + (Math.random()-0.5)*m.r, y:m.y - m.r*0.7,
+        vx:(Math.random()-0.5)*26, vy:-46 - Math.random()*40, life:0, max:0.34,
+        r:3.5 + Math.random()*5, c:Math.random()<0.5?"#ff9f43":"#ff6b4a", grav:-30, shape:"dot" });
+    }
+    if (m.y - m.r > H + 14){ G.meteors.splice(i,1); continue; }
+    var ddx = m.x - rocket.x, ddy = m.y - rocket.y;
+    var hitR = m.r*0.82 + rocket.r*0.86;
+    if (G.invuln <= 0 && ddx*ddx + ddy*ddy < hitR*hitR){
+      if (G.shields > 0){
+        G.shields--; G.invuln = 1.6; G.shake = 9; G.flash = 0.55;
+        sfx.shield();
+        burst(m.x, m.y, 34, ["#2ed3c6","#b8fff6","#ffffff","#ffd93d"], 250);
+        floater(rocket.x, rocket.y - 52, "🛡️ " + t("shieldBreak"), "#7df9ec", 16);
+        G.meteors.splice(i,1);
+      } else {
+        gameOver(m);
+        return;
+      }
+    }
+  }
+
+  /* stars */
+  var magR = magnetRadius(upLv("magnet"));
+  for (i = G.starsArr.length - 1; i >= 0; i--){
+    var st = G.starsArr[i];
+    var sx = rocket.x - st.x, sy = rocket.y - st.y;
+    var dist = Math.sqrt(sx*sx + sy*sy) || 1;
+    if (magR > 0 && dist < magR){
+      var pull = 620 * (1 - dist/magR) + 180;
+      st.vx += (sx/dist) * pull * dt * 3.2;
+      st.vy += (sy/dist) * pull * dt * 3.2;
+    }
+    st.x += st.vx*dt; st.y += st.vy*dt; st.spin += dt*3.4;
+    if (st.y > H + 30){ G.starsArr.splice(i,1); continue; }
+    if (dist < st.r + rocket.r + 8){
+      G.starsArr.splice(i,1);
+      G.stars++; G.combo++; G.comboT = 2.2;
+      var coinGain = starCoinBase(upLv("star")) * (1 + G.time/32) * multFactor(upLv("mult")) * buffMul();
+      addCoins(coinGain);
+      G.score += 100 * mult;
+      sfx.star(G.combo);
+      burst(st.x, st.y, 16, ["#ffd93d","#fff3b0","#ff9f43","#ffffff"], 165);
+      floater(st.x, st.y - 18, "+" + fmt(coinGain) + " 🪙", "#ffd93d", G.combo >= 5 ? 20 : 16);
+      if (G.combo > 0 && G.combo % 8 === 0) floater(rocket.x, rocket.y - 64, G.combo + " COMBO! 🔥", "#ff8fb8", 20);
+    }
+  }
+  updateHUD();
+}
+
+function exhaust(){
+  G.particles.push({
+    x: rocket.x - Math.sin(rocket.tilt)*24 + (Math.random()-0.5)*7,
+    y: rocket.y + 30,
+    vx: -rocket.vx*0.12 + (Math.random()-0.5)*30,
+    vy: 150 + Math.random()*90, life:0, max:0.32 + Math.random()*0.22,
+    r:3 + Math.random()*5.5,
+    c:["#ffd93d","#ff9f43","#ff6b4a","#fff3b0"][(Math.random()*4)|0],
+    grav:-60, shape:"dot"
+  });
+}
+
+function addCoins(n){
+  S.coins += n; G.runCoins += n;
+}
+
+function gameOver(m){
+  G.state = "over"; G.shake = 16; G.flash = 0.8;
+  sfx.boom();
+  burst(rocket.x, rocket.y, 70, ["#ff5d8f","#ff9f43","#ffd93d","#ffffff","#9b5de5"], 330);
+  burst(m.x, m.y, 36, ["#ff6b4a","#ffb03a","#8a5a44"], 260);
+  var finalScore = Math.floor(G.score);
+  var isRecord = finalScore > S.best && S.runs > 1 || (finalScore > S.best && S.best > 0);
+  if (finalScore > S.best) S.best = finalScore;
+  if (G.time > S.bestTime) S.bestTime = G.time;
+  save(); updateHUD(); renderShop();
+  setTimeout(function(){
+    if (G.state !== "over") return;
+    $("rScore").textContent = fmt(finalScore);
+    $("rRecord").classList.toggle("on", !!isRecord);
+    $("rTime").textContent = G.time.toFixed(1) + "s";
+    $("rStars").textContent = G.stars + " ⭐";
+    $("rMult").textContent = "×" + G.maxMult.toFixed(1);
+    $("resultOverlay").classList.remove("hidden");
+    confetti();
+    if (isRecord) sfx.reward();
+    /* count-up coins */
+    var target = Math.floor(G.runCoins), el = $("rCoins"), t0 = performance.now();
+    (function tick(now){
+      var p = Math.min(1, (now - t0) / 750);
+      el.textContent = "+" + fmt(target * (1 - Math.pow(1-p, 3))) + " 🪙";
+      if (p < 1 && G.state === "over") requestAnimationFrame(tick);
+    })(t0);
+  }, 750);
+}
+
+/* ============ drawing ============ */
+function drawStarShape(x, y, r, rot){
+  ctx.beginPath();
+  for (var i = 0; i < 10; i++){
+    var rad = i % 2 === 0 ? r : r * 0.48;
+    var a = rot + i * Math.PI / 5 - Math.PI/2;
+    var px = x + Math.cos(a)*rad, py = y + Math.sin(a)*rad;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+}
+
+function draw(now){
+  ctx.save();
+  if (G.shake > 0) ctx.translate((Math.random()-0.5)*G.shake, (Math.random()-0.5)*G.shake);
+
+  /* sky */
+  var sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, "#25256e"); sky.addColorStop(0.45, "#4a3a9e");
+  sky.addColorStop(0.78, "#8a4fb8"); sky.addColorStop(1, "#d96aa8");
+  ctx.fillStyle = sky; ctx.fillRect(-20, -20, W+40, H+40);
+
+  /* soft nebula blobs (behind everything) */
+  var blobs = [[.2,.28,120,"rgba(77,150,255,.20)"],[.82,.55,140,"rgba(255,93,143,.16)"],[.45,.85,150,"rgba(46,211,198,.14)"]];
+  blobs.forEach(function(b){
+    var g = ctx.createRadialGradient(W*b[0], H*b[1], 0, W*b[0], H*b[1], b[2]);
+    g.addColorStop(0, b[3]); g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  });
+
+  /* planets */
+  planets.forEach(function(p){
+    var px = W*p.x, py = H*p.y + Math.sin(now/2400 + p.x*9)*4;
+    var g = ctx.createRadialGradient(px-p.r*.4, py-p.r*.4, p.r*.15, px, py, p.r);
+    g.addColorStop(0, p.c1); g.addColorStop(1, p.c2);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, p.r, 0, 6.29); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.35)";
+    ctx.beginPath(); ctx.arc(px-p.r*.32, py-p.r*.38, p.r*.2, 0, 6.29); ctx.fill();
+    if (p.ring){
+      ctx.strokeStyle = "rgba(255,217,61,.85)"; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.ellipse(px, py, p.r*1.65, p.r*0.42, -0.32, 0, 6.29); ctx.stroke();
+    }
+  });
+
+  /* bg stars */
+  bgStars.forEach(function(s){
+    var tw = 0.55 + 0.45 * Math.sin(now/420 + s.tw);
+    ctx.globalAlpha = tw;
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath(); ctx.arc(s.x*W, s.y*H, s.r, 0, 6.29); ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+
+  /* collectible stars */
+  G.starsArr.forEach(function(st){
+    var pulse = 1 + Math.sin(now/190 + st.phase) * 0.14;
+    var glow = ctx.createRadialGradient(st.x, st.y, 0, st.x, st.y, st.r*2.5);
+    glow.addColorStop(0, "rgba(255,217,61,.55)"); glow.addColorStop(1, "rgba(255,217,61,0)");
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(st.x, st.y, st.r*2.5, 0, 6.29); ctx.fill();
+    drawStarShape(st.x, st.y, st.r*pulse, Math.sin(st.spin)*0.35);
+    var g = ctx.createLinearGradient(st.x, st.y-st.r, st.x, st.y+st.r);
+    g.addColorStop(0, "#fff3b0"); g.addColorStop(0.55, "#ffd93d"); g.addColorStop(1, "#ff9f43");
+    ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = "#e08a00"; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,.9)";
+    ctx.beginPath(); ctx.arc(st.x-3.5, st.y-4.5, 2.6, 0, 6.29); ctx.fill();
+  });
+
+  /* meteors */
+  G.meteors.forEach(function(m){
+    ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(m.rot);
+    var g = ctx.createRadialGradient(-m.r*.35, -m.r*.35, m.r*.15, 0, 0, m.r*1.15);
+    if (m.hue < 0.5){ g.addColorStop(0,"#c98a5e"); g.addColorStop(0.6,"#9c5f3d"); g.addColorStop(1,"#6e3f28"); }
+    else { g.addColorStop(0,"#b8a6c9"); g.addColorStop(0.6,"#7d6a99"); g.addColorStop(1,"#4e3f68"); }
+    ctx.beginPath();
+    for (var i = 0; i < m.verts.length; i++){
+      var a = i / m.verts.length * Math.PI * 2;
+      var px = Math.cos(a)*m.r*m.verts[i], py = Math.sin(a)*m.r*m.verts[i];
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath(); ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = "rgba(40,20,10,.45)"; ctx.lineWidth = 2.5; ctx.lineJoin = "round"; ctx.stroke();
+    /* glowing cracks + craters */
+    ctx.strokeStyle = "rgba(255,140,60,.9)"; ctx.lineWidth = 2; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-m.r*.55, -m.r*.1); ctx.lineTo(-m.r*.15, m.r*.18); ctx.lineTo(m.r*.3, m.r*.05); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(m.r*.1, -m.r*.6); ctx.lineTo(m.r*.28, -m.r*.22); ctx.stroke();
+    ctx.fillStyle = "rgba(0,0,0,.20)";
+    [[-.35,-.4,.22],[.38,.42,.26],[.05,.55,.16]].forEach(function(c){
+      ctx.beginPath(); ctx.arc(c[0]*m.r, c[1]*m.r, c[2]*m.r, 0, 6.29); ctx.fill();
+    });
+    ctx.fillStyle = "rgba(255,255,255,.28)";
+    ctx.beginPath(); ctx.arc(-m.r*.42, -m.r*.48, m.r*.18, 0, 6.29); ctx.fill();
+    ctx.restore();
+  });
+
+  /* rocket */
+  if (G.state !== "over") drawRocket(now);
+
+  /* particles */
+  G.particles.forEach(function(p){
+    var a = 1 - p.life/p.max;
+    ctx.globalAlpha = Math.max(0, a);
+    ctx.fillStyle = p.c;
+    if (p.shape === "rect"){
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot || 0);
+      ctx.fillRect(-p.r, -p.r*0.55, p.r*2, p.r*1.1); ctx.restore();
+    } else if (p.shape === "star"){
+      drawStarShape(p.x, p.y, p.r*1.7, p.life*6); ctx.fill();
+    } else {
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (0.5 + a*0.6), 0, 6.29); ctx.fill();
+    }
+  });
+  ctx.globalAlpha = 1;
+
+  /* floaters */
+  G.floaters.forEach(function(f){
+    var a = f.life < 0.75 ? 1 : 1 - (f.life - 0.75)/0.3;
+    ctx.globalAlpha = Math.max(0, a);
+    ctx.font = "900 " + f.size + "px 'Hiragino Maru Gothic ProN', system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.lineWidth = 4; ctx.strokeStyle = "rgba(43,35,80,.75)"; ctx.lineJoin = "round";
+    ctx.strokeText(f.text, f.x, f.y);
+    ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y);
+  });
+  ctx.globalAlpha = 1;
+
+  /* in-canvas HUD: time + shields */
+  if (G.state === "playing" || G.state === "over"){
+    ctx.font = "900 19px system-ui, sans-serif"; ctx.textAlign = "left";
+    ctx.lineWidth = 4; ctx.strokeStyle = "rgba(43,35,80,.6)"; ctx.lineJoin = "round";
+    var timeText = "⏱ " + G.time.toFixed(1) + "s";
+    ctx.strokeText(timeText, 13, 30); ctx.fillStyle = "#ffffff"; ctx.fillText(timeText, 13, 30);
+    if (G.shields > 0){
+      ctx.textAlign = "right";
+      var sh = "";
+      for (var s2 = 0; s2 < Math.min(G.shields, 8); s2++) sh += "🛡️";
+      if (G.shields > 8) sh += "×" + G.shields;
+      ctx.strokeText(sh, W - 13, 30); ctx.fillText(sh, W - 13, 30);
+    }
+    if (buffActive()){
+      ctx.textAlign = "center"; ctx.font = "900 14px system-ui, sans-serif";
+      ctx.strokeText("🪙×2", W/2, 28); ctx.fillStyle = "#ffd93d"; ctx.fillText("🪙×2", W/2, 28);
+    }
+  }
+
+  ctx.restore();
+  if (G.flash > 0){
+    ctx.fillStyle = "rgba(255,240,220," + (G.flash*0.5).toFixed(3) + ")";
+    ctx.fillRect(0, 0, W, H);
+  }
+}
+
+function drawRocket(now){
+  var blink = G.invuln > 0 && Math.floor(now/90) % 2 === 0;
+  ctx.save();
+  ctx.translate(rocket.x, rocket.y);
+  ctx.rotate(rocket.tilt);
+  if (blink) ctx.globalAlpha = 0.45;
+
+  /* shield bubble */
+  if (G.state === "playing" && G.shields > 0){
+    var sr = 44 + Math.sin(now/260)*3;
+    var sg = ctx.createRadialGradient(0, 0, sr*0.55, 0, 0, sr);
+    sg.addColorStop(0, "rgba(46,211,198,0)"); sg.addColorStop(0.85, "rgba(46,211,198,.18)"); sg.addColorStop(1, "rgba(46,211,198,.5)");
+    ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(0, 0, sr, 0, 6.29); ctx.fill();
+    ctx.strokeStyle = "rgba(125,249,236,.9)"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(0, 0, sr, 0, 6.29); ctx.stroke();
+  }
+
+  /* flame */
+  var fl = 24 + Math.sin(now/46)*7 + Math.random()*5;
+  var fg = ctx.createLinearGradient(0, 24, 0, 24 + fl + 14);
+  fg.addColorStop(0, "#fff3b0"); fg.addColorStop(0.4, "#ffb03a"); fg.addColorStop(1, "rgba(255,90,60,0)");
+  ctx.fillStyle = fg;
+  ctx.beginPath();
+  ctx.moveTo(-9, 24); ctx.quadraticCurveTo(0, 24 + fl + 16, 9, 24);
+  ctx.quadraticCurveTo(0, 32, -9, 24); ctx.fill();
+
+  /* fins */
+  ctx.fillStyle = "#ff5d8f";
+  ctx.beginPath(); ctx.moveTo(-13, 6); ctx.quadraticCurveTo(-30, 26, -27, 32); ctx.quadraticCurveTo(-16, 30, -12, 24); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(13, 6); ctx.quadraticCurveTo(30, 26, 27, 32); ctx.quadraticCurveTo(16, 30, 12, 24); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "rgba(43,35,80,.35)"; ctx.lineWidth = 2; ctx.stroke();
+
+  /* body */
+  var bg = ctx.createLinearGradient(-17, 0, 17, 0);
+  bg.addColorStop(0, "#dfe9ff"); bg.addColorStop(0.35, "#ffffff"); bg.addColorStop(1, "#b9c8f2");
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.moveTo(0, -38);
+  ctx.quadraticCurveTo(17, -16, 16, 8);
+  ctx.quadraticCurveTo(15, 24, 9, 27);
+  ctx.lineTo(-9, 27);
+  ctx.quadraticCurveTo(-15, 24, -16, 8);
+  ctx.quadraticCurveTo(-17, -16, 0, -38);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(43,35,80,.4)"; ctx.lineWidth = 2.2; ctx.stroke();
+
+  /* nose stripe + belt */
+  ctx.fillStyle = "#ff5d8f";
+  ctx.beginPath();
+  ctx.moveTo(0, -38); ctx.quadraticCurveTo(11, -24, 14.5, -12);
+  ctx.quadraticCurveTo(0, -18, -14.5, -12); ctx.quadraticCurveTo(-11, -24, 0, -38);
+  ctx.fill();
+  ctx.fillStyle = "#ffd93d"; ctx.fillRect(-15.5, 15, 31, 7);
+
+  /* window */
+  var wg = ctx.createRadialGradient(-3, -6, 2, 0, -2, 11);
+  wg.addColorStop(0, "#d8fbff"); wg.addColorStop(1, "#4d96ff");
+  ctx.fillStyle = wg; ctx.beginPath(); ctx.arc(0, -2, 10.5, 0, 6.29); ctx.fill();
+  ctx.strokeStyle = "#ff9f43"; ctx.lineWidth = 3.4; ctx.stroke();
+  ctx.fillStyle = "rgba(255,255,255,.95)";
+  ctx.beginPath(); ctx.arc(-3.6, -6, 3, 0, 6.29); ctx.fill();
+  /* cute face in window */
+  ctx.fillStyle = "#2b2350";
+  ctx.beginPath(); ctx.arc(-3, 0.5, 1.5, 0, 6.29); ctx.fill();
+  ctx.beginPath(); ctx.arc(3.4, 0.5, 1.5, 0, 6.29); ctx.fill();
+  ctx.strokeStyle = "#2b2350"; ctx.lineWidth = 1.6; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.arc(0.2, 2.4, 3, 0.25, Math.PI - 0.25); ctx.stroke();
+
+  ctx.restore();
+}
+
+/* ============ main loop ============ */
+var lastTs = 0;
+function loop(ts){
+  requestAnimationFrame(loop);
+  if (!lastTs) lastTs = ts;
+  var dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+  update(dt);
+  draw(ts);
+}
+
+/* ============ HUD / shop / i18n UI ============ */
+function updateHUD(){
+  $("coinVal").textContent = fmt(S.coins);
+  $("scoreVal").textContent = fmt(G.score);
+  $("multVal").textContent = "×" + (G.state === "playing" ? currentMult() : multFactor(upLv("mult"))).toFixed(1);
+  $("bestVal").textContent = fmt(S.best);
+}
+function renderShop(){
+  var shop = $("shop"); shop.innerHTML = "";
+  UPGRADES.forEach(function(u){
+    var lv = upLv(u.id), cost = upCost(u);
+    var card = document.createElement("div");
+    card.className = "up"; card.style.setProperty("--accent", u.accent);
+    card.innerHTML =
+      '<div class="icon">' + u.icon + '</div>' +
+      '<div class="name">' + u.name[S.lang] + '</div>' +
+      '<span class="lv">' + t("lv") + lv + '</span>' +
+      '<div class="desc">' + u.desc[S.lang] + '</div>' +
+      '<div class="now">' + u.now(lv) + ' → ' + u.now(lv+1) + '</div>';
+    var btn = document.createElement("button");
+    btn.className = "buy";
+    btn.textContent = "🪙 " + fmt(cost);
+    btn.disabled = S.coins < cost;
+    btn.addEventListener("click", function(){
+      var c = upCost(u);
+      if (S.coins < c){ sfx.deny(); toast(t("notEnough")); return; }
+      S.coins -= c; S.up[u.id] = upLv(u.id) + 1;
+      save(); sfx.buy();
+      toast("⬆ " + t("bought")(u.name[S.lang], S.up[u.id]));
+      burst(rocket.x, rocket.y - 20, 22, ["#ffd93d","#2ed3c6","#ff8fb8","#ffffff"], 190);
+      updateHUD(); renderShop();
+    });
+    card.appendChild(btn);
+    shop.appendChild(card);
+  });
+}
+function applyLang(){
+  document.documentElement.lang = S.lang;
+  document.title = S.lang === "ja" ? "隕石よけロケット | Meteor Dodge Rocket" : "Meteor Dodge Rocket | 隕石よけロケット";
+  var els = document.querySelectorAll("[data-i18n]");
+  for (var i = 0; i < els.length; i++){
+    var v = t(els[i].getAttribute("data-i18n"));
+    if (typeof v === "string") els[i].innerHTML = v;
+  }
+  $("langBtn").textContent = S.lang === "ja" ? "EN" : "日本語";
+  $("soundBtn").textContent = S.sound ? "🔊" : "🔇";
+  updateBuffUI(); updateHUD(); renderShop();
+}
+var toastTimer = null;
+function toast(msg){
+  var el = $("toast"); el.textContent = msg; el.classList.add("on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove("on"); }, 2300);
+}
+
+/* ============ rewarded buff (simulated ad) ============ */
+var wasBuff = buffActive();
+function updateBuffUI(){
+  var active = buffActive();
+  $("buffBtn").classList.toggle("hidden", active);
+  $("buffChip").classList.toggle("on", active);
+  if (active){
+    $("buffChipText").textContent = "🪙 " + t("buffChip");
+    $("buffTime").textContent = fmtTime((S.buffEnd - Date.now())/1000);
+  }
+  if (wasBuff && !active) toast(t("buffEnd"));
+  wasBuff = active;
+}
+setInterval(updateBuffUI, 300);
+
+var adTimer = null;
+$("buffBtn").addEventListener("click", function(){
+  audio(); sfx.click();
+  $("adModal").classList.add("on");
+  var claim = $("adClaim"), fill = $("adBarFill"), count = $("adCount");
+  claim.disabled = true; claim.textContent = t("adWait");
+  var total = 3000, t0 = Date.now();
+  clearInterval(adTimer);
+  adTimer = setInterval(function(){
+    var p = Math.min(1, (Date.now() - t0) / total);
+    fill.style.width = (p*100).toFixed(1) + "%";
+    count.textContent = p >= 1 ? t("adDone") : t("adCount")(Math.ceil((1-p)*3));
+    if (p >= 1){
+      clearInterval(adTimer);
+      claim.disabled = false; claim.textContent = t("adClaim");
+      sfx.reward();
+    }
+  }, 90);
+});
+$("adClaim").addEventListener("click", function(){
+  if ($("adClaim").disabled) return;
+  S.buffEnd = Date.now() + 5 * 60 * 1000;
+  save(); updateBuffUI();
+  $("adModal").classList.remove("on");
+  toast(t("buffGot"));
+  confetti();
+});
+
+/* ============ input ============ */
+function canvasX(e){
+  var r = canvas.getBoundingClientRect();
+  return e.clientX - r.left;
+}
+canvas.addEventListener("pointerdown", function(e){
+  audio();
+  pointerDown = true; pointerX = canvasX(e);
+  try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
+  e.preventDefault();
+});
+canvas.addEventListener("pointermove", function(e){
+  if (pointerDown || e.pointerType === "mouse") pointerX = canvasX(e);
+});
+function endPointer(){ pointerDown = false; }
+canvas.addEventListener("pointerup", endPointer);
+canvas.addEventListener("pointercancel", endPointer);
+
+window.addEventListener("keydown", function(e){
+  var k = e.key;
+  if (k === "ArrowLeft" || k === "a" || k === "A"){ keys.left = true; e.preventDefault(); }
+  if (k === "ArrowRight" || k === "d" || k === "D"){ keys.right = true; e.preventDefault(); }
+  if (k === " " || k === "Enter"){
+    if (G.state === "ready" || G.state === "over"){ startGame(); e.preventDefault(); }
+  }
+});
+window.addEventListener("keyup", function(e){
+  var k = e.key;
+  if (k === "ArrowLeft" || k === "a" || k === "A") keys.left = false;
+  if (k === "ArrowRight" || k === "d" || k === "D") keys.right = false;
+});
+document.addEventListener("visibilitychange", function(){ lastTs = 0; });
+
+$("startBtn").addEventListener("click", startGame);
+$("retryBtn").addEventListener("click", startGame);
+$("toShopBtn").addEventListener("click", function(){
+  sfx.click();
+  $("resultOverlay").classList.add("hidden");
+  G = newGame(); updateHUD();
+  $("startOverlay").classList.remove("hidden");
+  $("shopHead").scrollIntoView({ behavior:"smooth", block:"start" });
+});
+$("langBtn").addEventListener("click", function(){
+  S.lang = S.lang === "ja" ? "en" : "ja"; save(); sfx.click(); applyLang();
+});
+$("soundBtn").addEventListener("click", function(){
+  S.sound = !S.sound; save(); applyLang(); if (S.sound) sfx.click();
+});
+
+/* ============ boot ============ */
+resize();
+applyLang();
+updateBuffUI();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
