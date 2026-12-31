@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>壁崩しブロック</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,sans-serif;background:linear-gradient(180deg,#141433,#2b1055);color:#fff;min-height:100vh}
+.wrap{max-width:430px;margin:0 auto;padding:12px}header{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:24px;margin:4px 0}.sub{opacity:.85;font-size:13px}
+button{border:0;border-radius:12px;padding:10px 14px;font-weight:700;cursor:pointer;background:#ffd34d;color:#222}
+button:active{transform:scale(.97)}button:disabled{opacity:.45}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.chip{background:rgba(255,255,255,.16);padding:6px 10px;border-radius:999px;font-size:13px}
+#adBtn{background:#ff7ab6;color:#fff}#buffChip{display:none;background:#ff7ab6}
+canvas{display:block;width:100%;border-radius:16px;background:#0d0d26;touch-action:none;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#startBtn{width:100%;padding:16px;font-size:18px;background:#2ed573;color:#fff;margin-top:10px}
+.msg{min-height:26px;text-align:center;font-weight:800;margin:8px 0}
+.upgrades{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.up{background:rgba(255,255,255,.13);border-radius:14px;padding:10px;text-align:left;color:#fff;width:100%}
+.up b{display:block;font-size:14px}.up span{font-size:12px;opacity:.85}.up .cost{color:#ffd34d;font-weight:800}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);align-items:center;justify-content:center;z-index:9}
+.modal.show{display:flex}.card{background:#241447;border-radius:20px;padding:24px;width:min(90vw,360px);text-align:center;animation:pop .35s}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+.lang{background:rgba(255,255,255,.2);color:#fff;padding:6px 10px}
+</style></head><body><div class="wrap">
+<header><div><h1 id="title"></h1><div class="sub" id="subtitle"></div></div><button class="lang" id="langBtn">EN</button></header>
+<div class="bar"><span class="chip">🪙 <b id="coins">0</b></span><span class="chip" id="stageChip"></span><span class="chip" id="lifeChip"></span><span class="chip" id="scoreChip"></span>
+<button id="adBtn"></button><span class="chip" id="buffChip"></span></div>
+<canvas id="cv" width="390" height="500"></canvas>
+<div class="msg" id="msg"></div>
+<button id="startBtn"></button>
+<h3 id="upTitle"></h3><div class="upgrades" id="upgrades"></div>
+</div>
+<div class="modal" id="modal"><div class="card"><h2 id="resTitle"></h2><div id="resBody" style="font-size:18px;line-height:1.7"></div><br><button id="againBtn" style="width:100%;padding:16px"></button></div></div>
+<script>
+const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d');
+const KEY='game42_breakout_v1';
+let S=JSON.parse(localStorage.getItem(KEY)||'null')||{coins:0,lang:'ja',buffUntil:0,up:{},best:0};
+const UPS=[
+{id:'coin',icon:'🪙',base:30,g:1.55,ja:'コインアップ',en:'Coin Up',dja:'ブロックのコイン+25%',den:'+25% brick coins'},
+{id:'paddle',icon:'🏓',base:40,g:1.6,ja:'ワイドパドル',en:'Wide Paddle',dja:'パドルが広くなる',den:'Wider paddle'},
+{id:'power',icon:'💥',base:55,g:1.65,ja:'パワーボール',en:'Power Ball',dja:'硬いブロックを一撃で壊す確率',den:'Chance to smash tough bricks'},
+{id:'life',icon:'❤️',base:70,g:1.8,ja:'ライフプラス',en:'Extra Life',dja:'開始ライフ+1（最大+5）',den:'+1 starting life (max +5)'},
+{id:'magnet',icon:'🧲',base:60,g:1.7,ja:'ボール吸引',en:'Ball Magnet',dja:'落下時に少し引き寄せる',den:'Slight pull when falling'},
+{id:'bonus',icon:'⭐',base:90,g:1.75,ja:'ステージボーナス',en:'Stage Bonus',dja:'クリア時のボーナス増',den:'Bigger clear bonus'}];
+const T={ja:{title:'🧱 壁崩しブロック',sub:'指やマウスでパドルを動かして全部崩そう！',start:'▶ スタート / ボール発射',ad:'📺 広告で5分 コイン×2',buff:'×2 残り',up:'強化（上限なし）',stage:'ステージ',score:'スコア',ready:'タップで発射！パドルを動かしてね',clear:'🎉 ステージクリア！',over:'ゲームオーバー',result:'リザルト',again:'もう一度遊ぶ',earned:'獲得コイン',best:'ベストスコア',lost:'💔 ボール落下…'},
+en:{title:'🧱 Brick Breaker',sub:'Move the paddle with finger or mouse and smash them all!',start:'▶ Start / Launch Ball',ad:'📺 Ad: 5min Coins x2',buff:'x2 left',up:'Upgrades (no cap)',stage:'Stage',score:'Score',ready:'Tap to launch! Move the paddle',clear:'🎉 Stage Clear!',over:'Game Over',result:'Result',again:'Play Again',earned:'Coins earned',best:'Best score',lost:'💔 Ball dropped...'}};
+const t=()=>T[S.lang],lv=id=>S.up[id]||0,cost=u=>Math.ceil(u.base*Math.pow(u.g,lv(u.id)));
+function fmt(n){n=Math.floor(n);const u=['','K','M','B','T','Qa','Qi'];let i=0;while(Math.abs(n)>=1000&&i<u.length-1){n/=1000;i++}return (i?n.toFixed(n>=100?0:n>=10?1:2).replace(/\.?0+$/,''):n)+u[i]}
+function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+let AC;function beep(f,d=.1,type='square',v=.08){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function fanfare(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.18,'triangle',.16),i*90))}
+const W=390,H=500,COLS=7,ROWS=6,BW=50,BH=22,GAP=4,OX=14,OY=56;
+const COLORS=['#ff4757','#ff9f43','#ffd34d','#2ed573','#1e9be0','#a55eea'];
+let stage=1,lives=3,score=0,earned=0,bricks=[],particles=[],running=false,launched=false,raf;
+let paddle={x:W/2,w:78,h:13,y:H-34};
+let ball={x:W/2,y:H-52,r:8,vx:0,vy:0};
+function paddleW(){return Math.min(170,78+lv('paddle')*7)}
+function makeStage(){bricks=[];for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+ const tough=Math.random()<Math.min(.45,.08+stage*.04);
+ bricks.push({x:OX+c*(BW+GAP),y:OY+r*(BH+GAP),hp:tough?2:1,max:tough?2:1,color:COLORS[r]})}}
+function resetBall(){launched=false;ball.x=paddle.x;ball.y=paddle.y-ball.r-2;ball.vx=0;ball.vy=0}
+function newGame(){stage=1;score=0;earned=0;lives=3+Math.min(5,lv('life'));paddle.w=paddleW();makeStage();resetBall();$('msg').textContent=t().ready;render();draw()}
+function launch(){if(launched)return;launched=true;const sp=4.2+stage*.25,a=(-50+Math.random()*25)*Math.PI/180;
+ ball.vx=Math.sin(a)*sp*1.4;ball.vy=-Math.cos(a)*sp*1.4;beep(660,.1,'triangle',.12)}
+function gainCoins(base){let g=base*(1+lv('coin')*.25);if(Date.now()<S.buffUntil)g*=2;g=Math.round(g);earned+=g;S.coins+=g;save();return g}
+function burst(x,y,color,n=14){for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random()-.5)*6,vy:(Math.random()-.5)*6,life:26,color})}
+function step(){
+ if(launched){
+  // magnet assist
+  if(ball.vy>0&&lv('magnet')>0){const dx=paddle.x-ball.x;ball.vx+=Math.sign(dx)*Math.min(Math.abs(dx)*.0015,lv('magnet')*.004)}
+  ball.x+=ball.vx;ball.y+=ball.vy;
+  if(ball.x<ball.r){ball.x=ball.r;ball.vx=Math.abs(ball.vx);beep(300,.05)}
+  if(ball.x>W-ball.r){ball.x=W-ball.r;ball.vx=-Math.abs(ball.vx);beep(300,.05)}
+  if(ball.y<ball.r){ball.y=ball.r;ball.vy=Math.abs(ball.vy);beep(300,.05)}
+  // paddle
+  if(ball.vy>0&&ball.y+ball.r>=paddle.y&&ball.y-ball.r<=paddle.y+paddle.h&&Math.abs(ball.x-paddle.x)<=paddle.w/2+ball.r){
+   const rel=(ball.x-paddle.x)/(paddle.w/2),sp=Math.min(9,Math.hypot(ball.vx,ball.vy)*1.015);
+   const ang=rel*1.05;ball.vx=Math.sin(ang)*sp;ball.vy=-Math.cos(ang)*sp;ball.y=paddle.y-ball.r;beep(520,.07,'triangle',.12)}
+  // bricks
+  for(const b of bricks){if(b.hp<=0)continue;
+   if(ball.x+ball.r>b.x&&ball.x-ball.r<b.x+BW&&ball.y+ball.r>b.y&&ball.y-ball.r<b.y+BH){
+    const smash=Math.random()<lv('power')*.08;
+    b.hp-=smash?99:1;
+    const overlapX=Math.min(ball.x+ball.r-b.x,b.x+BW-(ball.x-ball.r));
+    const overlapY=Math.min(ball.y+ball.r-b.y,b.y+BH-(ball.y-ball.r));
+    if(overlapX<overlapY)ball.vx*=-1;else ball.vy*=-1;
+    if(b.hp<=0){score+=10*stage;const g=gainCoins(6+stage*2);burst(b.x+BW/2,b.y+BH/2,b.color);beep(760+Math.random()*300,.09,'triangle',.12);render()}
+    else beep(240,.08);
+    break}}
+  if(bricks.every(b=>b.hp<=0)){stageClear();return}
+  if(ball.y>H+20){lives--;beep(160,.35,'sawtooth',.12);
+   if(lives<=0){gameOver();return}
+   $('msg').textContent=t().lost+' ❤️×'+lives;resetBall();render()}
+ } else {ball.x=paddle.x;ball.y=paddle.y-ball.r-2}
+ particles=particles.filter(p=>p.life-->0);particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.15});
+ draw();if(running)raf=requestAnimationFrame(step)}
+function stageClear(){running=false;cancelAnimationFrame(raf);fanfare();
+ const bonus=gainCoins((50+stage*30)*(1+lv('bonus')*.4));score+=100*stage;
+ $('msg').textContent=t().clear+' +'+fmt(bonus)+'🪙';stage++;makeStage();resetBall();render();draw()}
+function gameOver(){running=false;cancelAnimationFrame(raf);S.best=Math.max(S.best,score);save();
+ $('resTitle').textContent='🧱 '+t().over;
+ $('resBody').innerHTML=t().stage+': <b>'+stage+'</b><br>'+t().score+': <b>'+score+'</b><br>'+t().earned+': <b>'+fmt(earned)+'🪙</b><br>'+t().best+': '+S.best;
+ $('againBtn').textContent=t().again;$('modal').classList.add('show');render()}
+function draw(){ctx.clearRect(0,0,W,H);
+ const grd=ctx.createLinearGradient(0,0,0,H);grd.addColorStop(0,'#191938');grd.addColorStop(1,'#0d0d26');ctx.fillStyle=grd;ctx.fillRect(0,0,W,H);
+ for(const b of bricks){if(b.hp<=0)continue;ctx.fillStyle=b.color;ctx.globalAlpha=b.hp<b.max?.55:1;
+  ctx.beginPath();ctx.roundRect(b.x,b.y,BW,BH,5);ctx.fill();ctx.globalAlpha=1;
+  ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(b.x+3,b.y+3,BW-6,5);
+  if(b.max>1&&b.hp===b.max){ctx.fillStyle='#fff';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText('◆',b.x+BW/2,b.y+16)}}
+ particles.forEach(p=>{ctx.fillStyle=p.color;ctx.globalAlpha=p.life/26;ctx.beginPath();ctx.arc(p.x,p.y,3.5,0,7);ctx.fill()});ctx.globalAlpha=1;
+ // paddle
+ ctx.fillStyle='#ffd34d';ctx.beginPath();ctx.roundRect(paddle.x-paddle.w/2,paddle.y,paddle.w,paddle.h,7);ctx.fill();
+ ctx.fillStyle='#fff3c4';ctx.fillRect(paddle.x-paddle.w/2+4,paddle.y+2,paddle.w-8,4);
+ // ball with glow
+ ctx.shadowColor='#7ee7ff';ctx.shadowBlur=16;ctx.fillStyle='#e8fbff';ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r,0,7);ctx.fill();ctx.shadowBlur=0}
+function moveTo(clientX){const r=cv.getBoundingClientRect();paddle.x=Math.max(paddle.w/2,Math.min(W-paddle.w/2,(clientX-r.left)/r.width*W));if(!running)draw()}
+cv.addEventListener('pointermove',e=>moveTo(e.clientX));
+cv.addEventListener('pointerdown',e=>{moveTo(e.clientX);if(!running)startRun();else launch()});
+function startRun(){if(running){launch();return}running=true;launch();raf=requestAnimationFrame(step)}
+$('startBtn').onclick=()=>{if(lives<=0)newGame();startRun()};
+$('againBtn').onclick=()=>{$('modal').classList.remove('show');newGame()};
+$('adBtn').onclick=()=>{S.buffUntil=Date.now()+5*60*1000;save();beep(1046,.2,'triangle',.14);render()};
+$('langBtn').onclick=()=>{S.lang=S.lang==='ja'?'en':'ja';save();render();if(!launched)$('msg').textContent=t().ready};
+function render(){const L=t();document.documentElement.lang=S.lang;
+ $('title').textContent=L.title;$('subtitle').textContent=L.sub;$('langBtn').textContent=S.lang==='ja'?'EN':'日本語';
+ $('coins').textContent=fmt(S.coins);$('stageChip').textContent='🧱 '+L.stage+' '+stage;
+ $('lifeChip').textContent='❤️×'+Math.max(0,lives);$('scoreChip').textContent=L.score+' '+score;
+ $('startBtn').textContent=L.start;$('upTitle').textContent='⬆️ '+L.up;$('adBtn').textContent=L.ad;
+ const remain=S.buffUntil-Date.now();
+ $('adBtn').style.display=remain>0?'none':'';$('buffChip').style.display=remain>0?'':'none';
+ if(remain>0)$('buffChip').textContent='📺 '+L.buff+' '+Math.floor(remain/60000)+':'+String(Math.floor(remain/1000)%60).padStart(2,'0');
+ $('upgrades').innerHTML=UPS.map(u=>{const c=cost(u);return `<button class="up" data-id="${u.id}" ${S.coins<c?'disabled':''}><b>${u.icon} ${S.lang==='ja'?u.ja:u.en} Lv.${lv(u.id)}</b><span>${S.lang==='ja'?u.dja:u.den}</span><br><span class="cost">🪙 ${fmt(c)}</span></button>`}).join('');
+ document.querySelectorAll('.up').forEach(b=>b.onclick=()=>{const u=UPS.find(x=>x.id===b.dataset.id),c=cost(u);if(S.coins>=c){S.coins-=c;S.up[u.id]=lv(u.id)+1;save();beep(784,.15,'triangle',.14);paddle.w=paddleW();render();draw()}})}
+setInterval(()=>{const r=S.buffUntil-Date.now();if(r>-60000)render()},1000);
+newGame();
+</script></body></html>

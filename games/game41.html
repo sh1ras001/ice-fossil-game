@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ぴったり注水</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,sans-serif;background:linear-gradient(180deg,#0b2a4a,#0e4d7a);color:#fff;min-height:100vh}
+.wrap{max-width:430px;margin:0 auto;padding:12px}header{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:24px;margin:4px 0}.sub{opacity:.85;font-size:13px}
+button{border:0;border-radius:12px;padding:10px 14px;font-weight:700;cursor:pointer;background:#ffd34d;color:#222}
+button:active{transform:scale(.97)}button:disabled{opacity:.45}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.chip{background:rgba(255,255,255,.16);padding:6px 10px;border-radius:999px;font-size:13px}
+#adBtn{background:#ff7ab6;color:#fff}#buffChip{display:none;background:#ff7ab6}
+.stage{background:rgba(255,255,255,.1);border-radius:18px;padding:16px;text-align:center;position:relative;overflow:hidden}
+.cupWrap{display:flex;justify-content:center;padding:10px 0}
+.cup{width:170px;height:260px;border:6px solid rgba(255,255,255,.85);border-top:0;border-radius:0 0 28px 28px;position:relative;overflow:hidden;background:rgba(255,255,255,.08)}
+.water{position:absolute;left:0;right:0;bottom:0;height:0%;background:linear-gradient(180deg,#7ee7ff,#1e9be0);transition:none}
+.water:before{content:"";position:absolute;top:-8px;left:0;right:0;height:12px;background:radial-gradient(circle at 20px 6px,#bff3ff 6px,transparent 7px);background-size:36px 12px;animation:wave .6s linear infinite}
+@keyframes wave{to{background-position-x:36px}}
+.target{position:absolute;left:0;right:0;height:4px;background:#ff4757;z-index:3;box-shadow:0 0 8px #ff4757}
+.zone{position:absolute;left:0;right:0;background:rgba(255,211,77,.35);z-index:2}
+.stream{width:10px;height:0;background:#7ee7ff;margin:0 auto;border-radius:6px;transition:height .08s}
+#pourBtn{width:100%;padding:20px;font-size:20px;background:#2ed573;color:#fff;touch-action:none;user-select:none}
+.msg{min-height:30px;font-size:18px;font-weight:800;margin:8px 0}
+.cups{font-size:22px;letter-spacing:4px}
+.upgrades{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.up{background:rgba(255,255,255,.13);border-radius:14px;padding:10px;text-align:left;color:#fff;width:100%}
+.up b{display:block;font-size:14px}.up span{font-size:12px;opacity:.85}.up .cost{color:#ffd34d;font-weight:800}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);align-items:center;justify-content:center;z-index:9}
+.modal.show{display:flex}.card{background:#123c63;border-radius:20px;padding:24px;width:min(90vw,360px);text-align:center;animation:pop .35s}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+.particle{position:absolute;width:8px;height:8px;border-radius:50%;pointer-events:none;animation:burst .8s forwards}
+@keyframes burst{to{transform:translate(var(--dx),var(--dy)) scale(0);opacity:0}}
+.lang{background:rgba(255,255,255,.2);color:#fff;padding:6px 10px}
+</style></head><body><div class="wrap">
+<header><div><h1 id="title"></h1><div class="sub" id="subtitle"></div></div><button class="lang" id="langBtn">EN</button></header>
+<div class="bar"><span class="chip">🪙 <b id="coins">0</b></span><span class="chip" id="cupChip"></span><span class="chip" id="scoreChip"></span>
+<button id="adBtn"></button><span class="chip" id="buffChip"></span></div>
+<div class="stage" id="stage">
+<div class="cups" id="cups"></div>
+<div class="stream" id="stream"></div>
+<div class="cupWrap"><div class="cup"><div class="zone" id="zone"></div><div class="target" id="target"></div><div class="water" id="water"></div></div></div>
+<div class="msg" id="msg"></div>
+<button id="pourBtn"></button>
+</div>
+<h3 id="upTitle"></h3><div class="upgrades" id="upgrades"></div>
+</div>
+<div class="modal" id="modal"><div class="card"><h2 id="resTitle"></h2><div id="resBody" style="font-size:18px;line-height:1.7"></div><br><button id="againBtn" style="width:100%;padding:16px"></button></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const KEY='game41_pour_v1';
+let S=JSON.parse(localStorage.getItem(KEY)||'null')||{coins:0,lang:'ja',buffUntil:0,up:{},best:0};
+const UPS=[
+{id:'coin',icon:'🪙',base:30,g:1.55,ja:'コインアップ',en:'Coin Up',dja:'獲得コイン+25%',den:'+25% coins'},
+{id:'zone',icon:'🎯',base:40,g:1.6,ja:'判定ワイド',en:'Wide Zone',dja:'ぴったり判定が広がる',den:'Wider perfect zone'},
+{id:'slow',icon:'🐢',base:45,g:1.62,ja:'ゆっくり注水',en:'Slow Pour',dja:'注ぐ速度が遅くなる',den:'Pour more slowly'},
+{id:'combo',icon:'🔥',base:60,g:1.7,ja:'コンボボーナス',en:'Combo Bonus',dja:'連続成功でボーナス増',den:'Bigger streak bonus'},
+{id:'luck',icon:'🍀',base:80,g:1.75,ja:'ラッキーカップ',en:'Lucky Cup',dja:'たまにコイン3倍',den:'Sometimes 3x coins'}];
+const T={ja:{title:'🥛 ぴったり注水',sub:'長押しで注いで、赤ラインぴったりで離そう！5杯勝負',pour:'長押しで注ぐ！',release:'離して止める！',next:'次の杯へ',ad:'📺 広告で5分 コイン×2',buff:'×2 残り',up:'強化（上限なし）',cup:'杯',score:'スコア',perfect:'🎉 ぴったり！！',great:'✨ すごい近い！',good:'👍 いい感じ',ok:'まあまあ',miss:'😢 ずれちゃった',spill:'💦 こぼれた！',result:'リザルト',again:'もう一度遊ぶ',earned:'獲得コイン',best:'ベストスコア',hold:'ボタンを長押ししてね'},
+en:{title:'🥛 Perfect Pour',sub:'Hold to pour, release right at the red line! 5 cups',pour:'Hold to Pour!',release:'Release to Stop!',next:'Next Cup',ad:'📺 Ad: 5min Coins x2',buff:'x2 left',up:'Upgrades (no cap)',cup:'Cup',score:'Score',perfect:'🎉 PERFECT!!',great:'✨ So close!',good:'👍 Nice',ok:'Okay',miss:'😢 Missed',spill:'💦 Spilled!',result:'Result',again:'Play Again',earned:'Coins earned',best:'Best score',hold:'Hold the button'}};
+const t=()=>T[S.lang];
+const lv=id=>S.up[id]||0;
+const cost=u=>Math.ceil(u.base*Math.pow(u.g,lv(u.id)));
+function fmt(n){n=Math.floor(n);const u=['','K','M','B','T','Qa','Qi'];let i=0;while(Math.abs(n)>=1000&&i<u.length-1){n/=1000;i++}return (i?n.toFixed(n>=100?0:n>=10?1:2).replace(/\.?0+$/,''):n)+u[i]}
+function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+let AC;function beep(f,d=.12,type='sine',v=.15){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function fanfare(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.18,'triangle',.18),i*90))}
+let cup=1,level=0,target=75,pouring=false,raf,lastTs,score=0,earned=0,combo=0,state='ready',results=[];
+function zoneHalf(){return 1.2+lv('zone')*0.35}
+function newCup(){level=0;state='ready';target=55+Math.random()*35;
+ $('water').style.height='0%';$('target').style.bottom=target+'%';
+ const zh=zoneHalf();$('zone').style.bottom=(target-zh)+'%';$('zone').style.height=(zh*2)+'%';
+ $('msg').textContent=t().hold;$('pourBtn').textContent=t().pour;$('pourBtn').disabled=false;render()}
+function burst(n=24){const st=$('stage');for(let i=0;i<n;i++){const p=document.createElement('div');p.className='particle';p.style.left='50%';p.style.top='40%';p.style.background=['#ffd34d','#7ee7ff','#ff7ab6','#2ed573'][i%4];p.style.setProperty('--dx',(Math.random()*260-130)+'px');p.style.setProperty('--dy',(Math.random()*220-140)+'px');st.appendChild(p);setTimeout(()=>p.remove(),850)}}
+function judge(spilled){
+ state='judged';pouring=false;$('stream').style.height='0';
+ const diff=Math.abs(level-target);let pts,label;
+ if(spilled){pts=0;label=t().spill;combo=0;beep(160,.3,'sawtooth')}
+ else if(diff<=zoneHalf()){pts=100;label=t().perfect;combo++;fanfare();burst(36)}
+ else if(diff<=3){pts=80;label=t().great;combo++;beep(880,.2,'triangle');burst(18)}
+ else if(diff<=7){pts=55;label=t().good;combo++;beep(660,.15)}
+ else if(diff<=13){pts=30;label=t().ok;combo=0;beep(440,.15)}
+ else{pts=10;label=t().miss;combo=0;beep(220,.2)}
+ score+=pts;results.push(pts);
+ let gain=pts*(1+lv('coin')*0.25)*(1+combo*(0.1+lv('combo')*0.05));
+ if(Math.random()<lv('luck')*0.03){gain*=3;label+=' 🍀×3'}
+ if(Date.now()<S.buffUntil)gain*=2;
+ gain=Math.round(gain);earned+=gain;S.coins+=gain;save();
+ $('msg').textContent=label+'  +'+fmt(gain)+'🪙';
+ $('pourBtn').textContent=cup>=5?t().result:t().next;render()}
+function step(ts){if(!pouring)return;const dt=Math.min(50,ts-lastTs);lastTs=ts;
+ const speed=(14+cup*2.2)*Math.pow(0.92,lv('slow')); // % per sec
+ level+=speed*dt/1000;$('water').style.height=Math.min(100,level)+'%';
+ if(Math.random()<.3)beep(300+level*4,.05,'sine',.04);
+ if(level>=100){level=100;judge(true);return}
+ raf=requestAnimationFrame(step)}
+function press(e){e.preventDefault();
+ if(state==='judged'){if(cup>=5)showResult();else{cup++;newCup()}return}
+ if(state!=='ready')return;
+ state='pouring';pouring=true;lastTs=performance.now();
+ $('stream').style.height='46px';$('pourBtn').textContent=t().release;
+ raf=requestAnimationFrame(step)}
+function release(e){if(state==='pouring'){cancelAnimationFrame(raf);judge(false)}}
+$('pourBtn').addEventListener('pointerdown',press);
+addEventListener('pointerup',release);addEventListener('pointercancel',release);
+function showResult(){S.best=Math.max(S.best,score);save();fanfare();burst(40);
+ $('resTitle').textContent='🏆 '+t().result;
+ $('resBody').innerHTML=results.map((r,i)=>'🥛'+r).join(' ')+'<br>'+t().score+': <b>'+score+'</b> / 500<br>'+t().earned+': <b>'+fmt(earned)+'🪙</b><br>'+t().best+': '+S.best;
+ $('againBtn').textContent=t().again;$('modal').classList.add('show');render()}
+$('againBtn').onclick=()=>{$('modal').classList.remove('show');cup=1;score=0;earned=0;combo=0;results=[];newCup()};
+$('adBtn').onclick=()=>{S.buffUntil=Date.now()+5*60*1000;save();beep(1046,.2,'triangle');render()};
+$('langBtn').onclick=()=>{S.lang=S.lang==='ja'?'en':'ja';save();render();if(state==='ready')$('msg').textContent=t().hold};
+function render(){const L=t();document.documentElement.lang=S.lang;
+ $('title').textContent=L.title;$('subtitle').textContent=L.sub;$('langBtn').textContent=S.lang==='ja'?'EN':'日本語';
+ $('coins').textContent=fmt(S.coins);$('cupChip').textContent='🥛 '+cup+' / 5';$('scoreChip').textContent=L.score+' '+score;
+ $('cups').textContent='🥛'.repeat(cup-1)+'🫗'+'⚪'.repeat(5-cup);
+ $('upTitle').textContent='⬆️ '+L.up;$('adBtn').textContent=L.ad;
+ const remain=S.buffUntil-Date.now();
+ $('adBtn').style.display=remain>0?'none':'';$('buffChip').style.display=remain>0?'':'none';
+ if(remain>0)$('buffChip').textContent='📺 '+L.buff+' '+Math.floor(remain/60000)+':'+String(Math.floor(remain/1000)%60).padStart(2,'0');
+ $('upgrades').innerHTML=UPS.map(u=>{const c=cost(u);return `<button class="up" data-id="${u.id}" ${S.coins<c?'disabled':''}><b>${u.icon} ${S.lang==='ja'?u.ja:u.en} Lv.${lv(u.id)}</b><span>${S.lang==='ja'?u.dja:u.den}</span><br><span class="cost">🪙 ${fmt(c)}</span></button>`}).join('');
+ document.querySelectorAll('.up').forEach(b=>b.onclick=()=>{const u=UPS.find(x=>x.id===b.dataset.id),c=cost(u);if(S.coins>=c){S.coins-=c;S.up[u.id]=lv(u.id)+1;save();beep(784,.15,'triangle');newCupKeep()}})}
+function newCupKeep(){if(state==='ready')newCup();else render()}
+setInterval(render,1000);
+newCup();
+</script></body></html>

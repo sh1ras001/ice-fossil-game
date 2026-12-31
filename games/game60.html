@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>📡 ソナー宝探し | Sonar Treasure Hunt</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+body{margin:0;font-family:system-ui,-apple-system,"Hiragino Sans",sans-serif;background:linear-gradient(180deg,#1b2340,#0e1226);color:#fff;min-height:100dvh}
+#app{max-width:430px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;padding:8px 10px;gap:6px}
+header{display:flex;align-items:center;gap:6px}
+h1{font-size:19px;margin:0;flex:1;white-space:nowrap;overflow:hidden}
+.chip{background:#ffffff22;border:1px solid #ffffff33;border-radius:999px;padding:4px 10px;font-weight:700;font-size:14px;white-space:nowrap}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:12px;font-weight:800}
+#langBtn{background:#ffffff22;color:#fff;padding:6px 10px}
+#buffBtn{background:linear-gradient(90deg,#ff9a3d,#ffcf3d);color:#5a2d00;padding:8px 12px;width:100%;font-size:15px;box-shadow:0 3px 0 #b96a00}
+#buffBtn:active{transform:translateY(2px);box-shadow:none}
+#buffChip{display:none;background:#3ddc84;color:#06351a;text-align:center;border-radius:999px;padding:5px;font-weight:800;font-size:14px}
+#hud{display:flex;gap:6px;flex-wrap:wrap}
+#hud .chip{flex:1;text-align:center}
+#stage{flex:1;position:relative;background:#ffffff14;border:1px solid #ffffff2a;border-radius:18px;padding:10px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:340px}
+#msg{font-size:16px;font-weight:800;text-align:center;min-height:24px}
+.big{background:linear-gradient(180deg,#ffd93d,#ff9a3d);color:#5a2d00;font-size:20px;padding:14px 28px;border-radius:16px;box-shadow:0 5px 0 #b96a00}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 #b96a00}
+.sub{background:#ffffff26;color:#fff;padding:9px 16px;font-size:15px}
+#shop{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.up{flex:0 0 118px;background:#ffffff1c;border:1px solid #ffffff30;border-radius:14px;padding:7px;color:#fff;text-align:left}
+.up b{font-size:13px;display:block;line-height:1.25;min-height:32px}
+.up span{font-size:12px;opacity:.85;display:block}
+.up .c{color:#ffd93d;font-weight:800;opacity:1;font-size:13px}
+.up:disabled{opacity:.45}
+#result{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+#result .card{background:linear-gradient(180deg,#2b3560,#1a2145);border:2px solid #ffd93d;border-radius:22px;padding:24px;text-align:center;max-width:360px;width:100%;animation:pop .35s}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+#result h2{margin:0 0 8px;font-size:28px}
+#result p{margin:5px 0;font-size:17px;white-space:pre-line}
+.float{position:absolute;font-weight:900;color:#ffd93d;text-shadow:0 2px 4px #000;animation:up 1s forwards;pointer-events:none;z-index:20;font-size:20px}
+@keyframes up{to{transform:translateY(-60px);opacity:0}}
+.confetti{position:fixed;top:-10px;width:9px;height:14px;z-index:60;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg);opacity:.7}}
+.shake{animation:shk .3s}@keyframes shk{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+#grid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;width:100%;max-width:360px}
+.cell{aspect-ratio:1;border-radius:10px;background:linear-gradient(180deg,#14618f,#0b3d5e);border:1px solid #ffffff33;font-size:15px;font-weight:900;color:#fff;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.cell:active{transform:scale(.93)}
+.wave{position:absolute;inset:0;border:3px solid #7fe7ff;border-radius:50%;animation:wv .7s forwards;pointer-events:none}
+@keyframes wv{from{transform:scale(.2);opacity:1}to{transform:scale(2.2);opacity:0}}
+</style></head>
+<body><div id="app">
+<header><h1>📡 ソナー宝探し</h1><span class="chip" id="coins">🪙 0</span><span class="chip" id="best">🏆 0</span><button id="langBtn">EN</button></header>
+<button id="buffBtn" data-i18n="buff"></button><div id="buffChip"></div>
+<div id="hud"></div>
+<div id="stage"><div id="msg"></div><div id="grid"></div></div>
+<div style="font-weight:800;font-size:14px" data-i18n="upgrades"></div>
+<div id="shop"></div>
+</div>
+<div id="result"><div class="card"><h2 id="rTitle"></h2><p id="rBody"></p><p id="rCoins" style="color:#ffd93d;font-size:26px;font-weight:900"></p><button class="big" data-i18n="again" onclick="closeResult()"></button></div></div>
+<script>
+const SAVE_KEY="game60";
+const UPGRADES=[{"icon": "🪙", "ja": "コイン倍率", "en": "Coin Value", "base": 40}, {"icon": "📡", "ja": "ソナー精度", "en": "Sonar Precision", "base": 70}, {"icon": "🔋", "ja": "電池+2回", "en": "Battery +2", "base": 80}, {"icon": "⭐", "ja": "ボーナス倍率", "en": "Bonus Rate", "base": 150}, {"icon": "🍀", "ja": "黄金チャンス", "en": "Golden Chance", "base": 250}];
+const I18N={"ja": {"buff": "📺 広告を見て5分間 コイン×2", "buffOn": "コイン×2 バフ中", "again": "もう一度！", "upgrades": "強化", "start": "スタート", "score": "スコア", "time": "残り", "coins": "コイン", "ping": "マスをタップしてソナーを打て！", "left": "残りソナー", "depth": "深さ", "found": "💎 宝発見！", "lost": "🌊 宝を見失った…", "hot": "🔥 すぐ近く！", "warm": "♨️ 近い", "cool": "🌡️ 遠い", "cold": "🧊 かなり遠い"}, "en": {"buff": "📺 Watch ad: 2x coins for 5 min", "buffOn": "2x coins active", "again": "Play again!", "upgrades": "Upgrades", "start": "Start", "score": "Score", "time": "Time", "coins": "Coins", "ping": "Tap a cell to send a sonar ping!", "left": "Pings left", "depth": "Depth", "found": "💎 Treasure found!", "lost": "🌊 Treasure lost...", "hot": "🔥 Very close!", "warm": "♨️ Close", "cool": "🌡️ Far", "cold": "🧊 Very far"}};
+
+const $=id=>document.getElementById(id);
+let AC=null;function snd(f,d=.12,type='sine',v=.15){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function fanfare(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>snd(f,.25,'triangle',.2),i*110))}
+function fmt(n){n=Math.floor(n);const u=['','K','M','B','T','Qa','Qi','Sx'];let i=0;while(Math.abs(n)>=1000&&i<u.length-1){n/=1000;i++}return (i?n.toFixed(n>=100?0:n>=10?1:2):n)+u[i]}
+let G={coins:0,up:UPGRADES.map(()=>0),lang:'ja',buffUntil:0,best:0,extra:{}};
+try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));if(s&&s.up)G=Object.assign(G,s)}catch(e){}
+if(!G.extra)G.extra={};
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(G))}catch(e){}}
+const U=i=>G.up[i]||0;
+const buffOn=()=>Date.now()<G.buffUntil;
+const mult=()=>(1+U(0)*.5)*(1+U(3)*.3)*(buffOn()?2:1);
+function cost(i){const l=U(i);return Math.floor(UPGRADES[i].base*Math.pow(1.5,l)*(1+l*l*.03))}
+function t(k){return (I18N[G.lang]&&I18N[G.lang][k])||I18N.ja[k]||k}
+function applyLang(){document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n));$('langBtn').textContent=G.lang==='ja'?'EN':'日本語';renderShop();renderTop();if(window.onLang)onLang()}
+function renderTop(){$('coins').textContent='🪙 '+fmt(G.coins);$('best').textContent='🏆 '+fmt(G.best);
+ const on=buffOn();$('buffBtn').style.display=on?'none':'block';$('buffChip').style.display=on?'block':'none';
+ if(on){const s=Math.ceil((G.buffUntil-Date.now())/1000);$('buffChip').textContent='🔥 '+t('buffOn')+' '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}}
+function renderShop(){$('shop').innerHTML=UPGRADES.map((u,i)=>`<button class="up" ${G.coins<cost(i)?'disabled':''} onclick="buy(${i})"><b>${u.icon} ${u[G.lang]}</b><span>Lv.${U(i)}</span><span class="c">🪙 ${fmt(cost(i))}</span></button>`).join('')}
+function buy(i){const c=cost(i);if(G.coins<c)return;G.coins-=c;G.up[i]++;snd(880,.15,'triangle',.2);save();renderTop();renderShop();if(window.onUpgrade)onUpgrade()}
+function earn(base){let v=Math.floor(base*mult());let gold=false;if(Math.random()<Math.min(.5,U(4)*.04)){v*=3;gold=true}G.coins+=v;save();renderTop();renderShop();return{v,gold}}
+function floatText(txt,x,y,color){const d=document.createElement('div');d.className='float';d.textContent=txt;if(color)d.style.color=color;d.style.left=(x||160)+'px';d.style.top=(y||160)+'px';$('stage').appendChild(d);setTimeout(()=>d.remove(),1000)}
+function confetti(){const cols=['#ffd93d','#ff6b9d','#3ddc84','#4dc3ff','#ff9a3d'];for(let i=0;i<50;i++){const d=document.createElement('div');d.className='confetti';d.style.left=Math.random()*100+'vw';d.style.background=cols[i%5];d.style.animationDuration=(1.2+Math.random()*1.4)+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),2800)}}
+function showResult(title,body,coins){$('rTitle').textContent=title;$('rBody').textContent=body;$('rCoins').textContent='+🪙 '+fmt(coins);$('result').style.display='flex';confetti();fanfare()}
+function closeResult(){$('result').style.display='none';startGame()}
+$('langBtn').onclick=()=>{G.lang=G.lang==='ja'?'en':'ja';save();applyLang()};
+$('buffBtn').onclick=()=>{G.buffUntil=Date.now()+5*60*1000;save();renderTop();snd(1046,.3,'triangle',.2);floatText('×2 🔥',150,80,'#3ddc84')};
+setInterval(renderTop,1000);
+
+
+const COLS=6,ROWS=8;let tx=0,ty=0,pings=0,playing=false;
+const depth=()=>G.extra.depth||1;
+function startGame(){tx=Math.floor(Math.random()*COLS);ty=Math.floor(Math.random()*ROWS);
+ pings=12+U(2)*2;playing=true;$('msg').textContent=t('ping');
+ $('grid').innerHTML='';for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+  const b=document.createElement('button');b.className='cell';b.textContent='🌊';
+  b.onclick=()=>ping(b,x,y);$('grid').appendChild(b)}hud()}
+function hud(){$('hud').innerHTML=`<span class="chip">📡 ${t('left')}: ${pings}</span><span class="chip">🌊 ${t('depth')} ${depth()}</span>`}
+function ping(b,x,y){if(!playing||b.dataset.done)return;b.dataset.done=1;pings--;
+ const w=document.createElement('div');w.className='wave';b.appendChild(w);
+ const d=Math.hypot(x-tx,y-ty);
+ if(d===0){b.textContent='💎';b.style.background='#ffd93d';hud();return finish(true)}
+ let label,color,emoji;
+ if(d<=1.5){label=t('hot');color='#c0392b';emoji='🔥'}
+ else if(d<=3){label=t('warm');color='#d97b16';emoji='♨️'}
+ else if(d<=4.5){label=t('cool');color='#2471a3';emoji='🌡️'}
+ else{label=t('cold');color='#1b2a4a';emoji='🧊'}
+ b.style.background=color;b.textContent=emoji+(U(1)>=2?Math.round(d):'');
+ snd(1200-d*110,.35,'sine',.18);$('msg').textContent=label;hud();
+ if(pings<=0)finish(false)}
+function finish(found){playing=false;const dep=depth();let base=30;
+ if(found){base=90+pings*22+dep*25;G.extra.depth=dep+1;G.best=Math.max(G.best,dep)}
+ else{const cells=$('grid').children;cells[ty*COLS+tx].textContent='💎';cells[ty*COLS+tx].style.background='#888'}
+ const r=earn(base);save();hud();
+ setTimeout(()=>showResult(found?t('found'):t('lost'),
+  `${t('depth')} ${dep}`+(found?`\n📡 ${t('left')}: ${pings}`:'')+(r.gold?' 🍀×3':''),r.v),found?400:900)}
+function onLang(){hud();if(playing)$('msg').textContent=t('ping')}
+
+applyLang();startGame();
+</script></body></html>

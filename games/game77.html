@@ -1,0 +1,102 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ピアノ音階</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+body{margin:0;font-family:system-ui,sans-serif;background:linear-gradient(180deg,#1a2340,#0d1226);color:#fff;min-height:100dvh}
+#app{max-width:480px;margin:0 auto;padding:10px 12px 90px}
+header{display:flex;gap:8px;align-items:center;justify-content:space-between}
+h1{font-size:20px;margin:6px 0}
+.chip{background:#ffffff22;border-radius:999px;padding:5px 12px;font-weight:700;font-size:14px}
+button{border:0;border-radius:14px;padding:12px 16px;font-size:16px;font-weight:700;cursor:pointer;background:#ffd23f;color:#222;touch-action:manipulation}
+button:active{transform:scale(.96)}
+button:disabled{opacity:.4}
+.ghost{background:#ffffff22;color:#fff}
+#buffBtn{background:linear-gradient(90deg,#ff5da2,#ffb347);color:#fff;width:100%;margin:8px 0}
+#buffChip{display:none;background:#ff5da2;text-align:center}
+#stage{position:relative;background:#ffffff14;border-radius:20px;min-height:380px;padding:16px;overflow:hidden;text-align:center}
+#hud{font-size:15px;font-weight:700;min-height:24px;margin:6px 0}
+.bar{height:14px;background:#0008;border-radius:99px;overflow:hidden;margin:8px 0}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#3ddc84,#b6ff5e);transition:width .15s}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.big{font-size:64px;line-height:1.2}
+#upPanel{margin-top:12px;display:none}
+.up{display:flex;justify-content:space-between;align-items:center;background:#ffffff18;border-radius:14px;padding:10px;margin:8px 0;text-align:left}
+.up button{padding:8px 12px;font-size:14px}
+#result{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:9}
+.card{background:#232c52;border-radius:24px;padding:28px;text-align:center;width:min(88vw,380px);animation:pop .35s}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.particle{position:absolute;pointer-events:none;font-size:22px;animation:fly 1s forwards}
+@keyframes fly{to{transform:translate(var(--dx),-140px) rotate(180deg);opacity:0}}
+canvas{display:block;margin:0 auto;border-radius:16px;max-width:100%}
+</style></head><body><div id="app">
+<header><h1 id="title"></h1><span class="chip" id="coinChip"></span>
+<button class="ghost" id="langBtn" style="padding:6px 10px"></button></header>
+<button id="buffBtn"></button><div class="chip" id="buffChip"></div>
+<div id="hud"></div><div id="stage"><p id="msg" style="font-size:18px;font-weight:700"></p>
+<div id="keys" style="display:flex;gap:3px;margin-top:30px"></div></div>
+<div class="row"><button id="upBtn" class="ghost"></button></div>
+<div id="upPanel"></div></div>
+<div id="result"><div class="card"><h2 id="resultTitle"></h2><div id="resultBody" style="font-size:18px;line-height:1.7"></div>
+<div class="row"><button id="againBtn"></button><button class="ghost" id="closeBtn"></button></div></div></div>
+<script>const UPGRADES=[{id:'tune',icon:'🎹',name:{ja:'調律',en:'Tuning'},base:40,mul:0.15,desc:{ja:'報酬+15%',en:'+15% rewards'}},{id:'ear',icon:'👂',name:{ja:'絶対音感',en:'Perfect pitch'},base:90,mul:0,desc:{ja:'再生がゆっくりに',en:'Slower playback'}},{id:'grand',icon:'🎼',name:{ja:'グランドピアノ',en:'Grand piano'},base:220,mul:0.25,desc:{ja:'報酬+25%',en:'+25% rewards'}},{id:'hall',icon:'🏛️',name:{ja:'コンサートホール',en:'Concert hall'},base:600,mul:0.35,desc:{ja:'報酬+35%',en:'+35% rewards'}},{id:'maestro',icon:'🎩',name:{ja:'マエストロ',en:'Maestro'},base:1800,mul:0.5,desc:{ja:'報酬+50%',en:'+50% rewards'}},{id:'gold',icon:'👑',name:{ja:'黄金の鍵盤',en:'Golden keys'},base:6000,mul:0.7,desc:{ja:'報酬+70%',en:'+70% rewards'}},];
+const GKEY='game77';
+const I18N={ja:{title:'🎹 ピアノ音階',listen:'🎧 聞いてね…',play:'🎹 同じ順番に弾いて！',level:'レベル',miss:'ミス！',notes:'音数'},
+en:{title:'🎹 Piano Scale',listen:'🎧 Listen…',play:'🎹 Play it back!',level:'Level',miss:'Wrong note!',notes:'Notes'}};
+
+const $=id=>document.getElementById(id);
+let S=JSON.parse(localStorage.getItem(GKEY)||'null')||{coins:0,up:{},lang:'ja',best:0,buffUntil:0};
+function save(){localStorage.setItem(GKEY,JSON.stringify(S))}
+function fmt(n){n=Math.floor(n);const u=['','K','M','B','T','Qa','Qi'];let i=0;while(Math.abs(n)>=1000&&i<u.length-1){n/=1000;i++}return (i?n.toFixed(n>=100?0:n>=10?1:2):n)+u[i]}
+const COMMON={ja:{coins:'コイン',up:'強化',buff:'📺 広告を見て 5分間 報酬×2',buffOn:'🔥 報酬×2 残り',result:'リザルト',again:'もう一回',best:'ベスト',earned:'獲得',close:'閉じる',start:'スタート',score:'スコア'},
+en:{coins:'Coins',up:'Upgrades',buff:'📺 Watch ad: 2x rewards 5min',buffOn:'🔥 2x rewards',result:'Result',again:'Play again',best:'Best',earned:'Earned',close:'Close',start:'Start',score:'Score'}};
+function t(k){return (I18N[S.lang]&&I18N[S.lang][k])||COMMON[S.lang][k]||k}
+let AC;function tone(f,d=.12,type='sine',v=.15){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function sfx(n){if(n=='good'){tone(660,.1);setTimeout(()=>tone(880,.15),80)}else if(n=='bad')tone(160,.3,'sawtooth',.12);else if(n=='coin'){tone(1200,.08,'square',.08);setTimeout(()=>tone(1600,.12,'square',.08),60)}else if(n=='fanfare')[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.22),i*110));else tone(440,.08)}
+function buffActive(){return Date.now()<S.buffUntil}
+function rewardMul(){return (buffActive()?2:1)*upMul()}
+function upLvl(id){return S.up[id]||0}
+function upCost(u){return Math.floor(u.base*Math.pow(1.55,upLvl(u.id)))}
+function upMul(){let m=1;UPGRADES.forEach(u=>{if(u.mul)m*=Math.pow(1+u.mul,upLvl(u.id))});return m}
+function burst(x,y,em='✨'){const st=$('stage');for(let i=0;i<14;i++){const p=document.createElement('span');p.className='particle';p.textContent=em;p.style.left=(x||50)+'%';p.style.top=(y||50)+'%';p.style.setProperty('--dx',(Math.random()*200-100)+'px');st.appendChild(p);setTimeout(()=>p.remove(),1000)}}
+function earn(base){const v=Math.floor(base*rewardMul());S.coins+=v;save();renderTop();return v}
+function showResult(html){$('resultBody').innerHTML=html;$('result').style.display='flex';sfx('fanfare');burst(50,30,'🎉')}
+function hideResult(){$('result').style.display='none'}
+function renderTop(){$('coinChip').textContent='🪙 '+fmt(S.coins);$('title').textContent=t('title');$('buffBtn').textContent=t('buff');$('upBtn').textContent='⬆ '+t('up');$('langBtn').textContent=S.lang=='ja'?'EN':'日本語';renderUp()}
+function renderUp(){const p=$('upPanel');p.innerHTML='';UPGRADES.forEach(u=>{const c=upCost(u),d=document.createElement('div');d.className='up';
+d.innerHTML=`<div>${u.icon} <b>${u.name[S.lang]}</b> Lv.${upLvl(u.id)}<br><small>${u.desc[S.lang]}</small></div>`;
+const b=document.createElement('button');b.textContent='🪙'+fmt(c);b.disabled=S.coins<c;b.onclick=()=>{if(S.coins<c)return;S.coins-=c;S.up[u.id]=upLvl(u.id)+1;save();sfx('coin');renderTop();if(window.onUpgrade)onUpgrade()};d.appendChild(b);p.appendChild(d)})}
+function tickBuff(){const on=buffActive();$('buffBtn').style.display=on?'none':'block';$('buffChip').style.display=on?'block':'none';
+if(on){const s=Math.ceil((S.buffUntil-Date.now())/1000);$('buffChip').textContent=t('buffOn')+' '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}}
+$('buffBtn').onclick=()=>{S.buffUntil=Date.now()+5*60*1000;save();sfx('fanfare');tickBuff()};
+$('langBtn').onclick=()=>{S.lang=S.lang=='ja'?'en':'ja';save();renderTop();if(window.onLang)onLang()};
+$('upBtn').onclick=()=>{const p=$('upPanel');p.style.display=p.style.display=='block'?'none':'block';renderUp()};
+setInterval(tickBuff,500);
+
+const FREQ=[261.6,293.7,329.6,349.2,392,440,493.9,523.3];
+const NAMES=['ド','レ','ミ','ファ','ソ','ラ','シ','ド'];
+let seq=[],pos=0,level=1,accept=false;
+const keysEl=$('keys');
+FREQ.forEach((f,i)=>{const b=document.createElement('button');b.className='pkey';b.textContent=NAMES[i];
+b.style.cssText=`height:170px;flex:1;background:${i%2?'#e8e8f0':'#fff'};color:#222;border-radius:0 0 10px 10px;font-size:14px;padding:0`;
+b.onpointerdown=()=>press(i,b);keysEl.appendChild(b)});
+function flash(i){const b=keysEl.children[i];b.style.background='#ffd23f';tone(FREQ[i],.35,'triangle',.2);
+setTimeout(()=>b.style.background=i%2?'#e8e8f0':'#fff',320)}
+function hud(){$('hud').textContent=`🎵 ${t('level')} ${level}　${t('notes')}: ${seq.length}　🏆 ${t('best')}: ${S.best}`}
+function playSeq(){accept=false;$('msg').textContent=t('listen');hud();
+const gap=Math.max(280,560+upLvl('ear')*40-level*18);
+seq.forEach((n,i)=>setTimeout(()=>flash(n),500+i*gap));
+setTimeout(()=>{accept=true;pos=0;$('msg').textContent=t('play')},500+seq.length*gap)}
+function press(i,b){flash(i);if(!accept)return;
+if(i===seq[pos]){pos++;if(pos>=seq.length){accept=false;level++;sfx('good');burst(50,20,'🎵');
+seq.push(Math.floor(Math.random()*8));setTimeout(playSeq,800)}}
+else{accept=false;sfx('bad');$('msg').textContent='💥 '+t('miss');
+const sc=level-1,isBest=sc>S.best;if(isBest)S.best=sc;
+const got=earn(10+sc*sc*12);save();
+setTimeout(()=>showResult(`${t('level')}: <b>${level}</b><br>${t('best')}: ${S.best} ${isBest?'🏆':''}<br>🪙 ${t('earned')}: +${fmt(got)}`),700)}}
+function startGame(){level=1;seq=[Math.floor(Math.random()*8),Math.floor(Math.random()*8)];playSeq()}
+function onLang(){hud()}
+
+$('resultTitle').textContent=t('result');$('againBtn').textContent=t('again');$('closeBtn').textContent=t('close');
+$('closeBtn').onclick=hideResult;$('againBtn').onclick=()=>{hideResult();startGame()};
+renderTop();tickBuff();startGame();
+</script></body></html>

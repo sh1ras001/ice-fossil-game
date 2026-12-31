@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>🔍 間違い探し | Spot the Difference</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+body{margin:0;font-family:system-ui,-apple-system,"Hiragino Sans",sans-serif;background:linear-gradient(180deg,#1b2340,#0e1226);color:#fff;min-height:100dvh}
+#app{max-width:430px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;padding:8px 10px;gap:6px}
+header{display:flex;align-items:center;gap:6px}
+h1{font-size:19px;margin:0;flex:1;white-space:nowrap;overflow:hidden}
+.chip{background:#ffffff22;border:1px solid #ffffff33;border-radius:999px;padding:4px 10px;font-weight:700;font-size:14px;white-space:nowrap}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:12px;font-weight:800}
+#langBtn{background:#ffffff22;color:#fff;padding:6px 10px}
+#buffBtn{background:linear-gradient(90deg,#ff9a3d,#ffcf3d);color:#5a2d00;padding:8px 12px;width:100%;font-size:15px;box-shadow:0 3px 0 #b96a00}
+#buffBtn:active{transform:translateY(2px);box-shadow:none}
+#buffChip{display:none;background:#3ddc84;color:#06351a;text-align:center;border-radius:999px;padding:5px;font-weight:800;font-size:14px}
+#hud{display:flex;gap:6px;flex-wrap:wrap}
+#hud .chip{flex:1;text-align:center}
+#stage{flex:1;position:relative;background:#ffffff14;border:1px solid #ffffff2a;border-radius:18px;padding:10px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:340px}
+#msg{font-size:16px;font-weight:800;text-align:center;min-height:24px}
+.big{background:linear-gradient(180deg,#ffd93d,#ff9a3d);color:#5a2d00;font-size:20px;padding:14px 28px;border-radius:16px;box-shadow:0 5px 0 #b96a00}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 #b96a00}
+.sub{background:#ffffff26;color:#fff;padding:9px 16px;font-size:15px}
+#shop{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.up{flex:0 0 118px;background:#ffffff1c;border:1px solid #ffffff30;border-radius:14px;padding:7px;color:#fff;text-align:left}
+.up b{font-size:13px;display:block;line-height:1.25;min-height:32px}
+.up span{font-size:12px;opacity:.85;display:block}
+.up .c{color:#ffd93d;font-weight:800;opacity:1;font-size:13px}
+.up:disabled{opacity:.45}
+#result{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+#result .card{background:linear-gradient(180deg,#2b3560,#1a2145);border:2px solid #ffd93d;border-radius:22px;padding:24px;text-align:center;max-width:360px;width:100%;animation:pop .35s}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+#result h2{margin:0 0 8px;font-size:28px}
+#result p{margin:5px 0;font-size:17px;white-space:pre-line}
+.float{position:absolute;font-weight:900;color:#ffd93d;text-shadow:0 2px 4px #000;animation:up 1s forwards;pointer-events:none;z-index:20;font-size:20px}
+@keyframes up{to{transform:translateY(-60px);opacity:0}}
+.confetti{position:fixed;top:-10px;width:9px;height:14px;z-index:60;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg);opacity:.7}}
+.shake{animation:shk .3s}@keyframes shk{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+</style></head>
+<body><div id="app">
+<header><h1>🔍 間違い探し</h1><span class="chip" id="coins">🪙 0</span><span class="chip" id="best">🏆 0</span><button id="langBtn">EN</button></header>
+<button id="buffBtn" data-i18n="buff"></button><div id="buffChip"></div>
+<div id="hud"></div>
+<div id="stage"><div id="msg"></div><div style="display:flex;gap:6px;width:100%"><canvas id="cvL" width="360" height="480" style="flex:1;width:48%;border-radius:12px"></canvas><canvas id="cvR" width="360" height="480" style="flex:1;width:48%;border-radius:12px;touch-action:manipulation"></canvas></div><button class="sub" id="hintBtn"></button></div>
+<div style="font-weight:800;font-size:14px" data-i18n="upgrades"></div>
+<div id="shop"></div>
+</div>
+<div id="result"><div class="card"><h2 id="rTitle"></h2><p id="rBody"></p><p id="rCoins" style="color:#ffd93d;font-size:26px;font-weight:900"></p><button class="big" data-i18n="again" onclick="closeResult()"></button></div></div>
+<script>
+const SAVE_KEY="game56";
+const UPGRADES=[{"icon": "🪙", "ja": "コイン倍率", "en": "Coin Value", "base": 40}, {"icon": "👁️", "ja": "ヒント眼力", "en": "Hint Eye", "base": 70}, {"icon": "⏰", "ja": "制限時間+5秒", "en": "Time +5s", "base": 60}, {"icon": "⭐", "ja": "ボーナス倍率", "en": "Bonus Rate", "base": 150}, {"icon": "🍀", "ja": "黄金チャンス", "en": "Golden Chance", "base": 250}];
+const I18N={"ja": {"buff": "📺 広告を見て5分間 コイン×2", "buffOn": "コイン×2 バフ中", "again": "もう一度！", "upgrades": "強化", "start": "スタート", "score": "スコア", "time": "残り", "coins": "コイン", "found": "見つけた", "tap": "右の絵で違うところをタップ！", "clear": "🎉 全発見！", "over": "⏰ 時間切れ", "miss": "そこじゃない…", "hint": "ヒント"}, "en": {"buff": "📺 Watch ad: 2x coins for 5 min", "buffOn": "2x coins active", "again": "Play again!", "upgrades": "Upgrades", "start": "Start", "score": "Score", "time": "Time", "coins": "Coins", "found": "Found", "tap": "Tap the differences in the right picture!", "clear": "🎉 All found!", "over": "⏰ Time up", "miss": "Not there...", "hint": "Hint"}};
+
+const $=id=>document.getElementById(id);
+let AC=null;function snd(f,d=.12,type='sine',v=.15){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function fanfare(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>snd(f,.25,'triangle',.2),i*110))}
+function fmt(n){n=Math.floor(n);const u=['','K','M','B','T','Qa','Qi','Sx'];let i=0;while(Math.abs(n)>=1000&&i<u.length-1){n/=1000;i++}return (i?n.toFixed(n>=100?0:n>=10?1:2):n)+u[i]}
+let G={coins:0,up:UPGRADES.map(()=>0),lang:'ja',buffUntil:0,best:0,extra:{}};
+try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));if(s&&s.up)G=Object.assign(G,s)}catch(e){}
+if(!G.extra)G.extra={};
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(G))}catch(e){}}
+const U=i=>G.up[i]||0;
+const buffOn=()=>Date.now()<G.buffUntil;
+const mult=()=>(1+U(0)*.5)*(1+U(3)*.3)*(buffOn()?2:1);
+function cost(i){const l=U(i);return Math.floor(UPGRADES[i].base*Math.pow(1.5,l)*(1+l*l*.03))}
+function t(k){return (I18N[G.lang]&&I18N[G.lang][k])||I18N.ja[k]||k}
+function applyLang(){document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n));$('langBtn').textContent=G.lang==='ja'?'EN':'日本語';renderShop();renderTop();if(window.onLang)onLang()}
+function renderTop(){$('coins').textContent='🪙 '+fmt(G.coins);$('best').textContent='🏆 '+fmt(G.best);
+ const on=buffOn();$('buffBtn').style.display=on?'none':'block';$('buffChip').style.display=on?'block':'none';
+ if(on){const s=Math.ceil((G.buffUntil-Date.now())/1000);$('buffChip').textContent='🔥 '+t('buffOn')+' '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}}
+function renderShop(){$('shop').innerHTML=UPGRADES.map((u,i)=>`<button class="up" ${G.coins<cost(i)?'disabled':''} onclick="buy(${i})"><b>${u.icon} ${u[G.lang]}</b><span>Lv.${U(i)}</span><span class="c">🪙 ${fmt(cost(i))}</span></button>`).join('')}
+function buy(i){const c=cost(i);if(G.coins<c)return;G.coins-=c;G.up[i]++;snd(880,.15,'triangle',.2);save();renderTop();renderShop();if(window.onUpgrade)onUpgrade()}
+function earn(base){let v=Math.floor(base*mult());let gold=false;if(Math.random()<Math.min(.5,U(4)*.04)){v*=3;gold=true}G.coins+=v;save();renderTop();renderShop();return{v,gold}}
+function floatText(txt,x,y,color){const d=document.createElement('div');d.className='float';d.textContent=txt;if(color)d.style.color=color;d.style.left=(x||160)+'px';d.style.top=(y||160)+'px';$('stage').appendChild(d);setTimeout(()=>d.remove(),1000)}
+function confetti(){const cols=['#ffd93d','#ff6b9d','#3ddc84','#4dc3ff','#ff9a3d'];for(let i=0;i<50;i++){const d=document.createElement('div');d.className='confetti';d.style.left=Math.random()*100+'vw';d.style.background=cols[i%5];d.style.animationDuration=(1.2+Math.random()*1.4)+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),2800)}}
+function showResult(title,body,coins){$('rTitle').textContent=title;$('rBody').textContent=body;$('rCoins').textContent='+🪙 '+fmt(coins);$('result').style.display='flex';confetti();fanfare()}
+function closeResult(){$('result').style.display='none';startGame()}
+$('langBtn').onclick=()=>{G.lang=G.lang==='ja'?'en':'ja';save();applyLang()};
+$('buffBtn').onclick=()=>{G.buffUntil=Date.now()+5*60*1000;save();renderTop();snd(1046,.3,'triangle',.2);floatText('×2 🔥',150,80,'#3ddc84')};
+setInterval(renderTop,1000);
+
+
+let objs=[],diffs=[],found=new Set(),timeLeft=0,timer=null,playing=false,hintsUsed=0;
+const EMO=['🍎','🍌','🍇','🍓','🍊','🍋','🥝','🍑','🍒','🥕','🌽','🍄','🌸','🌻','⭐','❤️','🐶','🐱','🐰','🦊','🐼','🚗','✈️','⛵','🏠','🌳','☀️','🌙','⚽','🎈'];
+function startGame(){clearInterval(timer);found=new Set();playing=true;hintsUsed=0;
+ const pos=[];objs=[];let guard=0;
+ while(objs.length<20&&guard++<500){const x=40+Math.random()*280,y=45+Math.random()*390;if(pos.some(p=>Math.hypot(p[0]-x,p[1]-y)<62))continue;pos.push([x,y]);objs.push({x,y,e:EMO[Math.floor(Math.random()*EMO.length)],s:34+Math.random()*14})}
+ const idx=[...objs.keys()].sort(()=>Math.random()-.5).slice(0,5);
+ diffs=idx.map(i=>{let e;do{e=EMO[Math.floor(Math.random()*EMO.length)]}while(e===objs[i].e);return{i,e,hide:Math.random()<.3}});
+ timeLeft=75+U(2)*5;draw();hud();$('msg').textContent=t('tap');
+ timer=setInterval(()=>{timeLeft--;hud();if(timeLeft<=10&&timeLeft>0)snd(660,.08);if(timeLeft<=0)finish(false)},1000)}
+function hud(){$('hud').innerHTML=`<span class="chip">🔍 ${found.size}/5</span><span class="chip">⏰ ${Math.max(0,timeLeft)}</span>`;$('hintBtn').textContent='💡 '+t('hint')+' ('+Math.max(0,1+U(1)-hintsUsed)+')'}
+function draw(){[['cvL',false],['cvR',true]].forEach(([id,right])=>{const c=$(id),x=c.getContext('2d');
+ const g=x.createLinearGradient(0,0,0,480);g.addColorStop(0,'#aee3ff');g.addColorStop(.7,'#d8f7c3');g.addColorStop(1,'#8ed081');x.fillStyle=g;x.fillRect(0,0,360,480);
+ x.font='40px serif';x.textAlign='left';x.fillText('☁️',20,50);x.fillText('☁️',280,80);
+ objs.forEach((o,i)=>{let e=o.e;if(right){const d=diffs.find(d=>d.i===i);if(d){if(d.hide)return;e=d.e}}
+  x.font=o.s+'px serif';x.textAlign='center';x.fillText(e,o.x,o.y)});
+ found.forEach(i=>{const o=objs[i];x.strokeStyle='#ff3b6b';x.lineWidth=5;x.beginPath();x.arc(o.x,o.y-14,34,0,7);x.stroke()})})}
+$('cvR').addEventListener('pointerdown',ev=>{if(!playing)return;const r=$('cvR').getBoundingClientRect();
+ const x=(ev.clientX-r.left)/r.width*360,y=(ev.clientY-r.top)/r.height*480;
+ const d=diffs.find(d=>!found.has(d.i)&&Math.hypot(objs[d.i].x-x,objs[d.i].y-14-y)<46);
+ if(d){found.add(d.i);snd(1046,.2,'triangle',.25);floatText('⭕',200,ev.clientY-r.top,'#3ddc84');draw();hud();
+  if(found.size===5)finish(true)}
+ else{timeLeft=Math.max(0,timeLeft-3);snd(160,.2,'sawtooth',.15);$('msg').textContent=t('miss')+' -3s';$('stage').classList.remove('shake');void $('stage').offsetWidth;$('stage').classList.add('shake');hud()}});
+$('hintBtn').onclick=()=>{if(!playing||hintsUsed>=1+U(1))return;const d=diffs.find(d=>!found.has(d.i));if(!d)return;hintsUsed++;
+ const o=objs[d.i],x=$('cvR').getContext('2d');x.strokeStyle='#ffd93d';x.lineWidth=5;x.beginPath();x.arc(o.x,o.y-14,44,0,7);x.stroke();snd(784,.2);setTimeout(draw,900);hud()};
+function finish(clear){if(!playing)return;playing=false;clearInterval(timer);
+ const score=found.size*100+(clear?timeLeft*10:0);G.best=Math.max(G.best,score);
+ const r=earn(60+found.size*40+(clear?timeLeft*3:0));save();
+ showResult(clear?t('clear'):t('over'),`${t('found')}: ${found.size}/5\n${t('score')}: ${score}`+(r.gold?' 🍀×3':''),r.v)}
+function onLang(){if(playing){$('msg').textContent=t('tap');hud()}}
+
+applyLang();startGame();
+</script></body></html>

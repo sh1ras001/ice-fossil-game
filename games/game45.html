@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>金魚すくい</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,sans-serif;background:linear-gradient(180deg,#07293d,#0a4a63);color:#fff;min-height:100vh}
+.wrap{max-width:430px;margin:0 auto;padding:12px}header{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:24px;margin:4px 0}.sub{opacity:.85;font-size:13px}
+button{border:0;border-radius:12px;padding:10px 14px;font-weight:700;cursor:pointer;background:#ffd34d;color:#222}
+button:active{transform:scale(.97)}button:disabled{opacity:.45}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.chip{background:rgba(255,255,255,.16);padding:6px 10px;border-radius:999px;font-size:13px}
+#adBtn{background:#ff7ab6;color:#fff}#buffChip{display:none;background:#ff7ab6}
+canvas{display:block;width:100%;border-radius:18px;touch-action:none;box-shadow:0 8px 30px rgba(0,0,0,.45)}
+.meter{height:16px;background:rgba(255,255,255,.18);border-radius:999px;overflow:hidden;margin:10px 0 4px}
+.meter>div{height:100%;background:linear-gradient(90deg,#ff4757,#ffd34d,#2ed573);transition:width .2s}
+.meterLabel{font-size:13px;display:flex;justify-content:space-between}
+#startBtn{width:100%;padding:16px;font-size:18px;background:#ff6b35;color:#fff;margin-top:10px}
+.msg{min-height:28px;text-align:center;font-weight:800;margin:8px 0;font-size:17px}
+.upgrades{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.up{background:rgba(255,255,255,.13);border-radius:14px;padding:10px;text-align:left;color:#fff;width:100%}
+.up b{display:block;font-size:14px}.up span{font-size:12px;opacity:.85}.up .cost{color:#ffd34d;font-weight:800}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);align-items:center;justify-content:center;z-index:9}
+.modal.show{display:flex}.card{background:#0b3d55;border-radius:20px;padding:24px;width:min(90vw,360px);text-align:center;animation:pop .35s}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+.lang{background:rgba(255,255,255,.2);color:#fff;padding:6px 10px}
+</style></head><body><div class="wrap">
+<header><div><h1 id="title"></h1><div class="sub" id="subtitle"></div></div><button class="lang" id="langBtn">EN</button></header>
+<div class="bar"><span class="chip">🪙 <b id="coins">0</b></span><span class="chip" id="caughtChip"></span><span class="chip" id="timeChip"></span><span class="chip" id="bestChip"></span>
+<button id="adBtn"></button><span class="chip" id="buffChip"></span></div>
+<canvas id="cv" width="390" height="420"></canvas>
+<div class="meterLabel"><span id="poiLabel"></span><span id="poiPct"></span></div>
+<div class="meter"><div id="poiBar" style="width:100%"></div></div>
+<div class="msg" id="msg"></div>
+<button id="startBtn"></button>
+<h3 id="upTitle"></h3><div class="upgrades" id="upgrades"></div>
+</div>
+<div class="modal" id="modal"><div class="card"><h2 id="resTitle"></h2><div id="resBody" style="font-size:18px;line-height:1.7"></div><br><button id="againBtn" style="width:100%;padding:16px"></button></div></div>
+<script>
+const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d');
+const KEY='game45_goldfish_v1';
+let S=JSON.parse(localStorage.getItem(KEY)||'null')||{coins:0,lang:'ja',buffUntil:0,up:{},best:0};
+const UPS=[
+{id:'coin',icon:'🪙',base:30,g:1.55,ja:'コインアップ',en:'Coin Up',dja:'金魚のコイン+25%',den:'+25% fish coins'},
+{id:'poi',icon:'🥄',base:40,g:1.6,ja:'丈夫なポイ',en:'Tough Poi',dja:'ポイの耐久アップ',den:'Poi lasts longer'},
+{id:'net',icon:'⭕',base:45,g:1.62,ja:'大きいポイ',en:'Big Poi',dja:'すくえる範囲が広がる',den:'Bigger catch radius'},
+{id:'slow',icon:'🐢',base:50,g:1.65,ja:'のんびり金魚',en:'Calm Fish',dja:'金魚が遅くなる',den:'Fish swim slower'},
+{id:'gold',icon:'✨',base:80,g:1.75,ja:'金ピカ率',en:'Golden Chance',dja:'高得点の金色金魚が出やすい',den:'More golden fish'},
+{id:'time',icon:'⏰',base:60,g:1.7,ja:'時間プラス',en:'Extra Time',dja:'制限時間+3秒',den:'+3 seconds'}];
+const T={ja:{title:'🐠 金魚すくい',sub:'金魚をタップしてすくおう！ポイが破れるか時間切れまで。大きい金魚ほどポイが傷むよ',start:'▶ スタート',ad:'📺 広告で5分 コイン×2',buff:'×2 残り',up:'強化（上限なし）',caught:'すくった',best:'ベスト',poi:'ポイの耐久',ready:'スタートを押してね',go:'金魚をタップ！',miss:'空振り…ポイが少し傷んだ',broke:'💥 ポイが破れた！',timeup:'⏰ 時間切れ！',result:'リザルト',again:'もう一度遊ぶ',earned:'獲得コイン',gold:'✨ 金色金魚！'},
+en:{title:'🐠 Goldfish Scoop',sub:'Tap fish to scoop them before your poi breaks or time runs out. Big fish damage the poi more',start:'▶ Start',ad:'📺 Ad: 5min Coins x2',buff:'x2 left',up:'Upgrades (no cap)',caught:'Caught',best:'Best',poi:'Poi durability',ready:'Press Start',go:'Tap the fish!',miss:'Missed... poi damaged a bit',broke:'💥 Your poi broke!',timeup:'⏰ Time up!',result:'Result',again:'Play Again',earned:'Coins earned',gold:'✨ Golden fish!'}};
+const t=()=>T[S.lang],lv=id=>S.up[id]||0,cost=u=>Math.ceil(u.base*Math.pow(u.g,lv(u.id)));
+function fmt(n){n=Math.floor(n);const u=['','K','M','B','T','Qa','Qi'];let i=0;while(Math.abs(n)>=1000&&i<u.length-1){n/=1000;i++}return (i?n.toFixed(n>=100?0:n>=10?1:2).replace(/\.?0+$/,''):n)+u[i]}
+function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+let AC;function beep(f,d=.12,type='sine',v=.14){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function fanfare(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.16,'triangle',.16),i*80))}
+const W=390,H=420;
+let fish=[],particles=[],ripples=[],running=false,raf,lastTs=0;
+let caught=0,earned=0,poi=100,poiMax=100,timeLeft=30;
+function catchR(){return 34+lv('net')*4}
+function spawnFish(){const gold=Math.random()<0.06+lv('gold')*0.02;
+ const size=gold?20:14+Math.random()*16; // radius-ish
+ const sp=(0.5+Math.random()*0.9)*(30/Math.max(12,size))*Math.pow(0.93,lv('slow'));
+ const a=Math.random()*Math.PI*2;
+ return{x:40+Math.random()*(W-80),y:40+Math.random()*(H-80),vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,size,gold,
+  color:gold?'#ffd700':['#ff6b35','#ff4757','#ffa502','#ff7ab6','#eccc68'][Math.floor(Math.random()*5)],
+  wob:Math.random()*10}}
+function setup(){fish=[];for(let i=0;i<9;i++)fish.push(spawnFish());draw()}
+function start(){caught=0;earned=0;poiMax=100+lv('poi')*18;poi=poiMax;timeLeft=30+lv('time')*3;
+ setup();running=true;lastTs=performance.now();$('msg').textContent=t().go;
+ cancelAnimationFrame(raf);raf=requestAnimationFrame(step);render()}
+function end(reason){running=false;cancelAnimationFrame(raf);
+ S.best=Math.max(S.best,caught);save();fanfare();
+ $('msg').textContent=reason;
+ $('resTitle').textContent='🐠 '+t().result;
+ $('resBody').innerHTML=reason+'<br>'+t().caught+': <b>'+caught+'</b> 🐠<br>'+t().earned+': <b>'+fmt(earned)+'🪙</b><br>'+t().best+': '+S.best;
+ $('againBtn').textContent=t().again;$('modal').classList.add('show');render()}
+function splash(x,y,color,n=16){for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random()-.5)*5,vy:-Math.random()*4-1,life:28,color});
+ ripples.push({x,y,r:6,life:30})}
+function step(ts){if(!running)return;const dt=Math.min(50,ts-lastTs);lastTs=ts;
+ timeLeft-=dt/1000;
+ if(timeLeft<=0){timeLeft=0;draw();render();end(t().timeup);return}
+ for(const f of fish){f.wob+=dt/160;f.x+=f.vx*dt/16.7;f.y+=f.vy*dt/16.7+Math.sin(f.wob)*.35;
+  if(Math.random()<.004){const a=Math.random()*Math.PI*2,sp=Math.hypot(f.vx,f.vy);f.vx=Math.cos(a)*sp;f.vy=Math.sin(a)*sp}
+  if(f.x<f.size){f.x=f.size;f.vx=Math.abs(f.vx)}if(f.x>W-f.size){f.x=W-f.size;f.vx=-Math.abs(f.vx)}
+  if(f.y<f.size){f.y=f.size;f.vy=Math.abs(f.vy)}if(f.y>H-f.size){f.y=H-f.size;f.vy=-Math.abs(f.vy)}}
+ particles=particles.filter(p=>p.life-->0);particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.22});
+ ripples=ripples.filter(r=>r.life-->0);ripples.forEach(r=>r.r+=1.6);
+ draw();
+ if(Math.floor(ts/250)!==Math.floor((ts-dt)/250))render();
+ raf=requestAnimationFrame(step)}
+function drawFish(f){const ang=Math.atan2(f.vy,f.vx);ctx.save();ctx.translate(f.x,f.y);ctx.rotate(ang);
+ const s=f.size,wag=Math.sin(f.wob*3)*.35;
+ // tail
+ ctx.fillStyle=f.color;ctx.globalAlpha=.75;ctx.beginPath();
+ ctx.moveTo(-s*.8,0);ctx.lineTo(-s*1.5,-s*.65+wag*s);ctx.lineTo(-s*1.5,s*.65+wag*s);ctx.closePath();ctx.fill();
+ ctx.globalAlpha=1;
+ // body
+ const g=ctx.createRadialGradient(s*.3,-s*.2,2,0,0,s*1.1);g.addColorStop(0,'#ffffff');g.addColorStop(.35,f.color);g.addColorStop(1,f.color);
+ ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,s,s*.62,0,0,7);ctx.fill();
+ // fin
+ ctx.globalAlpha=.6;ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(-s*.1,0,s*.4,s*.28,wag,0,7);ctx.fill();ctx.globalAlpha=1;
+ // eye
+ ctx.fillStyle='#222';ctx.beginPath();ctx.arc(s*.55,-s*.18,s*.11,0,7);ctx.fill();
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(s*.59,-s*.22,s*.045,0,7);ctx.fill();
+ if(f.gold){ctx.font=(s)+'px sans-serif';ctx.fillText('✨',-s*.4,-s*.7)}
+ ctx.restore()}
+function draw(){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#2aa5c4');g.addColorStop(1,'#0d6e8c');
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // caustic blobs
+ ctx.fillStyle='rgba(255,255,255,.08)';
+ for(let i=0;i<7;i++){ctx.beginPath();ctx.ellipse((i*67)%W,(i*113)%H,52,16,i,0,7);ctx.fill()}
+ ripples.forEach(r=>{ctx.strokeStyle='rgba(255,255,255,'+(r.life/40)+')';ctx.lineWidth=2;ctx.beginPath();ctx.arc(r.x,r.y,r.r,0,7);ctx.stroke()});
+ fish.forEach(drawFish);
+ particles.forEach(p=>{ctx.fillStyle=p.color;ctx.globalAlpha=p.life/28;ctx.beginPath();ctx.arc(p.x,p.y,3.5,0,7);ctx.fill()});ctx.globalAlpha=1;
+ if(!running){ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#fff';ctx.font='bold 26px sans-serif';ctx.textAlign='center';ctx.fillText('🐠',W/2,H/2)}}
+cv.addEventListener('pointerdown',e=>{if(!running)return;
+ const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
+ let best=null,bd=1e9;
+ for(const f of fish){const d=Math.hypot(f.x-x,f.y-y);if(d<bd){bd=d;best=f}}
+ if(best&&bd<=catchR()+best.size*.5){
+  fish.splice(fish.indexOf(best),1);fish.push(spawnFish());caught++;
+  const dmg=best.size*.42;poi-=dmg;
+  let gain=(best.gold?120:Math.round(best.size*1.6))*(1+lv('coin')*.25);
+  if(Date.now()<S.buffUntil)gain*=2;
+  gain=Math.round(gain);earned+=gain;S.coins+=gain;save();
+  splash(best.x,best.y,best.gold?'#ffd700':'#bff3ff',best.gold?30:16);
+  beep(best.gold?1180:700+Math.random()*300,.14,'triangle',.16);
+  $('msg').textContent=(best.gold?t().gold+' ':'🐠 ')+'+'+fmt(gain)+'🪙';
+ }else{poi-=3;splash(x,y,'#dff6ff',8);beep(300,.1,'sine',.08);$('msg').textContent=t().miss}
+ draw();render();
+ if(poi<=0){poi=0;end(t().broke)}});
+$('startBtn').onclick=start;
+$('againBtn').onclick=()=>{$('modal').classList.remove('show');start()};
+$('adBtn').onclick=()=>{S.buffUntil=Date.now()+5*60*1000;save();beep(1046,.2,'triangle');render()};
+$('langBtn').onclick=()=>{S.lang=S.lang==='ja'?'en':'ja';save();render();if(!running)$('msg').textContent=t().ready};
+function render(){const L=t();document.documentElement.lang=S.lang;
+ $('title').textContent=L.title;$('subtitle').textContent=L.sub;$('langBtn').textContent=S.lang==='ja'?'EN':'日本語';
+ $('coins').textContent=fmt(S.coins);$('caughtChip').textContent='🐠 '+L.caught+' '+caught;
+ $('timeChip').textContent='⏰ '+Math.ceil(timeLeft);$('bestChip').textContent='🏆 '+L.best+' '+S.best;
+ $('poiLabel').textContent='🥄 '+L.poi;
+ const pct=Math.max(0,Math.round(poi/poiMax*100));$('poiPct').textContent=pct+'%';$('poiBar').style.width=pct+'%';
+ $('startBtn').textContent=L.start;$('upTitle').textContent='⬆️ '+L.up;$('adBtn').textContent=L.ad;
+ const remain=S.buffUntil-Date.now();
+ $('adBtn').style.display=remain>0?'none':'';$('buffChip').style.display=remain>0?'':'none';
+ if(remain>0)$('buffChip').textContent='📺 '+L.buff+' '+Math.floor(remain/60000)+':'+String(Math.floor(remain/1000)%60).padStart(2,'0');
+ $('upgrades').innerHTML=UPS.map(u=>{const c=cost(u);return `<button class="up" data-id="${u.id}" ${S.coins<c?'disabled':''}><b>${u.icon} ${S.lang==='ja'?u.ja:u.en} Lv.${lv(u.id)}</b><span>${S.lang==='ja'?u.dja:u.den}</span><br><span class="cost">🪙 ${fmt(c)}</span></button>`}).join('');
+ document.querySelectorAll('.up').forEach(b=>b.onclick=()=>{const u=UPS.find(x=>x.id===b.dataset.id),c=cost(u);if(S.coins>=c){S.coins-=c;S.up[u.id]=lv(u.id)+1;save();beep(784,.15,'triangle');render()}})}
+setInterval(()=>{if(!running)render()},1000);
+poiMax=100+lv('poi')*18;poi=poiMax;timeLeft=30+lv('time')*3;
+setup();$('msg').textContent=t().ready;render();
+</script></body></html>

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>🥞 クレープ焼き | Crepe Master</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+body{margin:0;font-family:system-ui,-apple-system,"Hiragino Sans",sans-serif;background:linear-gradient(180deg,#1b2340,#0e1226);color:#fff;min-height:100dvh}
+#app{max-width:430px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;padding:8px 10px;gap:6px}
+header{display:flex;align-items:center;gap:6px}
+h1{font-size:19px;margin:0;flex:1;white-space:nowrap;overflow:hidden}
+.chip{background:#ffffff22;border:1px solid #ffffff33;border-radius:999px;padding:4px 10px;font-weight:700;font-size:14px;white-space:nowrap}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:12px;font-weight:800}
+#langBtn{background:#ffffff22;color:#fff;padding:6px 10px}
+#buffBtn{background:linear-gradient(90deg,#ff9a3d,#ffcf3d);color:#5a2d00;padding:8px 12px;width:100%;font-size:15px;box-shadow:0 3px 0 #b96a00}
+#buffBtn:active{transform:translateY(2px);box-shadow:none}
+#buffChip{display:none;background:#3ddc84;color:#06351a;text-align:center;border-radius:999px;padding:5px;font-weight:800;font-size:14px}
+#hud{display:flex;gap:6px;flex-wrap:wrap}
+#hud .chip{flex:1;text-align:center}
+#stage{flex:1;position:relative;background:#ffffff14;border:1px solid #ffffff2a;border-radius:18px;padding:10px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:340px}
+#msg{font-size:16px;font-weight:800;text-align:center;min-height:24px}
+.big{background:linear-gradient(180deg,#ffd93d,#ff9a3d);color:#5a2d00;font-size:20px;padding:14px 28px;border-radius:16px;box-shadow:0 5px 0 #b96a00}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 #b96a00}
+.sub{background:#ffffff26;color:#fff;padding:9px 16px;font-size:15px}
+#shop{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.up{flex:0 0 118px;background:#ffffff1c;border:1px solid #ffffff30;border-radius:14px;padding:7px;color:#fff;text-align:left}
+.up b{font-size:13px;display:block;line-height:1.25;min-height:32px}
+.up span{font-size:12px;opacity:.85;display:block}
+.up .c{color:#ffd93d;font-weight:800;opacity:1;font-size:13px}
+.up:disabled{opacity:.45}
+#result{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+#result .card{background:linear-gradient(180deg,#2b3560,#1a2145);border:2px solid #ffd93d;border-radius:22px;padding:24px;text-align:center;max-width:360px;width:100%;animation:pop .35s}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+#result h2{margin:0 0 8px;font-size:28px}
+#result p{margin:5px 0;font-size:17px;white-space:pre-line}
+.float{position:absolute;font-weight:900;color:#ffd93d;text-shadow:0 2px 4px #000;animation:up 1s forwards;pointer-events:none;z-index:20;font-size:20px}
+@keyframes up{to{transform:translateY(-60px);opacity:0}}
+.confetti{position:fixed;top:-10px;width:9px;height:14px;z-index:60;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg);opacity:.7}}
+.shake{animation:shk .3s}@keyframes shk{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+#pan{width:250px;height:250px;border-radius:50%;background:radial-gradient(circle,#4a4a55,#23232b 70%);border:8px solid #111;display:flex;align-items:center;justify-content:center;position:relative;box-shadow:0 10px 24px #0008}
+#crepe{width:60px;height:60px;border-radius:50%;background:#fff3d6;transition:width .35s,height .35s,background .2s}
+#top{position:absolute;font-size:34px;letter-spacing:2px}
+#gaugeWrap{width:92%;height:26px;background:#ffffff2a;border-radius:999px;position:relative;overflow:hidden}
+#zone{position:absolute;top:0;bottom:0;background:#3ddc84}
+#needle{position:absolute;top:0;bottom:0;width:6px;background:#fff;border-radius:3px;left:0}
+</style></head>
+<body><div id="app">
+<header><h1>🥞 クレープ焼き</h1><span class="chip" id="coins">🪙 0</span><span class="chip" id="best">🏆 0</span><button id="langBtn">EN</button></header>
+<button id="buffBtn" data-i18n="buff"></button><div id="buffChip"></div>
+<div id="hud"></div>
+<div id="stage"><div id="msg"></div><div id="pan"><div id="crepe"></div><div id="top"></div></div>
+ <div id="gaugeWrap"><div id="zone"></div><div id="needle"></div></div>
+ <button class="big" id="actBtn">🥞</button></div>
+<div style="font-weight:800;font-size:14px" data-i18n="upgrades"></div>
+<div id="shop"></div>
+</div>
+<div id="result"><div class="card"><h2 id="rTitle"></h2><p id="rBody"></p><p id="rCoins" style="color:#ffd93d;font-size:26px;font-weight:900"></p><button class="big" data-i18n="again" onclick="closeResult()"></button></div></div>
+<script>
+const SAVE_KEY="game57";
+const UPGRADES=[{"icon": "🪙", "ja": "コイン倍率", "en": "Coin Value", "base": 40}, {"icon": "🎯", "ja": "ぴったりゾーン拡大", "en": "Perfect Zone+", "base": 70}, {"icon": "🍓", "ja": "具材豪華さ", "en": "Fancy Toppings", "base": 90}, {"icon": "⭐", "ja": "ボーナス倍率", "en": "Bonus Rate", "base": 150}, {"icon": "🍀", "ja": "黄金チャンス", "en": "Golden Chance", "base": 250}];
+const I18N={"ja": {"buff": "📺 広告を見て5分間 コイン×2", "buffOn": "コイン×2 バフ中", "again": "もう一度！", "upgrades": "強化", "start": "スタート", "score": "スコア", "time": "残り", "coins": "コイン", "spread": "タップで生地を広げよう！", "flip": "ぴったりゾーンでタップして返す！", "perfect": "✨ ぴったり！", "good": "👍 いい焼き加減", "raw": "😅 生焼け…", "burnt": "🔥 焦げた！", "done": "🍽️ クレープ完成！", "serve": "盛り付け中…"}, "en": {"buff": "📺 Watch ad: 2x coins for 5 min", "buffOn": "2x coins active", "again": "Play again!", "upgrades": "Upgrades", "start": "Start", "score": "Score", "time": "Time", "coins": "Coins", "spread": "Tap to spread the batter!", "flip": "Tap in the perfect zone to flip!", "perfect": "✨ Perfect!", "good": "👍 Nicely done", "raw": "😅 Undercooked...", "burnt": "🔥 Burnt!", "done": "🍽️ Crepes done!", "serve": "Plating..."}};
+
+const $=id=>document.getElementById(id);
+let AC=null;function snd(f,d=.12,type='sine',v=.15){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function fanfare(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>snd(f,.25,'triangle',.2),i*110))}
+function fmt(n){n=Math.floor(n);const u=['','K','M','B','T','Qa','Qi','Sx'];let i=0;while(Math.abs(n)>=1000&&i<u.length-1){n/=1000;i++}return (i?n.toFixed(n>=100?0:n>=10?1:2):n)+u[i]}
+let G={coins:0,up:UPGRADES.map(()=>0),lang:'ja',buffUntil:0,best:0,extra:{}};
+try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));if(s&&s.up)G=Object.assign(G,s)}catch(e){}
+if(!G.extra)G.extra={};
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(G))}catch(e){}}
+const U=i=>G.up[i]||0;
+const buffOn=()=>Date.now()<G.buffUntil;
+const mult=()=>(1+U(0)*.5)*(1+U(3)*.3)*(buffOn()?2:1);
+function cost(i){const l=U(i);return Math.floor(UPGRADES[i].base*Math.pow(1.5,l)*(1+l*l*.03))}
+function t(k){return (I18N[G.lang]&&I18N[G.lang][k])||I18N.ja[k]||k}
+function applyLang(){document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n));$('langBtn').textContent=G.lang==='ja'?'EN':'日本語';renderShop();renderTop();if(window.onLang)onLang()}
+function renderTop(){$('coins').textContent='🪙 '+fmt(G.coins);$('best').textContent='🏆 '+fmt(G.best);
+ const on=buffOn();$('buffBtn').style.display=on?'none':'block';$('buffChip').style.display=on?'block':'none';
+ if(on){const s=Math.ceil((G.buffUntil-Date.now())/1000);$('buffChip').textContent='🔥 '+t('buffOn')+' '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}}
+function renderShop(){$('shop').innerHTML=UPGRADES.map((u,i)=>`<button class="up" ${G.coins<cost(i)?'disabled':''} onclick="buy(${i})"><b>${u.icon} ${u[G.lang]}</b><span>Lv.${U(i)}</span><span class="c">🪙 ${fmt(cost(i))}</span></button>`).join('')}
+function buy(i){const c=cost(i);if(G.coins<c)return;G.coins-=c;G.up[i]++;snd(880,.15,'triangle',.2);save();renderTop();renderShop();if(window.onUpgrade)onUpgrade()}
+function earn(base){let v=Math.floor(base*mult());let gold=false;if(Math.random()<Math.min(.5,U(4)*.04)){v*=3;gold=true}G.coins+=v;save();renderTop();renderShop();return{v,gold}}
+function floatText(txt,x,y,color){const d=document.createElement('div');d.className='float';d.textContent=txt;if(color)d.style.color=color;d.style.left=(x||160)+'px';d.style.top=(y||160)+'px';$('stage').appendChild(d);setTimeout(()=>d.remove(),1000)}
+function confetti(){const cols=['#ffd93d','#ff6b9d','#3ddc84','#4dc3ff','#ff9a3d'];for(let i=0;i<50;i++){const d=document.createElement('div');d.className='confetti';d.style.left=Math.random()*100+'vw';d.style.background=cols[i%5];d.style.animationDuration=(1.2+Math.random()*1.4)+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),2800)}}
+function showResult(title,body,coins){$('rTitle').textContent=title;$('rBody').textContent=body;$('rCoins').textContent='+🪙 '+fmt(coins);$('result').style.display='flex';confetti();fanfare()}
+function closeResult(){$('result').style.display='none';startGame()}
+$('langBtn').onclick=()=>{G.lang=G.lang==='ja'?'en':'ja';save();applyLang()};
+$('buffBtn').onclick=()=>{G.buffUntil=Date.now()+5*60*1000;save();renderTop();snd(1046,.3,'triangle',.2);floatText('×2 🔥',150,80,'#3ddc84')};
+setInterval(renderTop,1000);
+
+
+let phase='spread',count=0,score=0,gauge=0,raf=null,last=0,side=1,playing=false;
+const TOTAL=8;
+function zone(){const w=14+U(1)*2;return[72-w/2,72+w/2]}
+function startGame(){count=0;score=0;playing=true;nextCrepe()}
+function hud(){$('hud').innerHTML=`<span class="chip">🥞 ${Math.min(count+1,TOTAL)}/${TOTAL}</span><span class="chip">⭐ ${score}</span>`}
+function nextCrepe(){if(count>=TOTAL)return finish();phase='spread';side=1;gauge=0;
+ const c=$('crepe');c.style.width='60px';c.style.height='60px';c.style.background='#fff3d6';c.style.transform='';$('top').textContent='';
+ const[z1,z2]=zone();$('zone').style.left=z1+'%';$('zone').style.width=(z2-z1)+'%';$('needle').style.left='0';
+ $('msg').textContent=t('spread');$('actBtn').textContent='🥄 '+(G.lang==='ja'?'広げる':'Spread');hud()}
+function cook(){phase='cook';gauge=0;last=performance.now();$('msg').textContent=t('flip');$('actBtn').textContent='🍳 '+(G.lang==='ja'?'返す！':'Flip!');
+ cancelAnimationFrame(raf);raf=requestAnimationFrame(tick)}
+function tick(now){if(phase!=='cook')return;const dt=(now-last)/1000;last=now;
+ gauge+=dt*(16+count*1.6+side*4);$('needle').style.left=Math.min(100,gauge)+'%';
+ const c=$('crepe');c.style.background=gauge<40?'#ffe9b8':gauge<65?'#f7c873':gauge<88?'#e09a3e':'#6b3a14';
+ if(Math.random()<.2)floatText('💨',120+Math.random()*160,60+Math.random()*60,'#ffffffaa');
+ if(gauge>=100){judge();return}raf=requestAnimationFrame(tick)}
+function judge(){cancelAnimationFrame(raf);const[z1,z2]=zone();let pts,txt;
+ if(gauge>=z1&&gauge<=z2){pts=100;txt=t('perfect');snd(1318,.3,'triangle',.25)}
+ else if(gauge>=z1-16&&gauge<=z2+13){pts=60;txt=t('good');snd(880,.2)}
+ else if(gauge<z1-16){pts=20;txt=t('raw');snd(220,.25,'sawtooth',.12)}
+ else{pts=10;txt=t('burnt');snd(140,.35,'sawtooth',.15)}
+ score+=pts;$('msg').textContent=txt+' +'+pts;floatText('+'+pts,170,90,pts>=100?'#3ddc84':'#ffd93d');hud();
+ if(side===1){side=2;phase='wait';$('crepe').style.transform='scaleX(-1)';setTimeout(()=>{if(playing)cook()},650)}
+ else{phase='wait';$('top').textContent=['🍓','🍌','🫐','🍫','🍦'][count%5]+(U(2)>2?'🍓':'');score+=U(2)*5;
+  $('msg').textContent=t('serve');snd(1046,.25,'triangle',.2);count++;setTimeout(()=>{if(playing)nextCrepe()},950)}}
+$('actBtn').onclick=()=>{if(!playing)return;
+ if(phase==='spread'){const c=$('crepe');c.style.width='205px';c.style.height='205px';snd(520,.15,'triangle',.15);phase='wait';setTimeout(cook,380)}
+ else if(phase==='cook')judge()};
+$('pan').addEventListener('pointerdown',()=>$('actBtn').click());
+function finish(){playing=false;G.best=Math.max(G.best,score);const r=earn(50+score*.55);save();
+ showResult(t('done'),`${t('score')}: ${score} / ${TOTAL*200}`+(r.gold?' 🍀×3':''),r.v)}
+function onLang(){hud()}
+
+applyLang();startGame();
+</script></body></html>

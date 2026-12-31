@@ -1,315 +1,103 @@
 <!DOCTYPE html>
-<html lang="ja">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ミニゲーム集 | 40本</title>
-<meta name="description" content="ブラウザでそのまま遊べるミニゲーム40本。登録不要、スマホOK、1回5分くらい。">
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ミニゲーム80本 | Mini Games</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;background:linear-gradient(160deg,#0f2a4a,#123a63 55%,#0d4d5c);color:#fff;min-height:100vh;padding:24px 16px 48px}
-header{max-width:720px;margin:0 auto 20px;text-align:center}
-h1{font-size:28px;letter-spacing:.04em;margin-bottom:8px}
-.sub{font-size:14px;opacity:.85;line-height:1.7}
-.grid{max-width:720px;margin:0 auto;display:grid;grid-template-columns:1fr;gap:12px}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;background:#0f1b2d;color:#eef4fb}
+header{padding:28px 18px 10px;text-align:center}
+header h1{margin:0 0 8px;font-size:28px}header p{margin:0;color:#a9bdd6;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr;gap:12px;padding:18px;max-width:900px;margin:0 auto}
 @media(min-width:560px){.grid{grid-template-columns:1fr 1fr}}
-.card{display:block;background:rgba(255,255,255,.96);color:#16324f;border-radius:16px;padding:16px;text-decoration:none;box-shadow:0 4px 16px rgba(0,0,0,.25);transition:transform .12s ease}
-.card:active{transform:scale(.98)}
-.num{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:#e8734a;border-radius:999px;padding:2px 10px;margin-bottom:8px}
-.title{display:block;font-size:18px;font-weight:800;margin-bottom:4px}
-.genre{display:inline-block;font-size:12px;color:#2a7f8f;background:#e0f2f5;border-radius:999px;padding:2px 10px;margin-bottom:8px}
-.concept{display:block;font-size:13px;line-height:1.6;color:#43586e;margin-bottom:10px}
-.play{display:block;font-size:14px;font-weight:700;color:#e8734a}
-footer{max-width:720px;margin:24px auto 0;text-align:center;font-size:12px;opacity:.75;line-height:1.8}
-</style>
-</head>
-<body>
-<header>
-  <h1>🎮 ミニゲーム集</h1>
-  <p class="sub">ブラウザでそのまま遊べるミニゲーム40本。<br>登録不要・スマホOK・1回5分くらい。</p>
-</header>
+.card{display:block;background:#182a44;border:1px solid #2a4368;border-radius:14px;padding:16px;color:inherit;text-decoration:none}
+.card:active{background:#1f3556}
+.num{color:#7fb0e8;font-size:12px;font-weight:700}
+.card h2{margin:4px 0 6px;font-size:19px}
+.tag{display:inline-block;background:#23406b;color:#bcd6f7;border-radius:999px;padding:2px 10px;font-size:12px;margin-bottom:6px}
+.card p{margin:0;color:#c3d2e6;font-size:14px;line-height:1.55}
+footer{text-align:center;color:#7d93b2;font-size:12px;padding:10px 18px 32px}
+</style></head><body>
+<header><h1>ミニゲーム80本</h1><p>登録不要・スマホOK・1回5分くらい。タップですぐ遊べます。</p></header>
 <main class="grid">
-    <a class="card" href="game1.html">
-      <span class="num">#1</span>
-      <span class="title">一本釣りタイミング</span>
-      <span class="genre">タイミング</span>
-      <span class="concept">緑ゾーンでタップして魚を釣り、金ゾーンなら大物。5匹で大漁リザルト</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game2.html">
-      <span class="num">#2</span>
-      <span class="title">雪玉ころがし合体</span>
-      <span class="genre">物理・合体</span>
-      <span class="concept">雪玉を落として同じ大きさ同士を合体させ、大きく育てる</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game3.html">
-      <span class="num">#3</span>
-      <span class="title">巨大餅つき</span>
-      <span class="genre">連打・育成</span>
-      <span class="concept">連打で餅をついて大きく育て、完成したら売る</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game4.html">
-      <span class="num">#4</span>
-      <span class="title">果物仕分け工場</span>
-      <span class="genre">判定・仕分け</span>
-      <span class="concept">良品は右、傷物は左へ仕分ける。コンボ倍率と速度アップ</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game5.html">
-      <span class="num">#5</span>
-      <span class="title">祭り太鼓リズム</span>
-      <span class="genre">リズム</span>
-      <span class="concept">落ちてくる音符が判定ラインに重なった瞬間にタップする60秒</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game6.html">
-      <span class="num">#6</span>
-      <span class="title">的当て射的</span>
-      <span class="genre">狙撃・物理</span>
-      <span class="concept">引っ張って離すスリングショットで塔と的を倒す</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game7.html">
-      <span class="num">#7</span>
-      <span class="title">収穫ファーム</span>
-      <span class="genre">放置・農場</span>
-      <span class="concept">種をまいて育てて収穫して売る放置インクリメンタル</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game8.html">
-      <span class="num">#8</span>
-      <span class="title">順番おぼえてポン</span>
-      <span class="genre">記憶</span>
-      <span class="concept">光った順番を覚えて同じ順にタップする</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game9.html">
-      <span class="num">#9</span>
-      <span class="title">タワー積み上げ</span>
-      <span class="genre">積み上げ</span>
-      <span class="concept">左右に動くブロックをタイミングよく落として塔を積む</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game10.html">
-      <span class="num">#10</span>
-      <span class="title">カメとウサギ大レース</span>
-      <span class="genre">レース連打</span>
-      <span class="concept">連打で走ってCPUライバルと競争、リーグ昇格で報酬アップ</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game11.html">
-      <span class="num">#11</span>
-      <span class="title">宝石ほりほり</span>
-      <span class="genre">掘削・探索</span>
-      <span class="concept">5×5マスを掘って宝石を当て、爆弾を避けるチキンレース</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game12.html">
-      <span class="num">#12</span>
-      <span class="title">ピンボール大当たり</span>
-      <span class="genre">反射</span>
-      <span class="concept">フリッパーで玉を打ち返し、バンパーに当てて稼ぐ</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game13.html">
-      <span class="num">#13</span>
-      <span class="title">隕石よけロケット</span>
-      <span class="genre">避ける</span>
-      <span class="concept">ロケットで隕石をよけて星を集める</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game14.html">
-      <span class="num">#14</span>
-      <span class="title">フルーツ斬り</span>
-      <span class="genre">切る</span>
-      <span class="concept">飛んでくる果物をスワイプで斬る、爆弾は避ける</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game15.html">
-      <span class="num">#15</span>
-      <span class="title">スロット牧場</span>
-      <span class="genre">スロット育成</span>
-      <span class="concept">スロットで動物を集め、動物が自動でコインを生む</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game16.html">
-      <span class="num">#16</span>
-      <span class="title">落ちものキャッチ</span>
-      <span class="genre">キャッチ</span>
-      <span class="concept">カゴで落ちてくるお菓子をキャッチ、爆弾は避ける</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game17.html">
-      <span class="num">#17</span>
-      <span class="title">ぴょんぴょん登山</span>
-      <span class="genre">ジャンプ</span>
-      <span class="concept">タップでジャンプして足場を登り続ける</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game18.html">
-      <span class="num">#18</span>
-      <span class="title">色合わせバブル</span>
-      <span class="genre">パズル</span>
-      <span class="concept">同じ色のバブルをタップで消す</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game19.html">
-      <span class="num">#19</span>
-      <span class="title">モンスター育成タップ</span>
-      <span class="genre">育成・進化</span>
-      <span class="concept">卵を温めて孵化、餌をあげて進化させる</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game20.html">
-      <span class="num">#20</span>
-      <span class="title">星空シューティング</span>
-      <span class="genre">シューティング</span>
-      <span class="concept">自機を動かして自動射撃で敵を倒す</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game21.html">
-      <span class="num">#21</span>
-      <span class="title">クレーンゲーム大漁</span>
-      <span class="genre">クレーン</span>
-      <span class="concept">クレーンでぬいぐるみを掴む、重複でレベルアップ</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game22.html">
-      <span class="num">#22</span>
-      <span class="title">絵合わせメモリー</span>
-      <span class="genre">神経衰弱</span>
-      <span class="concept">カードをめくって同じ絵柄を揃える</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game23.html">
-      <span class="num">#23</span>
-      <span class="title">ことばタイピング</span>
-      <span class="genre">タイピング</span>
-      <span class="concept">単語の次の文字を4択／キーボードで答える60秒</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game24.html">
-      <span class="num">#24</span>
-      <span class="title">ストライクボウリング</span>
-      <span class="genre">ボウリング</span>
-      <span class="concept">照準とパワーを止めて投げ、ピンを倒す5投制</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game25.html">
-      <span class="num">#25</span>
-      <span class="title">寿司職人タップ</span>
-      <span class="genre">料理</span>
-      <span class="concept">ゲージの成功ゾーンでタップして寿司を握る</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game26.html">
-      <span class="num">#26</span>
-      <span class="title">迷路ダンジョン</span>
-      <span class="genre">迷路</span>
-      <span class="concept">スワイプで迷路のゴールを目指す</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game27.html">
-      <span class="num">#27</span>
-      <span class="title">ホールインワンゴルフ</span>
-      <span class="genre">ゴルフ</span>
-      <span class="concept">引っ張って離してカップに入れる5ホール制</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game28.html">
-      <span class="num">#28</span>
-      <span class="title">お城ディフェンス</span>
-      <span class="genre">防衛</span>
-      <span class="concept">迫る敵をタップで倒して城を守る</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game29.html">
-      <span class="num">#29</span>
-      <span class="title">放置釣り堀</span>
-      <span class="genre">放置釣り</span>
-      <span class="concept">自動で魚が釣れてコインが貯まる放置インクリメンタル</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game30.html">
-      <span class="num">#30</span>
-      <span class="title">もじ探し</span>
-      <span class="genre">言葉探し</span>
-      <span class="concept">文字グリッドからお題の単語をなぞって探す</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game31.html">
-      <span class="num">#31</span>
-      <span class="title">電車ごっこ</span>
-      <span class="genre">列車</span>
-      <span class="concept">連打で加速して駅にぴったり止める5駅制</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game32.html">
-      <span class="num">#32</span>
-      <span class="title">雪合戦バトル</span>
-      <span class="genre">雪合戦</span>
-      <span class="concept">雪玉を投げ合って先に3回当てたら勝ち、リーグ昇格制</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game33.html">
-      <span class="num">#33</span>
-      <span class="title">パン屋さん経営</span>
-      <span class="genre">経営放置</span>
-      <span class="concept">パンを焼いて売る放置経営、オフライン収益あり</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game34.html">
-      <span class="num">#34</span>
-      <span class="title">早押しクイズ</span>
-      <span class="genre">クイズ</span>
-      <span class="concept">2択クイズ120問を制限時間内に素早く答える</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game35.html">
-      <span class="num">#35</span>
-      <span class="title">PKキッカー</span>
-      <span class="genre">サッカー</span>
-      <span class="concept">キーパーの逆を突いてシュート、リーグ昇格制</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game36.html">
-      <span class="num">#36</span>
-      <span class="title">宝石みがき</span>
-      <span class="genre">磨き育成</span>
-      <span class="concept">原石をこすって磨くと宝石になる、重複で複利</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game37.html">
-      <span class="num">#37</span>
-      <span class="title">ラーメン屋台</span>
-      <span class="genre">料理注文</span>
-      <span class="concept">注文通りに麺・スープ・具材を選んで提供する60秒</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game38.html">
-      <span class="num">#38</span>
-      <span class="title">惑星採掘</span>
-      <span class="genre">宇宙採掘</span>
-      <span class="concept">惑星を掘って鉱石を集める、深く掘るほどレア</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game39.html">
-      <span class="num">#39</span>
-      <span class="title">ダーツ名人</span>
-      <span class="genre">ダーツ</span>
-      <span class="concept">揺れる照準を止めて投げる5投制、リーグ昇格制</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
-    <a class="card" href="game40.html">
-      <span class="num">#40</span>
-      <span class="title">温泉旅館</span>
-      <span class="genre">温泉経営</span>
-      <span class="concept">お客さんを温泉に入れて満足度を上げる放置経営</span>
-      <span class="play">▶ 遊ぶ</span>
-    </a>
+<a class="card" href="game1.html"><div class="num">#1</div><h2>一本釣りタイミング</h2><span class="tag">タイミング</span><p>緑ゾーンでタップして魚を釣り、金ゾーンなら大物。5匹で大漁リザルト</p></a>
+<a class="card" href="game2.html"><div class="num">#2</div><h2>雪玉ころがし合体</h2><span class="tag">物理・合体</span><p>雪玉を落として同じ大きさ同士を合体させ、大きく育てる</p></a>
+<a class="card" href="game3.html"><div class="num">#3</div><h2>巨大餅つき</h2><span class="tag">連打・育成</span><p>連打で餅をついて大きく育て、完成したら売る</p></a>
+<a class="card" href="game4.html"><div class="num">#4</div><h2>果物仕分け工場</h2><span class="tag">判定・仕分け</span><p>良品は右、傷物は左へ仕分ける。コンボ倍率と速度アップ</p></a>
+<a class="card" href="game5.html"><div class="num">#5</div><h2>祭り太鼓リズム</h2><span class="tag">リズム</span><p>落ちてくる音符が判定ラインに重なった瞬間にタップする60秒</p></a>
+<a class="card" href="game6.html"><div class="num">#6</div><h2>的当て射的</h2><span class="tag">狙撃・物理</span><p>引っ張って離すスリングショットで塔と的を倒す</p></a>
+<a class="card" href="game7.html"><div class="num">#7</div><h2>収穫ファーム</h2><span class="tag">放置・農場</span><p>種をまいて育てて収穫して売る放置インクリメンタル</p></a>
+<a class="card" href="game8.html"><div class="num">#8</div><h2>順番おぼえてポン</h2><span class="tag">記憶</span><p>光った順番を覚えて同じ順にタップする</p></a>
+<a class="card" href="game9.html"><div class="num">#9</div><h2>タワー積み上げ</h2><span class="tag">積み上げ</span><p>左右に動くブロックをタイミングよく落として塔を積む</p></a>
+<a class="card" href="game10.html"><div class="num">#10</div><h2>カメとウサギ大レース</h2><span class="tag">レース連打</span><p>連打で走ってCPUライバルと競争、リーグ昇格で報酬アップ</p></a>
+<a class="card" href="game11.html"><div class="num">#11</div><h2>宝石ほりほり</h2><span class="tag">掘削・探索</span><p>5×5マスを掘って宝石を当て、爆弾を避けるチキンレース</p></a>
+<a class="card" href="game12.html"><div class="num">#12</div><h2>ピンボール大当たり</h2><span class="tag">反射</span><p>フリッパーで玉を打ち返し、バンパーに当てて稼ぐ</p></a>
+<a class="card" href="game13.html"><div class="num">#13</div><h2>隕石よけロケット</h2><span class="tag">避ける</span><p>ロケットで隕石をよけて星を集める</p></a>
+<a class="card" href="game14.html"><div class="num">#14</div><h2>フルーツ斬り</h2><span class="tag">切る</span><p>飛んでくる果物をスワイプで斬る、爆弾は避ける</p></a>
+<a class="card" href="game15.html"><div class="num">#15</div><h2>スロット牧場</h2><span class="tag">スロット育成</span><p>スロットで動物を集め、動物が自動でコインを生む</p></a>
+<a class="card" href="game16.html"><div class="num">#16</div><h2>落ちものキャッチ</h2><span class="tag">キャッチ</span><p>カゴで落ちてくるお菓子をキャッチ、爆弾は避ける</p></a>
+<a class="card" href="game17.html"><div class="num">#17</div><h2>ぴょんぴょん登山</h2><span class="tag">ジャンプ</span><p>タップでジャンプして足場を登り続ける</p></a>
+<a class="card" href="game18.html"><div class="num">#18</div><h2>色合わせバブル</h2><span class="tag">パズル</span><p>同じ色のバブルをタップで消す</p></a>
+<a class="card" href="game19.html"><div class="num">#19</div><h2>モンスター育成タップ</h2><span class="tag">育成・進化</span><p>卵を温めて孵化、餌をあげて進化させる</p></a>
+<a class="card" href="game20.html"><div class="num">#20</div><h2>星空シューティング</h2><span class="tag">シューティング</span><p>自機を動かして自動射撃で敵を倒す</p></a>
+<a class="card" href="game21.html"><div class="num">#21</div><h2>クレーンゲーム大漁</h2><span class="tag">クレーン</span><p>クレーンでぬいぐるみを掴む、重複でレベルアップ</p></a>
+<a class="card" href="game22.html"><div class="num">#22</div><h2>絵合わせメモリー</h2><span class="tag">神経衰弱</span><p>カードをめくって同じ絵柄を揃える</p></a>
+<a class="card" href="game23.html"><div class="num">#23</div><h2>ことばタイピング</h2><span class="tag">タイピング</span><p>単語の次の文字を4択／キーボードで答える60秒</p></a>
+<a class="card" href="game24.html"><div class="num">#24</div><h2>ストライクボウリング</h2><span class="tag">ボウリング</span><p>照準とパワーを止めて投げ、ピンを倒す5投制</p></a>
+<a class="card" href="game25.html"><div class="num">#25</div><h2>寿司職人タップ</h2><span class="tag">料理</span><p>ゲージの成功ゾーンでタップして寿司を握る</p></a>
+<a class="card" href="game26.html"><div class="num">#26</div><h2>迷路ダンジョン</h2><span class="tag">迷路</span><p>スワイプで迷路のゴールを目指す</p></a>
+<a class="card" href="game27.html"><div class="num">#27</div><h2>ホールインワンゴルフ</h2><span class="tag">ゴルフ</span><p>引っ張って離してカップに入れる5ホール制</p></a>
+<a class="card" href="game28.html"><div class="num">#28</div><h2>お城ディフェンス</h2><span class="tag">防衛</span><p>迫る敵をタップで倒して城を守る</p></a>
+<a class="card" href="game29.html"><div class="num">#29</div><h2>放置釣り堀</h2><span class="tag">放置釣り</span><p>自動で魚が釣れてコインが貯まる放置インクリメンタル</p></a>
+<a class="card" href="game30.html"><div class="num">#30</div><h2>もじ探し</h2><span class="tag">言葉探し</span><p>文字グリッドからお題の単語をなぞって探す</p></a>
+<a class="card" href="game31.html"><div class="num">#31</div><h2>電車ごっこ</h2><span class="tag">列車</span><p>連打で加速して駅にぴったり止める5駅制</p></a>
+<a class="card" href="game32.html"><div class="num">#32</div><h2>雪合戦バトル</h2><span class="tag">雪合戦</span><p>雪玉を投げ合って先に3回当てたら勝ち、リーグ昇格制</p></a>
+<a class="card" href="game33.html"><div class="num">#33</div><h2>パン屋さん経営</h2><span class="tag">経営放置</span><p>パンを焼いて売る放置経営、オフライン収益あり</p></a>
+<a class="card" href="game34.html"><div class="num">#34</div><h2>早押しクイズ</h2><span class="tag">クイズ</span><p>2択クイズ120問を制限時間内に素早く答える</p></a>
+<a class="card" href="game35.html"><div class="num">#35</div><h2>PKキッカー</h2><span class="tag">サッカー</span><p>キーパーの逆を突いてシュート、リーグ昇格制</p></a>
+<a class="card" href="game36.html"><div class="num">#36</div><h2>宝石みがき</h2><span class="tag">磨き育成</span><p>原石をこすって磨くと宝石になる、重複で複利</p></a>
+<a class="card" href="game37.html"><div class="num">#37</div><h2>ラーメン屋台</h2><span class="tag">料理注文</span><p>注文通りに麺・スープ・具材を選んで提供する60秒</p></a>
+<a class="card" href="game38.html"><div class="num">#38</div><h2>惑星採掘</h2><span class="tag">宇宙採掘</span><p>惑星を掘って鉱石を集める、深く掘るほどレア</p></a>
+<a class="card" href="game39.html"><div class="num">#39</div><h2>ダーツ名人</h2><span class="tag">ダーツ</span><p>揺れる照準を止めて投げる5投制、リーグ昇格制</p></a>
+<a class="card" href="game40.html"><div class="num">#40</div><h2>温泉旅館</h2><span class="tag">温泉経営</span><p>お客さんを温泉に入れて満足度を上げる放置経営</p></a>
+<a class="card" href="game41.html"><div class="num">#41</div><h2>ぴったり注水</h2><p>長押しで注ぎ目標ラインぴったりで止める5杯制</p></a>
+<a class="card" href="game42.html"><div class="num">#42</div><h2>壁崩しブロック</h2><p>パドルで玉を跳ね返してブロックを崩す</p></a>
+<a class="card" href="game43.html"><div class="num">#43</div><h2>じゃんけん連勝</h2><p>相手の癖を読んで連勝を伸ばす</p></a>
+<a class="card" href="game44.html"><div class="num">#44</div><h2>高低当てカード</h2><p>次のカードが高いか低いか当てる連勝制</p></a>
+<a class="card" href="game45.html"><div class="num">#45</div><h2>金魚すくい</h2><p>ポイが破れる前に金魚をすくう</p></a>
+<a class="card" href="game46.html"><div class="num">#46</div><h2>影絵あてクイズ</h2><p>動物シルエットを4択で当てる</p></a>
+<a class="card" href="game47.html"><div class="num">#47</div><h2>カエル蓮ジャンプ</h2><p>蓮の葉をタイミングよく跳び移る</p></a>
+<a class="card" href="game48.html"><div class="num">#48</div><h2>車線チェンジドライブ</h2><p>車線変更で車をよけて走る</p></a>
+<a class="card" href="game49.html"><div class="num">#49</div><h2>皿回しバランス</h2><p>傾く皿をタップで支えて回し続ける</p></a>
+<a class="card" href="game50.html"><div class="num">#50</div><h2>ペンギン氷すべり</h2><p>氷を滑って魚を集め穴を避ける</p></a>
+<a class="card" href="game51.html"><div class="num">#51</div><h2>たこ焼き返し</h2><p>焼き色を見てタイミングよく返す</p></a>
+<a class="card" href="game52.html"><div class="num">#52</div><h2>風船割り</h2><p>風船を割り爆弾風船は避ける</p></a>
+<a class="card" href="game53.html"><div class="num">#53</div><h2>数字タップ</h2><p>1から順に速くタップする</p></a>
+<a class="card" href="game54.html"><div class="num">#54</div><h2>色名ストループ</h2><p>文字でなくインクの色を答える</p></a>
+<a class="card" href="game55.html"><div class="num">#55</div><h2>星座つなぎ</h2><p>星を順につないで星座完成</p></a>
+<a class="card" href="game56.html"><div class="num">#56</div><h2>間違い探し</h2><p>2枚の絵の違いをタップで発見</p></a>
+<a class="card" href="game57.html"><div class="num">#57</div><h2>クレープ焼き</h2><p>焼き加減ぴったりで返す</p></a>
+<a class="card" href="game58.html"><div class="num">#58</div><h2>綱引きバトル</h2><p>連打で綱を引き合うリーグ制</p></a>
+<a class="card" href="game59.html"><div class="num">#59</div><h2>弓矢風読み</h2><p>風を読んで的中心を狙う5射制</p></a>
+<a class="card" href="game60.html"><div class="num">#60</div><h2>ソナー宝探し</h2><p>反応の強さを頼りに宝を探す</p></a>
+<a class="card" href="game61.html"><div class="num">#61</div><h2>花火打ち上げ</h2><p>金ゾーンでタップして大花火</p></a>
+<a class="card" href="game62.html"><div class="num">#62</div><h2>忍者手裏剣</h2><p>動く的へ先読みで投げる</p></a>
+<a class="card" href="game63.html"><div class="num">#63</div><h2>イルカ輪くぐり</h2><p>ジャンプして輪をくぐる</p></a>
+<a class="card" href="game64.html"><div class="num">#64</div><h2>きのこ狩り</h2><p>毒きのこを避けて集める</p></a>
+<a class="card" href="game65.html"><div class="num">#65</div><h2>魔法薬調合</h2><p>レシピの色順に混ぜて薬作り</p></a>
+<a class="card" href="game66.html"><div class="num">#66</div><h2>ロボット工場</h2><p>パーツを集めて組み立てる放置育成</p></a>
+<a class="card" href="game67.html"><div class="num">#67</div><h2>宝箱鍵開け</h2><p>針をゾーンで止めて開錠</p></a>
+<a class="card" href="game68.html"><div class="num">#68</div><h2>おにぎりガチャ</h2><p>具コレクション、重複で複利</p></a>
+<a class="card" href="game69.html"><div class="num">#69</div><h2>丸太橋渡り</h2><p>バランスを取りながら渡る</p></a>
+<a class="card" href="game70.html"><div class="num">#70</div><h2>望遠鏡星探し</h2><p>夜空を探索して流れ星捕獲</p></a>
+<a class="card" href="game71.html"><div class="num">#71</div><h2>スイカ割り</h2><p>声ヒントを頼りに割る</p></a>
+<a class="card" href="game72.html"><div class="num">#72</div><h2>郵便配達</h2><p>手紙を正しい家へ届ける</p></a>
+<a class="card" href="game73.html"><div class="num">#73</div><h2>雪だるま作り</h2><p>雪玉を転がして大きく飾る</p></a>
+<a class="card" href="game74.html"><div class="num">#74</div><h2>電球つけ工場</h2><p>流れる電球を点灯させる反射</p></a>
+<a class="card" href="game75.html"><div class="num">#75</div><h2>雲ジャンプ</h2><p>雲を跳び移って登る</p></a>
+<a class="card" href="game76.html"><div class="num">#76</div><h2>てるてる天気</h2><p>雲・風・湿気から天気を当てる連勝制</p></a>
+<a class="card" href="game77.html"><div class="num">#77</div><h2>ピアノ音階</h2><p>光った鍵盤の順番を覚えて弾く</p></a>
+<a class="card" href="game78.html"><div class="num">#78</div><h2>潜水コイン拾い</h2><p>息が続く間にコインを集めて戻る</p></a>
+<a class="card" href="game79.html"><div class="num">#79</div><h2>凧揚げバランス</h2><p>風に合わせて凧の高さを保つ</p></a>
+<a class="card" href="game80.html"><div class="num">#80</div><h2>宇宙ステーション経営</h2><p>モジュールを増やす放置経営</p></a>
 </main>
-<footer>全て単一HTMLのブラウザゲームです。セーブは端末内に保存されます。</footer>
-</body>
-</html>
+<footer>ブラウザミニゲーム集</footer>
+</body></html>

@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>じゃんけん連勝</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:system-ui,sans-serif;background:linear-gradient(180deg,#3a0d2e,#6d1448);color:#fff;min-height:100vh}
+.wrap{max-width:430px;margin:0 auto;padding:12px}header{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:24px;margin:4px 0}.sub{opacity:.85;font-size:13px}
+button{border:0;border-radius:12px;padding:10px 14px;font-weight:700;cursor:pointer;background:#ffd34d;color:#222}
+button:active{transform:scale(.97)}button:disabled{opacity:.45}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.chip{background:rgba(255,255,255,.16);padding:6px 10px;border-radius:999px;font-size:13px}
+#adBtn{background:#ff7ab6;color:#fff}#buffChip{display:none;background:#ff7ab6}
+.stage{background:rgba(255,255,255,.1);border-radius:18px;padding:16px;text-align:center;position:relative;overflow:hidden}
+.vs{display:flex;justify-content:space-around;align-items:center;margin:8px 0}
+.hand{font-size:76px;line-height:1.15;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4))}
+.hand.shake{animation:shake .45s}@keyframes shake{0%,100%{transform:translateY(0)}25%{transform:translateY(-14px)}50%{transform:translateY(0)}75%{transform:translateY(-14px)}}
+.who{font-size:13px;opacity:.85}.vsMark{font-size:26px;font-weight:900;color:#ffd34d}
+.hint{background:rgba(0,0,0,.3);border-radius:12px;padding:10px;font-size:14px;min-height:42px}
+.msg{min-height:34px;font-size:20px;font-weight:900;margin:10px 0}
+.choices{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.choice{font-size:44px;padding:16px 0;background:rgba(255,255,255,.16);color:#fff;border-radius:16px}
+.choice small{display:block;font-size:13px;margin-top:4px}
+.choice:hover{background:rgba(255,255,255,.28)}
+.hist{font-size:20px;letter-spacing:2px;min-height:26px;margin-top:8px;opacity:.9}
+.upgrades{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.up{background:rgba(255,255,255,.13);border-radius:14px;padding:10px;text-align:left;color:#fff;width:100%}
+.up b{display:block;font-size:14px}.up span{font-size:12px;opacity:.85}.up .cost{color:#ffd34d;font-weight:800}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);align-items:center;justify-content:center;z-index:9}
+.modal.show{display:flex}.card{background:#4a1236;border-radius:20px;padding:24px;width:min(90vw,360px);text-align:center;animation:pop .35s}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+.particle{position:absolute;width:8px;height:8px;border-radius:50%;pointer-events:none;animation:burst .8s forwards}
+@keyframes burst{to{transform:translate(var(--dx),var(--dy)) scale(0);opacity:0}}
+.lang{background:rgba(255,255,255,.2);color:#fff;padding:6px 10px}
+</style></head><body><div class="wrap">
+<header><div><h1 id="title"></h1><div class="sub" id="subtitle"></div></div><button class="lang" id="langBtn">EN</button></header>
+<div class="bar"><span class="chip">🪙 <b id="coins">0</b></span><span class="chip" id="streakChip"></span><span class="chip" id="bestChip"></span><span class="chip" id="shieldChip"></span>
+<button id="adBtn"></button><span class="chip" id="buffChip"></span></div>
+<div class="stage" id="stage">
+<div class="hint" id="hint"></div>
+<div class="vs">
+<div><div class="hand" id="cpuHand">✊</div><div class="who" id="cpuWho"></div></div>
+<div class="vsMark">VS</div>
+<div><div class="hand" id="myHand">✊</div><div class="who" id="myWho"></div></div>
+</div>
+<div class="msg" id="msg"></div>
+<div class="choices" id="choices"></div>
+<div class="hist" id="hist"></div>
+</div>
+<h3 id="upTitle"></h3><div class="upgrades" id="upgrades"></div>
+</div>
+<div class="modal" id="modal"><div class="card"><h2 id="resTitle"></h2><div id="resBody" style="font-size:18px;line-height:1.7"></div><br><button id="againBtn" style="width:100%;padding:16px"></button></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const KEY='game43_janken_v1';
+let S=JSON.parse(localStorage.getItem(KEY)||'null')||{coins:0,lang:'ja',buffUntil:0,up:{},best:0};
+const UPS=[
+{id:'coin',icon:'🪙',base:30,g:1.55,ja:'コインアップ',en:'Coin Up',dja:'勝利コイン+25%',den:'+25% win coins'},
+{id:'read',icon:'🔍',base:40,g:1.6,ja:'癖読み精度',en:'Read Accuracy',dja:'相手の癖ヒントが詳しくなる',den:'More detailed tendency hints'},
+{id:'shield',icon:'🛡️',base:70,g:1.85,ja:'連勝シールド',en:'Streak Shield',dja:'負けを1回防ぐ（Lvで回数増）',den:'Block a loss (more with Lv)'},
+{id:'streak',icon:'🔥',base:55,g:1.65,ja:'連勝ボーナス',en:'Streak Bonus',dja:'連勝が伸びるほどコイン増',den:'More coins per streak'},
+{id:'double',icon:'🍀',base:90,g:1.75,ja:'ダブルチャンス',en:'Double Chance',dja:'たまにコイン3倍',den:'Sometimes 3x coins'}];
+const HANDS=['✊','✌️','✋']; // 0 rock 1 scissors 2 paper ; i beats (i+1)%3
+const T={ja:{title:'✊ じゃんけん連勝',sub:'相手の癖を読んで連勝を伸ばそう！負けたら連勝終了',ad:'📺 広告で5分 コイン×2',buff:'×2 残り',up:'強化（上限なし）',streak:'連勝',best:'ベスト',cpu:'相手',you:'あなた',names:['グー','チョキ','パー'],win:'🎉 勝ち！',lose:'😢 負け…連勝終了',draw:'🤝 あいこ！もう一度',shielded:'🛡️ シールドで防いだ！',pick:'出す手を選んでね',result:'連勝リザルト',again:'続けて遊ぶ',earned:'この連勝の獲得',hintNone:'相手の様子をうかがっている…',tends:['グーをよく出すタイプ','チョキをよく出すタイプ','パーをよく出すタイプ','あなたの前の手を真似しがち','あなたの前の手に勝つ手を出しがち'],hintPre:'💡 癖：',pct:'（約',pct2:'%）'},
+en:{title:'✊ Janken Streak',sub:'Read the opponent\'s habits and build your streak!',ad:'📺 Ad: 5min Coins x2',buff:'x2 left',up:'Upgrades (no cap)',streak:'Streak',best:'Best',cpu:'CPU',you:'You',names:['Rock','Scissors','Paper'],win:'🎉 You win!',lose:'😢 You lose... streak over',draw:'🤝 Draw! Again',shielded:'🛡️ Shield saved you!',pick:'Choose your hand',result:'Streak Result',again:'Keep Playing',earned:'Coins this streak',hintNone:'Watching the opponent...',tends:['Tends to play Rock','Tends to play Scissors','Tends to play Paper','Tends to copy your last hand','Tends to beat your last hand'],hintPre:'💡 Habit: ',pct:' (~',pct2:'%)'}};
+const t=()=>T[S.lang],lv=id=>S.up[id]||0,cost=u=>Math.ceil(u.base*Math.pow(u.g,lv(u.id)));
+function fmt(n){n=Math.floor(n);const u=['','K','M','B','T','Qa','Qi'];let i=0;while(Math.abs(n)>=1000&&i<u.length-1){n/=1000;i++}return (i?n.toFixed(n>=100?0:n>=10?1:2).replace(/\.?0+$/,''):n)+u[i]}
+function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+let AC;function beep(f,d=.12,type='sine',v=.14){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function fanfare(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.16,'triangle',.16),i*80))}
+let streak=0,earnedStreak=0,pattern=0,patternLeft=0,lastMine=null,hist=[],busy=false,shields=0;
+function newPattern(){pattern=Math.floor(Math.random()*5);patternLeft=4+Math.floor(Math.random()*4)}
+function shieldMax(){return lv('shield')>0?1+Math.floor(lv('shield')/3):0}
+function cpuPick(){
+ const bias=Math.min(.85,.55+streak*.02); // gets trickier as streak grows
+ if(pattern<=2){if(Math.random()<bias)return pattern;const o=[0,1,2].filter(x=>x!==pattern);return o[Math.floor(Math.random()*2)]}
+ if(lastMine===null)return Math.floor(Math.random()*3);
+ if(pattern===3)return Math.random()<bias?lastMine:Math.floor(Math.random()*3);
+ const beat=(lastMine+2)%3; // hand that beats lastMine
+ return Math.random()<bias?beat:Math.floor(Math.random()*3)}
+function burst(n=22){const st=$('stage');for(let i=0;i<n;i++){const p=document.createElement('div');p.className='particle';p.style.left='50%';p.style.top='35%';p.style.background=['#ffd34d','#ff7ab6','#7ee7ff','#2ed573'][i%4];p.style.setProperty('--dx',(Math.random()*260-130)+'px');p.style.setProperty('--dy',(Math.random()*200-120)+'px');st.appendChild(p);setTimeout(()=>p.remove(),850)}}
+function play(mine){if(busy)return;busy=true;
+ const cpu=cpuPick();
+ $('myHand').classList.remove('shake');$('cpuHand').classList.remove('shake');
+ void $('myHand').offsetWidth;
+ $('myHand').textContent='✊';$('cpuHand').textContent='✊';
+ $('myHand').classList.add('shake');$('cpuHand').classList.add('shake');
+ beep(440,.1);setTimeout(()=>beep(440,.1),150);setTimeout(()=>beep(660,.12),300);
+ setTimeout(()=>{
+  $('myHand').textContent=HANDS[mine];$('cpuHand').textContent=HANDS[cpu];
+  hist.push(HANDS[cpu]);if(hist.length>10)hist.shift();
+  lastMine=mine;patternLeft--;if(patternLeft<=0)newPattern();
+  if(mine===cpu){$('msg').textContent=t().draw;beep(520,.15)}
+  else if((mine+1)%3===cpu){ // mine beats cpu
+   streak++;S.best=Math.max(S.best,streak);
+   let gain=(20+streak*8)*(1+lv('coin')*.25)*(1+streak*(0.08+lv('streak')*.04));
+   let extra='';if(Math.random()<lv('double')*.03){gain*=3;extra=' 🍀×3'}
+   if(Date.now()<S.buffUntil)gain*=2;
+   gain=Math.round(gain);earnedStreak+=gain;S.coins+=gain;save();
+   $('msg').textContent=t().win+' '+streak+t().streak+' +'+fmt(gain)+'🪙'+extra;
+   fanfare();burst(Math.min(40,14+streak*3));
+  } else {
+   if(shields>0){shields--;$('msg').textContent=t().shielded;beep(880,.2,'triangle')}
+   else{$('msg').textContent=t().lose;beep(180,.35,'sawtooth',.12);
+    const es=earnedStreak;if(streak>=2)setTimeout(()=>showResult(es),650);
+    streak=0;earnedStreak=0;shields=shieldMax();newPattern()}
+  }
+  busy=false;render();
+ },480)}
+function showResult(es){$('resTitle').textContent='🏆 '+t().result;
+ $('resBody').innerHTML='🔥 '+t().best+': <b>'+S.best+'</b> '+t().streak+'<br>'+t().earned+': <b>'+fmt(es||0)+'🪙</b>';
+ $('againBtn').textContent=t().again;$('modal').classList.add('show')}
+$('againBtn').onclick=()=>$('modal').classList.remove('show');
+$('adBtn').onclick=()=>{S.buffUntil=Date.now()+5*60*1000;save();beep(1046,.2,'triangle');render()};
+$('langBtn').onclick=()=>{S.lang=S.lang==='ja'?'en':'ja';save();render()};
+function render(){const L=t();document.documentElement.lang=S.lang;
+ $('title').textContent=L.title;$('subtitle').textContent=L.sub;$('langBtn').textContent=S.lang==='ja'?'EN':'日本語';
+ $('coins').textContent=fmt(S.coins);$('streakChip').textContent='🔥 '+streak+' '+L.streak;
+ $('bestChip').textContent='🏆 '+L.best+' '+S.best;$('shieldChip').textContent='🛡️×'+shields;
+ $('cpuWho').textContent=L.cpu;$('myWho').textContent=L.you;
+ if(!$('msg').textContent)$('msg').textContent=L.pick;
+ // hint detail by read level: 0 vague after some history, 1 tendency, 2 + %
+ if(lv('read')===0&&hist.length<3)$('hint').textContent='👀 '+L.hintNone;
+ else{let h=L.hintPre+L.tends[pattern];
+  if(lv('read')>=2)h+=L.pct+Math.round(Math.min(85,55+streak*2))+L.pct2;
+  if(lv('read')>=4)h+=' / '+patternLeft+(S.lang==='ja'?'回で癖が変わるかも':' rounds till habit changes');
+  $('hint').textContent=h}
+ $('hist').textContent=hist.length?(S.lang==='ja'?'相手の履歴：':'CPU history: ')+hist.join(''):'';
+ $('choices').innerHTML=HANDS.map((h,i)=>`<button class="choice" data-i="${i}">${h}<small>${L.names[i]}</small></button>`).join('');
+ document.querySelectorAll('.choice').forEach(b=>b.onclick=()=>play(+b.dataset.i));
+ $('upTitle').textContent='⬆️ '+L.up;$('adBtn').textContent=L.ad;
+ const remain=S.buffUntil-Date.now();
+ $('adBtn').style.display=remain>0?'none':'';$('buffChip').style.display=remain>0?'':'none';
+ if(remain>0)$('buffChip').textContent='📺 '+L.buff+' '+Math.floor(remain/60000)+':'+String(Math.floor(remain/1000)%60).padStart(2,'0');
+ $('upgrades').innerHTML=UPS.map(u=>{const c=cost(u);return `<button class="up" data-id="${u.id}" ${S.coins<c?'disabled':''}><b>${u.icon} ${S.lang==='ja'?u.ja:u.en} Lv.${lv(u.id)}</b><span>${S.lang==='ja'?u.dja:u.den}</span><br><span class="cost">🪙 ${fmt(c)}</span></button>`}).join('');
+ document.querySelectorAll('.up').forEach(b=>b.onclick=()=>{const u=UPS.find(x=>x.id===b.dataset.id),c=cost(u);if(S.coins>=c){S.coins-=c;S.up[u.id]=lv(u.id)+1;if(u.id==='shield'&&streak===0)shields=shieldMax();save();beep(784,.15,'triangle');render()}})}
+setInterval(render,1000);
+newPattern();shields=shieldMax();render();
+</script></body></html>
